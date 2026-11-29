@@ -16836,8 +16836,10 @@ function fpPlan(area,price,c=FPL.cfg){
   return {area,price,total,adv,rem,fix,inst,n,pt,rows,paid,interest:paid-total,byYr,pv,cfg:{...c,start},
           sqmI:paid/area, up:total?paid/total-1:0};  // price / sqm with instalments = total payable ÷ area
 }
-const fpPrice=x=>{ const v=FPL.px[x.id]!=null?FPL.px[x.id]:(x.price||null); return v==null||MKF===1?v:Math.round(v*MKF); };
-const fpTotal=x=>{ const v=FPL.px[x.id]!=null?FPL.px[x.id]*x.r.area:(x.total||null); return v==null||MKF===1?v:Math.round(v*MKF*100)/100; };
+const mkPx=(v,typed)=>{ const real=typed?+v:Math.round(+v), list=Math.round(real*(1+MK_PCT/100)); return Math.max(real,Math.round(list*(1-MKD/100))); };
+const fpPrice=x=>{ const typed=FPL.px[x.id]!=null, v=typed?FPL.px[x.id]:(x.price||null); return v==null||MKF===1?v:mkPx(v,typed); };
+const fpTotal=x=>{ const typed=FPL.px[x.id]!=null, v=typed?FPL.px[x.id]*x.r.area:(x.total||null); if(v==null||MKF===1) return v;
+  const pr=typed?FPL.px[x.id]:(x.price||(x.r.area?v/x.r.area:0)); return Math.round(mkPx(pr,typed)*x.r.area*100)/100; };
 const fpPlanFor=x=>{ const t=fpTotal(x); return t?fpPlan(x.r.area,t/x.r.area):null; };
 const upS=v=>v>0.00005?" (+"+(Math.round(v*1000)/10)+"%)":"";
 function fpPanel(){
@@ -19484,7 +19486,8 @@ function lbPermTick(){
   if(!SBME) return;
   const f=document.querySelector("#lbwrap iframe"); let d=null; try{ d=f&&f.contentDocument; }catch(e){} if(!d||!d.body) return;
   lbAiWrap(f);
-  const hide=[...LB_HIDE_ALWAYS,...Object.entries(LB_TID).filter(([k])=>!canSee(k)).map(([,t])=>t)];
+  const pairLB={"lb.landbank":"lb.inventory_breakdown","lb.inventory_breakdown":"lb.landbank"}, lbSee=k=>canSee(k)||(pairLB[k]&&canSee(pairLB[k]));   /* Available Inventory + Project Land Bank are ONE module: seeing one opens both (was: bounced back to Available Inventory) */
+  const hide=[...LB_HIDE_ALWAYS,...Object.entries(LB_TID).filter(([k])=>!lbSee(k)).map(([,t])=>t)];
   let st=d.getElementById("sid-perm");
   if(!st){ st=d.createElement("style"); st.id="sid-perm"; (d.head||d.body).appendChild(st); }
   const css=hide.map(t=>"#"+t).join(",")+(hide.length?"{display:none!important}":"");
@@ -21138,7 +21141,7 @@ openParkCard=function(p,coords){ const r=parkCardV70(p,coords);
 const selV70=showSelection;
 showSelection=function(){ const r=selV70.apply(this,arguments);
   try{ const el=document.getElementById("selpanel"); if(el&&!el.hidden&&!el.querySelector(".rq")){ const it=selRows()[0], park=it&&it.info&&it.info.park;
-      if(park){ const w=document.createElement("div"); w.innerHTML=qrBlock(park); const q=w.firstElementChild; q.classList.add("sm");
+      if(park&&(pub()||(typeof SBME!=="undefined"&&SBME&&SBME.is_admin))){ const w=document.createElement("div"); w.innerHTML=qrBlock(park); const q=w.firstElementChild; q.classList.add("sm");
         const body=el.querySelector(".sp-body"); if(body) body.appendChild(q); qrLog(park); } } }catch(e){}   // inside the scrolling body: it never squeezes the plot details
   return r; };
 /* the public screen and the presentation: a "Contact us" QR in the corner */
@@ -31111,7 +31114,7 @@ function boxHtml(k){ const o=compare(k); if(!o) return ""; const p=o.p, r=o.r, f
     <div class="gf-r"><span class="t">MDS register</span><b class="c">${r?esc(r.unit||"—"):"—"}</b><span class="a">${r?fmt(r.area)+" sqm":"no row"}</span></div>
     ${o.multi&&r?`<div class="gf-fx">One MDS deal over ${r._plots.length} drawn plots · drawn total ${fmt(o.dsum)} sqm</div>`:""}
     <div class="gf-v">${o.cls==="ok"?"✓ ":o.cls==="bad"?"✗ ":"! "}${esc(o.v)}</div>
-    <div class="gf-hint">Development: the plot code in the GIS drawing must be exactly the same as the MDS register code — that is how the map links each plot to its MDS data (status, price, client, collection).</div>
+    ${isDev()?`<div class="gf-hint">Development: the plot code in the GIS drawing must be exactly the same as the MDS register code — that is how the map links each plot to its MDS data (status, price, client, collection).</div>`:""}
     ${canEdit()?`<div class="gf-btns"><button type="button" class="gf-btn" data-gf="edit">Change GIS code…</button>${fx?'<button type="button" class="gf-btn sec" data-gf="undo">Back to the drawing code</button>':""}</div>`:""}
   </div>`; }
 
