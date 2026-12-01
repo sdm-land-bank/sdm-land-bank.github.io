@@ -9003,7 +9003,7 @@ function totals(rs){
     b.n++; b.p+=np; b.area+=r.area;
     if(r.st.sellable) t.sellable+=r.area;
     if(isSale(r)){
-      t.soldN++; t.soldPlots+=np; t.soldArea+=(r.soldArea||r.area);
+      t.soldN++; t.soldPlots+=np; t.soldArea+=(r.area||0);
       if(r.cash){ t.valueEGP+=egp(r); t.valueNative+=r.cash; curs.add(r.cur); }
     }
   });
@@ -9577,7 +9577,7 @@ function mapScope(rs){
 function kpisMap(rs){
   const sc=mapScope(rs), R=sc.rows, sold=R.filter(isSale), parks=new Set(R.map(r=>r.park));
   const sh=r=>sc.shares&&sc.shares.has(r)?sc.shares.get(r):1;     // part of a merged deal selected → its share only
-  const soldA=sumBy(sold,r=>(r.soldArea||r.area||0)*sh(r)), rev=sumBy(sold,r=>(r.cash||0)*sh(r));
+  const soldA=sumBy(sold,r=>(r.area||0)*sh(r)), rev=sumBy(sold,r=>(r.cash||0)*sh(r));
   const mva=sumBy(R,r=>r.mva), wat=sumBy(R,r=>r.water), sew=sumBy(R,r=>r.sewage);
   const u=(v,d)=>v?(d?(Math.round(v*10)/10).toLocaleString("en-US"):fInt(v)):"—";
   const cells=[
@@ -18083,10 +18083,13 @@ let TOTALW=SELW+EDCOLS.reduce((a,c)=>a+c.w,0);
 /* ============================================================================
    V94 — hide / show register columns (kept in this browser, per signed-in person)
    ========================================================================== */
+
+const REG_GONE=new Set(["areaRange","rfPriceUsd","roeUsd","totalUsd","soldArea","opsStatus"]);   /* V148: retired register columns (data kept) */
 const EDHID=new Set(); let EDHID_USER=null;
 const edHidKey=()=>"sid.reg.hide.v1."+String((typeof SBME!=="undefined"&&SBME&&SBME.email)||"anon").toLowerCase();
-const edVis=()=>EDCOLS.map((c,i)=>[c,i]).filter(([c])=>!EDHID.has(c.k));
+const edVis=()=>EDCOLS.map((c,i)=>[c,i]).filter(([c])=>!EDHID.has(c.k)&&!REG_GONE.has(c.k));
 function edCalcW(){ TOTALW=SELW+edVis().reduce((a,[c])=>a+c.w,0); }
+const edGoneN=()=>EDCOLS.filter(c=>REG_GONE.has(c.k)).length;
 function edHidLoad(){
   const key=edHidKey(); if(EDHID_USER===key) return; EDHID_USER=key; EDHID.clear();
   try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); if(Array.isArray(a)) a.forEach(k=>{ const c=colOf(k); if(c&&c!==EDCOLS[0]) EDHID.add(k); }); }catch(e){}
@@ -18096,17 +18099,18 @@ function edHidSave(){ try{ if(EDHID.size) localStorage.setItem(edHidKey(),JSON.s
 /* the next visible column in a direction (arrow keys and Tab skip hidden columns) */
 function edStep(c,dc){
   let n=Math.max(0,Math.min(EDCOLS.length-1,c+dc));
-  if(dc&&EDHID.has(EDCOLS[n].k)){ const s=dc>0?1:-1; while(n>=0&&n<EDCOLS.length&&EDHID.has(EDCOLS[n].k)) n+=s; if(n<0||n>=EDCOLS.length) return c; }
+  const hid=k=>EDHID.has(k)||REG_GONE.has(k);
+  if(dc&&hid(EDCOLS[n].k)){ const s=dc>0?1:-1; while(n>=0&&n<EDCOLS.length&&hid(EDCOLS[n].k)) n+=s; if(n<0||n>=EDCOLS.length) return c; }
   return n;
 }
 function edColsLabel(){ return EDHID.size?`Columns <span class="ec-n">${EDHID.size} hidden</span>`:"Columns"; }
 function edColsApply(){
   edCalcW(); const g=$("#edGrid"), h=$("#edHead"), b=$("#edBody"); if(!g||!h||!b) return;
-  if(ED.cur&&EDHID.has((EDCOLS[ED.cur.c]||{}).k)) ED.cur={id:ED.cur.id,c:0};
+  if(ED.cur&&(EDHID.has((EDCOLS[ED.cur.c]||{}).k)||REG_GONE.has((EDCOLS[ED.cur.c]||{}).k))) ED.cur={id:ED.cur.id,c:0};
   h.style.width=b.style.width=TOTALW+"px";
   EDHID.forEach(k=>{ if(ED.cf) delete ED.cf[k]; if(ED.vs) delete ED.vs[k]; if(ED.sort&&ED.sort.k===k) ED.sort=null; });   /* a hidden column never filters or sorts the rows silently */
   edFilter(); h.innerHTML=edHeadHtml(); edPaint(true); edChrome(); edMarkSel();
-  const t=$(".ed-title span"); if(t) t.textContent=fInt(ED.rows.length)+" rows · "+EDCOLS.length+" fields"+(EDHID.size?" ("+EDHID.size+" hidden)":"")+" · edit like Excel, then Save";
+  const t=$(".ed-title span"); if(t) t.textContent=fInt(ED.rows.length)+" rows · "+(EDCOLS.length-edGoneN())+" fields"+(EDHID.size?" ("+EDHID.size+" hidden)":"")+" · edit like Excel, then Save";
   const bt=$("#edCols"); if(bt) bt.innerHTML=edColsLabel();
 }
 function edColsClose(){ const p=$("#edColsPop"); if(p) p.remove(); document.removeEventListener("mousedown",edColsOut,true); document.removeEventListener("keydown",edColsKey,true); }
@@ -18124,7 +18128,7 @@ function edColsToggle(){
   p.style.width=w+"px"; p.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+"px"; p.style.top=(r.bottom+6)+"px";
   const L=$("#cpL"), Q=$("#cpQ");
   const draw=()=>{ const q=Q.value.trim().toLowerCase();
-    L.innerHTML=EDCOLS.map((c,i)=>({c,i})).filter(({c})=>!q||c.label.toLowerCase().includes(q)).map(({c,i})=>
+    L.innerHTML=EDCOLS.map((c,i)=>({c,i})).filter(({c})=>!REG_GONE.has(c.k)&&(!q||c.label.toLowerCase().includes(q))).map(({c,i})=>
       `<label class="${i===0?"lock":""}"><input type="checkbox" data-k="${esc(c.k)}" ${EDHID.has(c.k)?"":"checked"} ${i===0?"disabled":""}><span>${esc(c.label)}</span><i>${i===0?"always shown":colLetter(i)}</i></label>`).join("")||`<div class="cp-e">No column matches.</div>`; };
   draw(); Q.oninput=draw; Q.focus();
   L.onchange=e=>{ const i=e.target; if(!i.dataset.k) return; const k=i.dataset.k;
@@ -18333,7 +18337,7 @@ function edFilter(){
       if(!String(x??"").toLowerCase().includes(s)) return false;
     }
     if(q){
-      const hay=EDCOLS.filter(c=>!regHide(c.k)&&!EDHID.has(c.k)).map(c=>c.k==="park"?(S.reg.parks[r.park]?.name||r.park):c.k==="status"?(STATUS[r.status]?.label||r.status):r[c.k])
+      const hay=EDCOLS.filter(c=>!regHide(c.k)&&!EDHID.has(c.k)&&!REG_GONE.has(c.k)).map(c=>c.k==="park"?(S.reg.parks[r.park]?.name||r.park):c.k==="status"?(STATUS[r.status]?.label||r.status):r[c.k])
         .filter(v=>v!=null).join(" ").toLowerCase();
       if(!hay.includes(q)) return false;
     }
@@ -18356,7 +18360,7 @@ function viewEditor(){
   const lists=["sheet","sector","landType","phase","soldBy","opsStatus","quarter"];
   return `<div class="ed" id="ed">
     <div class="ed-bar">
-      <div class="ed-title"><b>MDS register</b><span>${fInt(ED.rows.length)} rows · ${EDCOLS.length} fields${EDHID.size?` (${EDHID.size} hidden)`:""} · edit like Excel, then Save</span></div>
+      <div class="ed-title"><b>MDS register</b><span>${fInt(ED.rows.length)} rows · ${EDCOLS.length-edGoneN()} fields${EDHID.size?` (${EDHID.size} hidden)`:""} · edit like Excel, then Save</span></div>
       <span class="spacer"></span>
       <button class="ebtn" id="edAdd"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 1.5v9M1.5 6h9"/></svg>Add row</button>
       <button class="ebtn danger" id="edDel" disabled>Delete</button>
@@ -18663,6 +18667,8 @@ function edExport(rows){
     ["SqM Price planned","plannedPrice"],["Cash Value planned","plannedValue"],["Area range","areaRange"],
     ["Cost/SQM","costSqm"],["GP/SQM","gpSqm"],["Total GP","totalGp"],["GP%","gpPct"],["RF Price","rfPrice"],
     ["RF Price USD","rfPriceUsd"],["ROE USD","roeUsd"],["Total plus interest USD","totalUsd"],["Date of cost","dateOfCost"]];
+  { const iSA=H.findIndex(h=>h[1]==="soldArea"); if(iSA>=0) H[iSA]=["Sold Area",r=>r.area??null]; }
+  if(!Array.isArray(rows)) for(let i=H.length-1;i>=0;i--){ const f=H[i][1]; if(REG_GONE.has(f)||H[i][0]==="Sold Area") H.splice(i,1); }
   const XLB=new Set(["costSqm","gpSqm","totalGp","gpPct","rfPrice","rfPriceUsd","roeUsd","dateOfCost"]), xlBlank=!costAllowed();
   const aoa=[H.map(h=>h[0])].concat(list.map(r=>H.map(([,f])=>{ if(xlBlank&&typeof f==="string"&&XLB.has(f)) return null; const v=typeof f==="function"?f(r):r[f]; return v??null; })));
   if(Array.isArray(rows)) return aoa;   // V87: the Sales & Land Bank workbook is built from these rows
@@ -18803,7 +18809,7 @@ const FORM_SECTIONS=[
   ["Status & sale",["status","sector","soldBy","reserveDate","eoiDate","contractDate","idaApprovalDate","contractApprovalStatus","approvalStatusComment","handoverDate","year","quarter"]],
   ["Customer",["client","company","clientId"]],
   ["Commercials",["price","cash","withInterest","collected","cur"]],
-  ["Utilities & operations",["opsStatus","mva","water","sewage"]]
+  ["Utilities",["mva","water","sewage"]]
 ];
 function surveyPlot(park,unit){
   if(!park||!unit) return null;
@@ -22759,10 +22765,10 @@ EXP.time=function(park){
   const el=id=>q("#"+id);
   function draw(){ const t=Math.round(T);
     el("tmDate").textContent=t<first?"Before "+M(first):M(t);
-    let a=0,n=0,v=0; for(const x of rows){ if(x.i>t) break; a+=(x.r.soldArea||x.r.area||0); n++; v+=(typeof egp==="function"?(egp(x.r)||0):(x.r.cash||0)); }
+    let a=0,n=0,v=0; for(const x of rows){ if(x.i>t) break; a+=(x.r.area||0); n++; v+=(typeof egp==="function"?(egp(x.r)||0):(x.r.cash||0)); }
     el("tmA").textContent=H.fs_(a)+" sqm"; el("tmP").textContent=sellable?Math.round(a/sellable*100)+"%":"—"; el("tmN").textContent=H.fi(n); el("tmV").textContent=v?fEGP(v):"—";
     try{ if(map.getLayer("tm-sold")){ map.setFilter("tm-sold",["<=",["get","tm"],t]); map.setFilter("tm-later",[">",["get","tm"],t]); } }catch(e){}
-    if(!scope){ try{ const acc={}; for(const x of rows){ if(x.i>t) break; acc[x.r.park]=(acc[x.r.park]||0)+(x.r.soldArea||x.r.area||0); }
+    if(!scope){ try{ const acc={}; for(const x of rows){ if(x.i>t) break; acc[x.r.park]=(acc[x.r.park]||0)+(x.r.area||0); }
       const F=Object.keys(acc).map(pk=>{ const c=pinAt(pk); return c?{type:"Feature",properties:{a:acc[pk],n:H.fs_(acc[pk])},geometry:{type:"Point",coordinates:c}}:null; }).filter(Boolean);
       const src=map.getSource("tm-pins"); src&&src.setData({type:"FeatureCollection",features:F}); }catch(e){} }
     el("tmRange").value=t; }
