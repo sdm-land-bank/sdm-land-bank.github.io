@@ -8654,6 +8654,7 @@ function mdsRecord(T,r,label){
 
 /* ---- V118 SEC-01: cost and GP only for administrators and finance-dev ---- */
 function costAllowed(){ try{ if(typeof SB==="undefined"||!SB) return true;   /* offline file: no sign-in, nothing to hide */
+  if(typeof SBTIER!=="undefined"&&SBTIER>0) return false;   /* V149: this account's data has no cost / GP */
   if(SBME&&SBME.is_admin) return true;
   if(SBME&&SBME.access_mode==="modules"&&SBME.access&&typeof SID_MOD!=="undefined") return !!SID_MOD.can("cost","view");   /* V141 */
   return !!(SBME&&SBME.role==="finance-dev"); }catch(e){ return false; } }
@@ -17946,14 +17947,14 @@ async function restoreSaved(){
   let rec=null;
   try{ rec=await Promise.race([idb.get(STORE_KEY), new Promise(r=>setTimeout(()=>r(null),1500))]); }catch(e){ return; }
   if(!rec||!rec.rows) return;
-  if(rec.baseSig===S.baseSig) applyRecord(rec);
+  if(rec.baseSig===S.baseSig||(rec.tier>0&&typeof SBTIER!=="undefined"&&rec.tier===SBTIER&&/^t\d$/.test(rec.baseSig||""))) applyRecord(rec);
   else if(rec.rowsSig===S.baseSig) S.restored=rec.savedAt;      // this file already carries those edits
   else if(staleDismissed(rec)){ try{ await idb.del(STORE_KEY); }catch(e){} }   /* V122: already decided - never ask again */
   else S.stale=rec;                                              // made against another version of the data
 }
 async function persist(){
   const arr=regArrays(S.rows);
-  const rec={v:1, mds:S.reg.mds||null, from:S.reg.__from, baseSig:S.baseSig, rowsSig:hashStr(JSON.stringify(arr)), cols:S.reg.cols, rows:arr,
+  const rec={v:1, tier:(typeof SBTIER!=="undefined"?SBTIER:0), mds:S.reg.mds||null, from:S.reg.__from, baseSig:S.baseSig, rowsSig:hashStr(JSON.stringify(arr)), cols:S.reg.cols, rows:arr,
              savedAt:new Date().toISOString(), n:arr.length};
   try{ await idb.set(STORE_KEY,rec); S.restored=rec.savedAt; return true; }
   catch(e){ console.warn("persist:",e); return false; }
@@ -19044,13 +19045,89 @@ function sbLoginUI(){
   });
 }
 // always fetch past the browser's HTTP cache (the file was replaced in place; this browser's own copy is kept in sbCached)
+
+/* ---- V149 SEC: three data levels (sql_24). Levels 1-2 read the server copies t1/ t2/ (edge function sid-data). ---- */
+let SBTIER=0;
+const sbRestricted=p=>p==="base/register.json"||/^(edits|mds)\//.test(p);
+const sbP=p=>SBTIER>0&&sbRestricted(p)?"t"+SBTIER+"/"+p:p;
+async function sbFn(action,body,gz){
+  const tok=(await SB.auth.getSession()).data.session.access_token, h={Authorization:"Bearer "+tok,apikey:SBC.key,"Content-Type":"application/json"};
+  let data=JSON.stringify(Object.assign({action},body||{}));
+  if(gz&&typeof CompressionStream!=="undefined"){ data=await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer(); h["Content-Encoding"]="gzip"; }
+  const r=await fetch(SBC.url+"/functions/v1/sid-data",{method:"POST",headers:h,body:data});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok||j.error) throw new Error(j.error||("sid-data answered "+r.status));
+  return j;
+}
+/* the copies: level 1 loses cost / GP, level 2 keeps only the plain plot facts (same lists as edge function sid-data) */
+const SB_COST=new Set(["costSqm","gpSqm","totalGp","gpPct","rfPrice","rfPriceUsd","roeUsd","dateOfCost"]);
+const sbIsCost=c=>SB_COST.has(c)||/cost|^gp|Gp$|gross/i.test(c);
+const SB_SAFE=new Set(["park","sheet","unit","area","status","sector","year","landType","phase","quarter","opsStatus","mva","water","sewage","areaRange","soldArea","src","dup","cur","key","unitAr","mapIssue","onMap","gisCode"]);
+const SB_COST_H=new Set(["cost/sqm","gp/sqm","total gp","gp%","rf price","rf price usd","roe usd","date of cost","year of cost/sqm"]);
+const sbIsCostH=h=>SB_COST_H.has(h)||/cost|\bgp\b|gp%|gross/.test(h);
+const SB_SAFE_H=new Set(["park","project name","phase","year of sale","unit code","area","area range","land type","status","sector","quarter of sale","electricity (mva)","sewage (m3/day)","water (m3/day)","sold area","ops status","gla"]);
+function sbRedactRec(full,tier){
+  const drop=full.cols.map(c=>tier===1?sbIsCost(c):!SB_SAFE.has(c));
+  const o=Object.assign({},full,{rows:full.rows.map(r=>Array.isArray(r)?r.map((v,i)=>drop[i]?null:v):r),tier});
+  if("baseSig" in full){ o.baseSig="t"+tier; o.rowsSig="t"+tier+":"+String(full.savedAt||""); }
+  if(tier===2) delete o.mds;
+  return o;
+}
+function sbRedactBook(buf,tier){
+  const nh=v=>String(v==null?"":v).toLowerCase().replace(/\s+/g," ").trim();
+  const wb=XLSX.read(new Uint8Array(buf),{type:"array"}), gone=n=>{ delete wb.Sheets[n]; wb.SheetNames=wb.SheetNames.filter(x=>x!==n); };
+  [...wb.SheetNames].forEach(name=>{
+    if(/^\s*cost/i.test(name)){ gone(name); return; }
+    const ws=wb.Sheets[name]; if(!ws||!ws["!ref"]) return; const R=XLSX.utils.decode_range(ws["!ref"]); let hr=-1;
+    for(let r=R.s.r;r<=Math.min(R.e.r,R.s.r+15)&&hr<0;r++) for(let c=R.s.c;c<=R.e.c;c++){ const h=nh((ws[XLSX.utils.encode_cell({r,c})]||{}).v); if(h==="unit code"||h==="project name"||h==="status"){ hr=r; break; } }
+    if(hr<0){ if(tier===2) gone(name); return; }
+    for(let c=R.s.c;c<=R.e.c;c++){ const h=nh((ws[XLSX.utils.encode_cell({r:hr,c})]||{}).v); if(!h) continue;
+      if(tier===1?!sbIsCostH(h):SB_SAFE_H.has(h)) continue;
+      for(let r=hr+1;r<=R.e.r;r++) delete ws[XLSX.utils.encode_cell({r,c})]; }
+  });
+  return XLSX.write(wb,{type:"array",bookType:"xlsx"});
+}
+/* write the copies from a level-0 browser. o: {edits:rec} | {mds:[{path,buf}]} | {base:true} | {all:true} */
+async function sbMirror(o,quiet){
+  if(!sbReady()||SBTIER!==0||!sbCanWrite()) return null;
+  const XL="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", done=[];
+  const up=async(p,blob,type)=>{ const r=await SB.storage.from("sid").upload(p,blob,{upsert:true,contentType:type}); if(r.error) throw new Error(p+": "+(r.error.message||r.error)); };
+  const rec2=async(p,full)=>{ if(!full||!Array.isArray(full.cols)||!Array.isArray(full.rows)) throw new Error(p+" has no rows");
+    for(const t of [1,2]) await up("t"+t+"/"+p,new Blob([JSON.stringify(sbRedactRec(full,t))],{type:"application/json"}),"application/json"); done.push(p); };
+  const book2=async(p,buf)=>{ if(!/^mds\/[\w.\-]+\.xlsx$/.test(p)) throw new Error("bad MDS path "+p);
+    for(const t of [1,2]) await up("t"+t+"/"+p,new Blob([sbRedactBook(buf,t)],{type:XL}),XL); done.push(p); };
+  const dlJson=async p=>{ try{ return JSON.parse(await (await sbDl(p)).text()); }catch(e){ return null; } };
+  try{
+    if(o.edits) await rec2("edits/latest.json",o.edits);
+    if(o.mds) for(const m of o.mds) await book2(m.path,m.buf);
+    if(o.base||o.all){ const b=await dlJson("base/register.json"); if(b) await rec2("base/register.json",b); }
+    if(o.all){ const e=await dlJson("edits/latest.json"); if(e) await rec2("edits/latest.json",e);
+      const v=await SB.from("sid_mds_versions").select("path").order("created_at",{ascending:false}); if(v.error) throw v.error;
+      for(const x of v.data||[]) await book2(x.path,await (await sbDl(x.path)).arrayBuffer()); }
+    return done;
+  }catch(e){ console.warn("staff copies:",e); if(!quiet) toast("Saved. The copy for staff could not be refreshed ("+(e.message||e)+") — an administrator can press Data health → Rebuild staff copies",true); return null; }
+}
+async function sbPurgeOld(){
+  try{ const db=await idb.open(); await new Promise(res=>{ const tx=db.transaction("kv","readwrite"); tx.objectStore("kv").delete(IDBKeyRange.bound("sbc2:","sbc2:￿")); tx.oncomplete=tx.onerror=tx.onabort=()=>res(); }); }catch(e){}
+  if(SBTIER>=0){ try{ const l=await idb.get(STORE_KEY); if(SBTIER>0) if(l&&(l.tier|0)!==SBTIER) await idb.del(STORE_KEY); }catch(e){}
+    /* a full copy cached while this account was level 0 (or before sql_24) is removed from this browser */
+    try{ const db=await idb.open(); await new Promise(res=>{ const tx=db.transaction("kv","readwrite"), st=tx.objectStore("kv"), q=st.getAllKeys();
+      q.onsuccess=()=>{ (q.result||[]).forEach(k=>{ if(typeof k!=="string"||!/^sbc\d:/.test(k)) return; const p=k.replace(/^sbc\d:/,""), m=p.match(/^t(\d)\//);
+        if((SBTIER>0&&sbRestricted(p))||(m&&+m[1]!==SBTIER)) st.delete(k);   /* level 0 keeps its full copies */ }); };
+      tx.oncomplete=tx.onerror=tx.onabort=()=>res(); }); }catch(e){} }
+}
 async function sbDl(path){
+  const p0=path; path=sbP(path);
+  if(path!==p0){ try{ return await sbDl0(path); }catch(e){ console.warn("copy missing, full file:",e.message); return await sbDl0(p0); } }
+  return await sbDl0(path);
+}
+async function sbDl0(path){
   try{ const t=(await SB.auth.getSession()).data.session.access_token;
     const r=await fetch(SBC.url+"/storage/v1/object/authenticated/sid/"+path.split("/").map(encodeURIComponent).join("/")+(/^(base|mp)\//.test(path)?"?t="+Date.now():""),{cache:"no-store",headers:{Authorization:"Bearer "+t,apikey:SBC.key}});
     if(r.ok) return await r.blob(); }catch(e){}
   const {data,error}=await SB.storage.from("sid").download(path); if(error) throw new Error(path+": "+(error.message||"not found")); return data; }
 async function sbCached(path,stamp,kind){
-  const k="sbc2:"+path;
+  const k="sbc3:"+sbP(path);
   if(stamp){ try{ const c=await Promise.race([idb.get(k),new Promise(z=>setTimeout(()=>z(null),1500))]); if(c&&c.stamp===stamp&&c.data) return c.data; }catch(e){} }
   const b=await sbDl(path), data=kind==="text"?await b.text():await b.arrayBuffer();
   if(stamp){ try{ await idb.set(k,{stamp,data}); }catch(e){} }
@@ -19066,13 +19143,16 @@ async function sbGate(){
   if(r.error||!r.data){ gateMsg(`<b>${esc(SBU.email)}</b> is signed in but has no access to SID Dashboard yet. Ask the administrator to add this email.`,
     `<button class="ebtn" id="sbgOut">Sign out</button>`); await new Promise(()=>{}); }
   SBROLE=r.data; SBME=(await SB.rpc("sid_me")).data||{role:SBROLE,pages:[],can_edit:false,is_admin:false}; if(window.sidViewAs) SBME=await window.sidViewAs(SBME); window.__sidMeFinal=1;
+  try{ const t=await SB.rpc("sid_tier"); SBTIER=t.error||t.data==null?0:(+t.data||0); }catch(e){ SBTIER=0; }
+  try{ const f=+localStorage.getItem("sid.tierTest"); if(SBTIER===0&&SBME&&SBME.is_admin&&(f===1||f===2)){ SBTIER=f; console.warn("TEST: page opened as data level "+f); } }catch(e){}   /* admin test of the staff / viewer copies */
+  await sbPurgeOld();
   if((SBME.wf||SBME.is_admin)&&!VIEWS.some(v=>v.id==="approvals")) VIEWS.splice(Math.max(0,VIEWS.findIndex(v=>v.id==="editor")),0,{id:"approvals",group:"data",label:"Approvals",hint:"Status-change requests, holds and MDS updates"});
   if(!VIEWS.some(v=>v.id==="audit")){ const ix=VIEWS.findIndex(v=>v.id==="editor"); VIEWS.splice(ix<0?VIEWS.length:ix,0,{id:"audit",group:"data",label:"Change log",hint:"Who changed which plot, and when"}); }
   if(slStatsOk()&&!VIEWS.some(v=>v.id==="demand")){ const ix=VIEWS.findIndex(v=>v.id==="sales"); VIEWS.splice(ix<0?VIEWS.length:ix+1,0,{id:"demand",group:"land",label:"Offer demand",hint:"What customers are offered — plots, projects, industries, payment plans"}); }
   if(SBME.is_admin&&!VIEWS.some(v=>v.id==="settings")) VIEWS.push({id:"settings",group:"data",label:"Settings",hint:"Users, roles and what each role can open"});
   gateMsg("Loading the plots and the MDS…");
   // the plots, register and MDS are kept in this browser and downloaded again only when the online copy changed
-  const L=await SB.storage.from("sid").list("base"); const st=n=>{ const f=(L.data||[]).find(x=>x.name===n); return f?(f.updated_at||"")+"|"+(f.metadata&&f.metadata.eTag||""):""; };
+  const L=await SB.storage.from("sid").list("base"), L2=SBTIER>0?await SB.storage.from("sid").list("t"+SBTIER+"/base"):null; const st=n=>{ const f=(((n==="register.json"&&L2)?L2:L).data||[]).find(x=>x.name===n); return f?(f.updated_at||"")+"|"+(f.metadata&&f.metadata.eTag||""):""; };
   const [reg,geo,ver,kv]=await Promise.all([sbCached("base/register.json",st("register.json"),"text"),sbCached("base/geometry.json",st("geometry.json"),"text"),
     SB.from("sid_mds_versions").select("*").order("created_at",{ascending:false}).limit(1),SB.from("sid_kv").select("key,value,updated_at")]);
   const put=(id,txt)=>{ document.getElementById(id).textContent=txt;
@@ -19090,7 +19170,7 @@ async function sbGate(){
   }catch(e){}
   if(K.edits&&K.edits.value&&K.edits.value.savedAt){
     let loc=null; try{ loc=await idb.get(STORE_KEY); }catch(e){}
-    if(!loc||!loc.savedAt||loc.savedAt<K.edits.value.savedAt){ try{ await idb.set(STORE_KEY,JSON.parse(await (await sbDl("edits/latest.json")).text())); }catch(e){ console.warn("edits:",e); } }
+    if(!loc||!loc.savedAt||loc.savedAt<K.edits.value.savedAt||(loc.tier|0)!==SBTIER){ try{ await idb.set(STORE_KEY,JSON.parse(await (await sbDl("edits/latest.json")).text())); }catch(e){ console.warn("edits:",e); } }
   }
   try{ SBLB=K.lbdisplay&&K.lbdisplay.value||null; }catch(e){}
   lbDisplayToStorage();
@@ -19650,7 +19730,7 @@ function setTeamsHtml(){
 
 /* a changed MDS (sync or upload) becomes a dated version online — once, whoever's browser saw it first */
 async function sbSaveVersion(buf,meta){
-  if(!sbReady()||!sbCanWrite()||!buf||!isXlsx(buf)) return;
+  if(!sbReady()||!sbCanWrite()||!buf||!isXlsx(buf)||SBTIER!==0) return;
   try{
     const last=await SB.from("sid_mds_versions").select("sig").order("created_at",{ascending:false}).limit(1);
     if(meta.sig&&last.data&&last.data[0]&&last.data[0].sig===meta.sig) return;
@@ -19659,7 +19739,7 @@ async function sbSaveVersion(buf,meta){
     if(up.error) throw up.error;
     const ins=await SB.from("sid_mds_versions").insert({path,source:meta.source||"",rows:meta.rows||null,sheet_saved:meta.modified||null,sig:meta.sig||null}).select().single();
     if(ins.error) throw ins.error;
-    SBV=ins.data; toast("Saved online as a new MDS version — everyone opens on it from now on"); sbVersRefresh(); audMds(ins.data);
+    SBV=ins.data; sbMirror({mds:[{path,buf}]}); toast("Saved online as a new MDS version — everyone opens on it from now on"); sbVersRefresh(); audMds(ins.data);
   }catch(e){ console.warn("version:",e); toast("Could not keep this MDS online: "+(e.message||e),true); }
 }
 const SBT={};
@@ -19821,9 +19901,12 @@ async function mdsGuardUpload(buf,w,name){
 async function sbSaveEdits(){
   if(!sbReady()) return; if(!sbCanWrite()){ toast("Saved in this browser only — your account can view but not change the shared data",true); return; }
   try{ const rec=await idb.get(STORE_KEY); if(!rec) return; rec.shared=true;
+    if(SBTIER>0){ const j=await sbFn("save_edits",{rec},true); rec.savedAt=j.savedAt; rec.tier=SBTIER; }   /* V149: cost figures put back by the server */
+    else{
     const up=await SB.storage.from("sid").upload("edits/latest.json",new Blob([JSON.stringify(rec)],{type:"application/json"}),{upsert:true});
     if(up.error) throw up.error;
     const r=await SB.from("sid_kv").upsert({key:"edits",value:{savedAt:rec.savedAt,n:rec.n},updated_at:new Date().toISOString()}); if(r.error) throw r.error;
+    sbMirror({edits:rec}); }
     try{ await idb.set(STORE_KEY,rec); }catch(e){}
     toast("Edits saved online — the whole team sees them"); const ap=AUD.pend; AUD.pend=null; audSend("register",ap);
   }catch(e){ toast("Edits saved in this browser, but not online: "+(e.message||e),true); }
@@ -19858,6 +19941,10 @@ async function sbVersRefresh(){
 }
 function sbWire(){
   if(!sbReady()) return; sbVersRefresh();
+  if(SBME&&SBME.is_admin&&!SBME.__viewAs){ const act=$("#sbCard .sb-act"); if(act&&!$("#sbMirrorAll")){ const b=document.createElement("button"); b.className="ebtn"; b.id="sbMirrorAll";
+    b.textContent="Rebuild staff copies"; b.title="Writes the copies without cost / GP (staff) and without prices (Viewer, Roadshow) of the register and every MDS version";
+    b.onclick=async()=>{ b.disabled=true; b.textContent="Rebuilding…"; try{ const d=await sbMirror({all:true},true); if(!d) throw new Error("see the browser console"); toast("Staff copies rebuilt: "+d.length+" files"); }catch(e){ toast("Could not rebuild: "+(e.message||e),true); } b.disabled=false; b.textContent="Rebuild staff copies"; };
+    act.prepend(b); } }
   const o=$("#sbOut"); if(o) o.onclick=async()=>{ try{ await SB.auth.signOut(); }catch(e){} location.reload(); };
   const f=$("#sbBase"); if(f) f.onchange=async()=>{ const file=f.files[0]; if(!file) return;
     try{ const t=await file.text(), grab=id=>{ const m=t.match(new RegExp('<script id="'+id+'" type="application/(?:json|octet-stream)"[^>]*>([^<]*)</'+'script>')); return m?m[1]:null; };
@@ -19867,7 +19954,7 @@ function sbWire(){
       for(const [p,body] of [["base/register.json",reg],["base/geometry.json",geo]]){ const r=await SB.storage.from("sid").upload(p,new Blob([body],{type:"application/json"}),{upsert:true}); if(r.error) throw r.error; }
       if(wb&&wb.trim().length>100){ const bin=atob(wb.trim()), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
         const p=wbRead(u.buffer); await sbSaveVersion(u.buffer,{source:"Imported from "+file.name,rows:p.out.rows.length,modified:p.modified,sig:rowSig(p.out.rows)}); }
-      toast("Plots and base data replaced online — reloading"); setTimeout(()=>location.reload(),1200);
+      await sbMirror({base:true}); toast("Plots and base data replaced online — reloading"); setTimeout(()=>location.reload(),1200);
     }catch(e){ toast("Could not replace the base data: "+e.message,true); } finally{ f.value=""; } };
 }
 
@@ -22890,7 +22977,7 @@ EXP.truck=function(park){
 (function(){
 "use strict";
 const W=window.SID_WOW; if(!W) return; const H=W.helpers, EXP=W.EXP, q=H.q, esc=H.esc;
-const PAGE={"industria-sokhna": "/opportunities/industria-sokhna/", "sokhna360": "/opportunities/sokhna-360/", "industria-east": "/industria-east/", "industria-west": "/industria-west/", "industria-sadat": "/opportunities/industria-sadat/", "industria-october": "/opportunities/industria-october/", "industria-new-sadat": "/opportunities/industria-new-sadat/", "industria-borg-el-arab": "/opportunities/industria-borg-el-arab/", "industria-asher-p10": "/opportunities/industria-asher/", "industria-asher-p11": "/opportunities/industria-asher/", "al-oula": "/opportunities/al-oula/"}, SITE="https://elsewedydevelopment.com";
+const PAGE={"industria-sokhna": "/opportunities/industria-sokhna/", "sokhna360": "/opportunities/sokhna-360/", "industria-east": "/industria-east/", "industria-west": "/industria-west/", "industria-sadat": "/opportunities/industria-sadat/", "industria-october": "/opportunities/industria-october/", "industria-new-sadat": "/opportunities/industria-new-sadat/", "industria-borg-el-arab": "/opportunities/industria-borg-el-arab/", "industria-asher-p10": "/opportunities/industria-asher/", "industria-asher-p11": "/opportunities/industria-asher/", "al-oula": "/opportunities/al-oula/"}, SITE="https://elsewedydevelopment.com", PLOT_SITE=location.origin+"/c.html";
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const r5=n=>Math.round(n*1e5)/1e5;
 
@@ -22921,7 +23008,7 @@ EXP.share=function(){
   document.body.appendChild(d);
   const el=id=>q("#"+id);
   d.querySelector(".sh-x").onclick=closeDlg; d.addEventListener("pointerdown",e=>{ if(e.target===d) closeDlg(); });
-  el("shMake").onclick=()=>{
+  el("shMake").onclick=async()=>{
     const g=it.f.geometry, rings=(g.type==="Polygon"?[g.coordinates[0]]:g.coordinates.map(pg=>pg[0])).map(r=>r.map(c=>[r5(c[0]),r5(c[1])]));
     const o={v:1,t:Date.now(),x:Date.now()+(+el("shDays").value)*864e5,u:p.unit||"",pk:H.parkName(it.info.park),w:where,rings,c:[r5(p.c[0]),r5(p.c[1])],pg:PAGE[it.info.park]?SITE+PAGE[it.info.park]:SITE};
     try{ const pts=[]; S.geo.features.filter(f=>f.properties.park===it.info.park).forEach(f=>{ const gg=f.geometry; (gg.type==="Polygon"?[gg.coordinates[0]]:gg.coordinates.map(pg=>pg[0])).forEach(r=>r.forEach(c=>pts.push([c[0],c[1]]))); });
@@ -22933,7 +23020,14 @@ EXP.share=function(){
     if(el("shSec").checked&&row.sector) o.s=row.sector;
     if(el("shLg").checked){ try{ const lg=logisticsAt(p.c); o.lg={p:[lg.port.name,Math.round(lg.port.km)],a:[lg.air.name,Math.round(lg.air.km)],c:Math.round(lg.cairo)}; }catch(e){} }
     if(el("shUt").checked){ const u={}; if(row.mva!=null) u.e=Math.round(row.mva*10)/10; if(row.water!=null) u.w=Math.round(row.water); if(row.sewage!=null) u.s=Math.round(row.sewage); if(Object.keys(u).length) o.ut=u; }
-    const url=location.origin+"/c.html?v=8211#"+b64u(JSON.stringify(o));
+    /* V149 (security review 2 Dec 2026): the plot is stored on the server and the link carries only a random id, so a link
+       cannot be forged or edited, ends on the server at its date and can be withdrawn (sid_plot_link_make / _get, sql_24). */
+    if(typeof SB==="undefined"||!SB||!sbReady()){ H.toast("Sharing a plot needs the online dashboard (signed in)",true); return; }
+    const mk=el("shMake"); mk.disabled=true; let lid=null;
+    try{ const r=await SB.rpc("sid_plot_link_make",{p:o,p_days:+el("shDays").value}); if(r.error) throw r.error; lid=String(r.data||""); }
+    catch(e){ mk.disabled=false; H.toast("The link could not be created: "+(e.message||e),true); return; }
+    mk.disabled=false;
+    const url=PLOT_SITE+"?i="+encodeURIComponent(lid);
     let qr=""; try{ const Q=qrcode(0,"M"); Q.addData(url); Q.make(); qr=Q.createSvgTag({cellSize:4,margin:2,scalable:true}); }catch(e){}
     const r=el("shRes"); r.hidden=false;
     r.innerHTML=`<div class="sh-qr">${qr||"<em>QR could not be made — copy the link instead.</em>"}</div>
@@ -29956,8 +30050,11 @@ async function publish(park,plan,ver,note,regOps){
   base.features=base.features.filter(f=>f.properties.park!==park).concat(feats);
   await upload("base/geometry.json",JSON.stringify(base));
   const np=plan.newPark||(MP.idx.newParks&&MP.idx.newParks[park]);
-  if(np){ const reg=JSON.parse(await (await sbDl("base/register.json")).text()); reg.parks=reg.parks||{};
-    reg.parks[park]=Object.assign({},reg.parks[park]||{},{name:np.name,where:np.where||""},np.aliases&&np.aliases.length?{aliases:np.aliases}:{}); await upload("base/register.json",JSON.stringify(reg)); }
+  if(np){ if(typeof SBTIER!=="undefined"&&SBTIER>0){   /* V149: staff do not hold the full register -> the server adds the project */
+      const en={name:np.name,where:np.where||""}; if(np.aliases&&np.aliases.length) en.aliases=np.aliases; await sbFn("set_park",{park,entry:en}); }
+    else{ const reg=JSON.parse(await (await sbDl("base/register.json")).text()); reg.parks=reg.parks||{};
+    reg.parks[park]=Object.assign({},reg.parks[park]||{},{name:np.name,where:np.where||""},np.aliases&&np.aliases.length?{aliases:np.aliases}:{}); await upload("base/register.json",JSON.stringify(reg));
+    if(typeof sbMirror==="function") await sbMirror({base:true},true); } }
   await idxSave(i=>{ const Q=i.parks[park]||(i.parks[park]={v:[]}); Q.v.forEach(v=>{ if(v.status==="live") v.status="archived"; }); let me=Q.v.find(v=>v.id===ver.id); if(!me){ me=Object.assign({},ver); Q.v.push(me); } me.status="live"; me.pubAt=new Date().toISOString(); me.pubBy=myName(); me.note=note||""; });
   /* the register changes chosen in the wizard, written through the register's own Save (history + audit) */
   if(regOps&&regOps.length){ let res; try{ res=await SID_MPREG.apply(park,regOps); }catch(e){ res={err:String(e&&e.message||e)}; }
