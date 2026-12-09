@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.11", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.12", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -3341,7 +3341,7 @@ const cur=park=>CURRENCY[park]||"EGP";
 
 const S={
   reg:null, geo:null, fitted:false, view:"inventory", park:"all", year:"all", search:"",
-  rows:[], byKey:new Map(), plots:new Map(), fx:50, mapReady:false, base:"map", hover:null,
+  rows:[], byKey:new Map(), plots:new Map(), fx:50, mapReady:false, base:"sat", hover:null,
   sel:new Set(), railPinned:false, pfStage:null
 };
 /* Every register row gets a session-stable id, because unit codes are not unique
