@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.10", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.11", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -13391,7 +13391,6 @@ function viewEditor(){
       <button class="ebtn" id="edCollect" title="Finance: upload the Excel with the new collected amounts (Unified Sales report + Collection Amount)">Import collection update</button>
       <button class="ebtn" id="edCollLog" title="Every collection import, month by month">Collection log</button>
       <button class="ebtn" id="edXlsx" title="The register as an MDS-format workbook — it can be dropped back into Data health">Export Excel</button>
-      <button class="ebtn" id="edHtml" title="A copy of this dashboard file with the saved register built in, to share with the team">Download dashboard</button>
       <span class="ed-sep"></span>
       <button class="ebtn" id="edDiscard" disabled>Discard</button>
       <button class="ebtn pri" id="edSave" disabled title="Save (Ctrl+S)"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.3l2.6 2.6L10 3.4"/></svg>Save changes<span class="n"></span></button>
@@ -13655,7 +13654,7 @@ async function edSave(){
   commitRows();
   try{ REGWB.sig=null; mountLB(); }catch(e){}
   toast(`Saved — ${c.changed} updated, ${c.added} added, ${c.deleted} removed. Dashboard and map are up to date.`+
-        (ok?"":" (This browser blocked storage, so the edits last until the tab is closed — use Download dashboard to keep them.)"),!ok);
+        (ok?"":" (This browser blocked storage, so the edits last until the tab is closed — use Export Excel to keep them.)"),!ok);
 }
 function edDiscard(){
   const n=edPending(); if(!n) return;
@@ -13814,7 +13813,6 @@ function wireEditor(){
   $("#edSave").onclick=edSave;
   $("#edDiscard").onclick=edDiscard;
   $("#edXlsx").onclick=()=>{ if(costAllowed()) regUnlock(edExport); else { edExport(); toast("Exported. Cost and GP columns are empty for your role."); } };
-  $("#edHtml").onclick=()=>regUnlock(edDownloadHtml);
   { const lk=$("#edLock"); if(lk) lk.onclick=()=>REG_LOCK.open?regLock():regUnlock(); const pc=$("#edLockPw"); if(pc) pc.onclick=async()=>{ if(await regCanSet()) regUnlock(null,true); else toast("Only an administrator can change the password",true); }; regRefresh(); }
   if(ED.cur) edMarkSel();
   if(ED.focusAfter){ const id=ED.focusAfter; ED.focusAfter=null; ED.cur={id,c:0}; edEnsureVisible(); edPaint(true); edMarkSel(); }
