@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.12", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.13", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -9883,7 +9883,7 @@ function addLayers(){
     map.addLayer({id:"fill-"+k, type:"fill", source:"plots",
       filter:["==",["get","st"],k],
       paint:{"fill-color":STATUS[k].color,
-             "fill-opacity":["interpolate",["linear"],["zoom"],8,.6,12,.78,16,.7]}});
+             "fill-opacity":["interpolate",["linear"],["zoom"],8,.45,12,.55,16,.5]}});
   });
   /* V157: sector colours, faded in by the Status | Sector toggle */
   SEC_G.forEach(g=>{ map.addLayer({id:"fill-sec-"+g.k,type:"fill",source:"plots",filter:["==",["get","sg"],g.k],paint:{"fill-color":g.c,"fill-opacity":0}}); });
@@ -9940,7 +9940,7 @@ function addLayers(){
    feature id, which works but puts thousands of strings into the style and fails whole-layer
    if any single one is malformed. Small expressions also let the renderer keep the style
    compiled across basemap changes. */
-const FADE=["interpolate",["linear"],["zoom"],8,.55,12,.85];
+const FADE=["interpolate",["linear"],["zoom"],8,.45,12,.55,16,.5];   /* V164.13 */
 function applyOpacity(){
   if(!map) return;
   ORDER.forEach(k=>{
@@ -17948,7 +17948,7 @@ async function runFilm(park,opts){
     const orb=new Promise(res=>{ const f=now=>{ if(tok.dead) return res(); const k=Math.min(1,(now-t1)/ORB); map.jumpTo({bearing:b+k*320}); if(k<1&&!skipPhase&&orbOn) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
     await say(`<div class="c-k">Sold + reserved</div><div class="c-v">${pct}%</div><div class="c-s">${fs_(sold)} sqm · ${fi(t.soldN)} deals</div>`,
       `${pct} percent is already sold or reserved: ${say_num(sold)} square metres across ${t.soldN} deals.`,4200);
-    ["fill-ats"].forEach(l=>{ try{ if(map.getLayer(l)){ let on=true; const iv=setInterval(()=>{ if(tok.dead){ clearInterval(iv); return; } try{ map.setPaintProperty(l,"fill-opacity",on?.98:.55); }catch(e){} on=!on; },480); setTimeout(()=>{ clearInterval(iv); try{ map.setPaintProperty(l,"fill-opacity",["interpolate",["linear"],["zoom"],8,.6,12,.78,16,.7]); }catch(e){} },4400); } }catch(e){} });
+    ["fill-ats"].forEach(l=>{ try{ if(map.getLayer(l)){ let on=true; const iv=setInterval(()=>{ if(tok.dead){ clearInterval(iv); return; } try{ map.setPaintProperty(l,"fill-opacity",on?.98:.55); }catch(e){} on=!on; },480); setTimeout(()=>{ clearInterval(iv); try{ map.setPaintProperty(l,"fill-opacity",["interpolate",["linear"],["zoom"],8,.45,12,.55,16,.5]); }catch(e){} },4400); } }catch(e){} });
     await say(`<div class="c-k">Still available</div><div class="c-v">${fs_(ats)} sqm</div><div class="c-s">${fi(t.byStatus.ats.p)} plots ready to sell</div>`,
       `${say_num(ats)} square metres, ${t.byStatus.ats.p} plots, are still available.`,4200);
     if(t.valueEGP&&!pub()) await say(`<div class="c-k">Sales value</div><div class="c-v">${fEGP(t.valueEGP)}</div><div class="c-s">${fi(t.soldN)} sold and reserved deals</div>`,
@@ -18081,7 +18081,7 @@ EXP.time=function(park){
   // map side: every committed plot of every park carries its month
   const km=new Map(); all.forEach(({r,i})=>(r._plots||[]).forEach(k=>{ if(S.plots.has(k)&&(!km.has(k)||i<km.get(k))) km.set(k,i); }));
   const feats=S.geo.features.filter(f=>km.has(f.properties.k)).map(f=>({type:"Feature",properties:{k:f.properties.k,tm:km.get(f.properties.k)},geometry:f.geometry}));
-  const op=["interpolate",["linear"],["zoom"],8,.6,12,.78,16,.7];
+  const op=["interpolate",["linear"],["zoom"],8,.45,12,.55,16,.5];
   function build(){ try{
     if(!map.getSource("tm-src")) map.addSource("tm-src",{type:"geojson",data:{type:"FeatureCollection",features:feats}});
     if(!map.getLayer("tm-later")) map.addLayer({id:"tm-later",type:"fill",source:"tm-src",filter:[">",["get","tm"],T],paint:{"fill-color":STATUS.ats.color,"fill-opacity":op}},"fill");
@@ -18505,7 +18505,7 @@ EXP.ar=async function(park){
           const P=pr.slice(0,-1).map(c=>[mx(c),mz(c)]), n=P.length; let bi=0,bl=0,A=0; for(let i=0;i<n;i++){ const p=P[i], q=P[(i+1)%n], l=Math.hypot(q[0]-p[0],q[1]-p[1]); if(l>bl){ bl=l; bi=i; } A+=p[0]*q[1]-q[0]*p[1]; } A=Math.abs(A)/2;
           const a=P[bi], b=P[(bi+1)%n], u=[(b[0]-a[0])/bl,(b[1]-a[1])/bl], v=[-u[1],u[0]]; let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
           P.forEach(p=>{ const s=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1], q=(p[0]-a[0])*v[0]+(p[1]-a[1])*v[1]; u0=Math.min(u0,s); u1=Math.max(u1,s); v0=Math.min(v0,q); v1=Math.max(v1,q); });
-          const Lu=u1-u0, Lv=v1-v0, sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.5*A){ const f2=Math.sqrt(.5*A/(L*W)); L*=f2; W*=f2; }
+          const Lu=u1-u0, Lv=v1-v0, sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f2=Math.sqrt(.4*A/(L*W)); L*=f2; W*=f2; }
           let c=[a[0]+u[0]*(u0+u1)/2+v[0]*(v0+v1)/2,a[1]+u[1]*(u0+u1)/2+v[1]*(v0+v1)/2]; { let ins=false; for(let i=0,j=n-1;i<n;j=i++){ const pi=P[i],pj=P[j]; if((pi[1]>c[1])!==(pj[1]>c[1])&&c[0]<(pj[0]-pi[0])*(c[1]-pi[1])/(pj[1]-pi[1])+pi[0]) ins=!ins; } if(!ins){ let x=0,z=0; P.forEach(p=>{ x+=p[0]; z+=p[1]; }); c=[x/n,z/n]; } }
           let U=u, V=v; if(L<W){ const tmp=L; L=W; W=tmp; U=v; V=[-u[0],-u[1]]; }
           const inP=(x,z)=>{ try{ return G.inPlot(x,z); }catch(e){ return true; } };
@@ -20107,6 +20107,7 @@ function treeAt(k,x,z,sz,cl,palm){ const tc=col("#7A5A3C");   // the AR's tree a
 const PAL=["#F2EBDD","#E9D9A8","#CBDAC4","#E3CDBB","#D3DEEC","#F0F1F3"], WPAL=["#AFC3DD","#B9C7D6","#C4D3C8"], ACC=["#B4553B","#D9A21B","#3F7F5A","#3C5A8A","#B83A3A","#8A5A2B"];
 // one building on an oriented rectangle: centre F.c, long axis F.u, short axis F.v (metres, x east, z south); shared with the AR table view
 function building(it,K){ return buildingAt(iFrame(it),it.len,it.w,Math.max(1,it.h),it.k,String(it.id),K); }
+const BWIND=1;   /* V164.13: winding of the smooth faces (checked on the map) */
 function buildingAt(F,L,W,h,k,id,K,opts){ const pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v[0]*t,y,F.c[1]+F.u[1]*s+F.v[1]*t], P=[[-L/2,-W/2],[L/2,-W/2],[L/2,W/2],[-L/2,W/2]].map(([s,t])=>[F.c[0]+F.u[0]*s+F.v[0]*t,F.c[1]+F.u[1]*s+F.v[1]*t]), out={chimney:null};
   const sideN=sg=>[F.v[0]*sg,0,F.v[1]*sg], endN=sg=>[F.u[0]*sg,0,F.u[1]*sg], accent=ACC[(hash(id+"a")*ACC.length)|0];
   { const m=2.2+Math.min(h,20)*.4, a0=pt(-L/2-m,-W/2-m,.2), a1=pt(L/2+m,-W/2-m,.2), a2=pt(L/2+m,W/2+m,.2), a3=pt(-L/2-m,W/2+m,.2), E=col("#000"); [[a0,[0,0]],[a1,[1,0]],[a2,[1,1]],[a0,[0,0]],[a2,[1,1]],[a3,[0,1]]].forEach(q=>pv(K.s,q[0],UP,E,q[1])); }
@@ -20123,20 +20124,77 @@ function buildingAt(F,L,W,h,k,id,K,opts){ const pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v
   if(k==="admin"){ walls(K.w,P,.15,h,col("#ECE8E0")); flat(K.r,P,h,col("#C9CED5")); walls(K.d,P.map(p=>[p[0],p[1]]),h,h+1,col("#E3DED3"));
     const fl=Math.max(1,Math.floor(h/4)); for(let f=0;f<fl;f++){ const y0=f*4+1, y1=Math.min(h-.4,f*4+3.2); for(const sg of [-1,1]){ quad(K.d,pt(-L*.46,sg*(W/2+.12),y0),pt(L*.46,sg*(W/2+.12),y0),pt(L*.46,sg*(W/2+.12),y1),pt(-L*.46,sg*(W/2+.12),y1),sideN(sg),glassC); quad(K.d,pt(sg*(L/2+.12),-W*.42,y0),pt(sg*(L/2+.12),W*.42,y0),pt(sg*(L/2+.12),W*.42,y1),pt(sg*(L/2+.12),-W*.42,y1),endN(sg),glassC); } }
     box(K.d,F,L/2,L/2+3,-3,3,3.2,3.6,col("#B3263D")); return out; }
-  // factory and warehouse: walls, base, roof, window and colour bands, then the roof: solar rows, skylights or a barrel vault, rooftop units, dock doors
+  /* V164.13: factory and warehouse - rounded footprint, smooth walls, curved (barrel-vault) roofs, domed vents, silos */
   const wh=k==="warehouse", wall=col(wh?WPAL[(hash(id+"w")*WPAL.length)|0]:PAL[(hash(id+"w2")*PAL.length)|0]);
-  walls(K.w,P,1.3,h+.2,wall); walls(K.w,P,.2,1.3,col("#9AA0A8")); flat(K.r,P,h+.2,col(wh?"#F1F3F6":"#C9CED5"));
-  const wy0=Math.min(3.4,h*.35), wy1=Math.min(wy0+3.2,h-2.2), band=col(wh?"#3F5F8E":accent), glass=col(wh?"#4A5D73":"#2F4358");
-  for(const sg of [-1,1]){ const v=sg*(W/2+.14); if(wy1>wy0+.8) quad(K.d,pt(-L*.42,v,wy0),pt(L*.42,v,wy0),pt(L*.42,v,wy1),pt(-L*.42,v,wy1),sideN(sg),glass); quad(K.d,pt(-L/2,v,h-1.7),pt(L/2,v,h-1.7),pt(L/2,v,h-.15),pt(-L/2,v,h-.15),sideN(sg),band); }
-  const mode=wh?(hash(id+"s")<.55?"solar":"sky"):(hash(id+"p")<.65?"solar":"vault");
-  if(mode==="solar"&&L>20&&W>12){ const n=Math.max(1,Math.min(6,Math.floor((W-4)/4.6))), rw=3.2, gap=1.4, tot=n*rw+(n-1)*gap, Lp=L-6; for(let i=0;i<n;i++){ const v=-tot/2+i*(rw+gap); quad(K.d,pt(-Lp/2,v,h+.6),pt(0,v,h+.6),pt(0,v+rw,h+.6),pt(-Lp/2,v+rw,h+.6),UP,col(i%2?"#1F4E96":"#2A5FAE")); quad(K.d,pt(0,v,h+.6),pt(Lp/2,v,h+.6),pt(Lp/2,v+rw,h+.6),pt(0,v+rw,h+.6),UP,col(i%2?"#2A5FAE":"#1F4E96")); } }
-  else if(mode==="sky"){ const n=Math.max(1,Math.min(5,Math.floor(L/22))); for(let i=0;i<n;i++){ const s=-L/2+(i+.5)*L/n; quad(K.d,pt(s-3,-W*.3,h+.5),pt(s+3,-W*.3,h+.5),pt(s+3,W*.3,h+.5),pt(s-3,W*.3,h+.5),UP,col("#9FB6CF")); } }
-  else if(W>12){ const Wv=W*.72, Lv=L*.8, rise=Math.min(3.8,Wv*.13), S=7; for(let i=0;i<S;i++){ const va=-Wv/2+Wv*i/S, vb=-Wv/2+Wv*(i+1)/S, ya=h+.2+rise*Math.sin(Math.PI*i/S), yb=h+.2+rise*Math.sin(Math.PI*(i+1)/S), dl=Math.hypot(vb-va,yb-ya)||1, nv=-(yb-ya)/dl, ny=(vb-va)/dl;
-      quad(K.d,pt(-Lv/2,va,ya),pt(Lv/2,va,ya),pt(Lv/2,vb,yb),pt(-Lv/2,vb,yb),[nv*F.v[0],ny,nv*F.v[1]],col(i%2?"#F7F8FA":"#EEF0F3")); } }
-  for(let qn=0;qn<(L>34?3:2);qn++){ const su=(qn%2?1:-1)*(L/2-4-qn*3), sv=(qn>1?-1:1)*(W/2-3); if(L>12&&W>8) box(K.d,F,su-1.6,su+1.6,sv-1.2,sv+1.2,h+.2,h+1.8,col("#B9BFC7"),col("#8E959E")); }
-  if(wh&&L>18){ const nd=Math.min(9,Math.floor(L/13)); for(let d=0;d<nd;d++){ const s=-L/2+(d+.5)*L/nd; box(K.d,F,s-2.5,s+2.5,W/2,W/2+.5,.2,4.4,col("#3A4350")); }
-    const ap=[pt(-L*.48,W/2+.5,.22),pt(L*.48,W/2+.5,.22),pt(L*.48,W/2+9,.22),pt(-L*.48,W/2+9,.22)], am=pt(0,W/2+5,0); if(!opts||!opts.ok||opts.ok(am[0],am[2])) quad(K.a,ap[0],ap[1],ap[2],ap[3],UP,col("#4B5058")); }
-  if(!wh&&hash(id+"ch")<.4&&L>20){ const q=pt(L*.3,-W*.22,0); cyl(K.d,q[0],q[2],1.1,h,h+9,col("#C6C9CE"),12,col("#6E7378")); cyl(K.d,q[0],q[2],1.15,h+6.5,h+7.6,col("#B3263D"),12,false); out.chimney=[q[0],h+9,q[2]]; }
+  const nrm=(a,b)=>[F.u[0]*a+F.v[0]*b,0,F.u[1]*a+F.v[1]*b];
+  /* smooth quad: one normal per corner; winding picked from the normals (BWIND suits the map's mirrored axes) */
+  const sq=(kk,a,b,c,d,na,nb,nc,nd,cl,ua,ub,uc,ud)=>{ const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],
+      s=((uy*vz-uz*vy)*(na[0]+nc[0])+(uz*vx-ux*vz)*(na[1]+nc[1])+(ux*vy-uy*vx)*(na[2]+nc[2]))*BWIND;
+    (s>=0?[[a,na,ua],[b,nb,ub],[c,nc,uc],[a,na,ua],[c,nc,uc],[d,nd,ud]]:[[a,na,ua],[c,nc,uc],[b,nb,ub],[a,na,ua],[d,nd,ud],[c,nc,uc]]).forEach(q=>pv(kk,q[0],q[1],cl,q[2])); };
+  const SEG=6;
+  /* rounded rectangle in plot axes: s along the long side, t across; r = corner radius, o = outward offset */
+  const RRb=(s0,s1,t0,t1,r,o)=>{ const R=[], rr=r+o; [[s1-r,t1-r],[s0+r,t1-r],[s0+r,t0+r],[s1-r,t0+r]].forEach((c,q)=>{ for(let j=0;j<=SEG;j++){ const an=(q+j/SEG)*Math.PI/2, cs=Math.cos(an), sn=Math.sin(an); R.push([c[0]+cs*rr,c[1]+sn*rr,cs,sn]); } }); return R; };
+  const bandb=(kk,B0,o,y0,y1,cl)=>{ const R=RRb(B0[0],B0[1],B0[2],B0[3],B0[4],o); let cum=0; for(let i=0;i<R.length;i++){ const A=R[i], B=R[(i+1)%R.length], l=Math.hypot(B[0]-A[0],B[1]-A[1]); if(l<1e-4) continue; const na=nrm(A[2],A[3]), nb=nrm(B[2],B[3]);
+      sq(kk,pt(A[0],A[1],y0),pt(B[0],B[1],y0),pt(B[0],B[1],y1),pt(A[0],A[1],y1),na,nb,nb,na,cl,[cum,y0],[cum+l,y0],[cum+l,y1],[cum,y1]); cum+=l; } };
+  const capb=(kk,B0,o,y,cl)=>{ const R=RRb(B0[0],B0[1],B0[2],B0[3],B0[4],o), c0=pt((B0[0]+B0[1])/2,(B0[2]+B0[3])/2,y); for(let i=0;i<R.length;i++){ const A=R[i], B=R[(i+1)%R.length], e=pt(B[0],B[1],y); sq(kk,c0,pt(A[0],A[1],y),e,e,UP,UP,UP,UP,cl,[0,0],[A[0],A[1]],[B[0],B[1]],[B[0],B[1]]); } };
+  const vault=(kk,s0,s1,v0,v1,y0,rise,S,clf,g0,g1,gcl)=>{ const P=[]; for(let i=0;i<=S;i++){ const f=i/S, v=v0+(v1-v0)*f, y=y0+rise*Math.sin(Math.PI*f), d=rise*Math.PI/(v1-v0)*Math.cos(Math.PI*f), l=Math.hypot(d,1); P.push([v,y,-d/l,1/l]); }
+    for(let i=0;i<S;i++){ const A=P[i], B=P[i+1], na=[F.v[0]*A[2],A[3],F.v[1]*A[2]], nb=[F.v[0]*B[2],B[3],F.v[1]*B[2]];
+      sq(kk,pt(s0,A[0],A[1]),pt(s1,A[0],A[1]),pt(s1,B[0],B[1]),pt(s0,B[0],B[1]),na,na,nb,nb,clf(i),[s0,A[0]],[s1,A[0]],[s1,B[0]],[s0,B[0]]); }
+    if(gcl) [[g0,-1],[g1,1]].forEach(([gs,sg])=>{ const n=nrm(sg,0), m=pt(gs,(v0+v1)/2,y0); for(let i=0;i<S;i++){ const A=P[i], B=P[i+1], e=pt(gs,B[0],B[1]); sq(K.d,m,pt(gs,A[0],A[1]),e,e,n,n,n,n,gcl); } }); };
+  /* north-light (sawtooth) roof: n teeth along s, each a smooth curve up to a vertical glazed face */
+  const saw=(s0,s1,t0,t1,y0,n,cl,gl,ecl)=>{ const tl=(s1-s0)/n, th=Math.min(3.6,tl*.38), S=8; for(let j=0;j<n;j++){ const a=s0+j*tl, e=a+tl, P=[];
+      for(let i=0;i<=S;i++){ const f=i/S, d=th*Math.PI/2/tl*Math.cos(Math.PI/2*f), l=Math.hypot(d,1); P.push([a+tl*f,y0+th*Math.sin(Math.PI/2*f),-d/l,1/l]); }
+      for(let i=0;i<S;i++){ const A=P[i], B=P[i+1], na=[F.u[0]*A[2],A[3],F.u[1]*A[2]], nb=[F.u[0]*B[2],B[3],F.u[1]*B[2]]; sq(K.r,pt(A[0],t0,A[1]),pt(A[0],t1,A[1]),pt(B[0],t1,B[1]),pt(B[0],t0,B[1]),na,na,nb,nb,cl,[t0,A[0]],[t1,A[0]],[t1,B[0]],[t0,B[0]]); }
+      const ng=nrm(1,0); sq(K.d,pt(e,t0+.4,y0),pt(e,t1-.4,y0),pt(e,t1-.4,y0+th-.15),pt(e,t0+.4,y0+th-.15),ng,ng,ng,ng,gl);
+      [[t0,-1],[t1,1]].forEach(([t,sg])=>{ const n2=nrm(0,sg); for(let i=0;i<S;i++){ const A=P[i], B=P[i+1]; sq(K.d,pt(A[0],t,y0),pt(A[0],t,A[1]),pt(B[0],t,B[1]),pt(B[0],t,y0),n2,n2,n2,n2,ecl); } }); } };
+  const dome=(kk,c,y,r,cl,n)=>{ n=n||14; const m=5, P=(a,b)=>[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)], Q=p=>[c[0]+p[0]*r,y+p[1]*r,c[1]+p[2]*r];
+    for(let j=0;j<m;j++){ const a0=j/m*Math.PI/2, a1=(j+1)/m*Math.PI/2; for(let i=0;i<n;i++){ const b0=i/n*2*Math.PI, b1=(i+1)/n*2*Math.PI, p00=P(a0,b0), p01=P(a0,b1), p11=P(a1,b1), p10=P(a1,b0); sq(kk,Q(p00),Q(p01),Q(p11),Q(p10),p00,p01,p11,p10,cl); } } };
+  const scyl=(kk,c,r,y0,y1,cl,n)=>{ n=n||20; for(let i=0;i<n;i++){ const a0=i/n*2*Math.PI, a1=(i+1)/n*2*Math.PI, n0=[Math.cos(a0),0,Math.sin(a0)], n1=[Math.cos(a1),0,Math.sin(a1)];
+    sq(kk,[c[0]+n0[0]*r,y0,c[1]+n0[2]*r],[c[0]+n1[0]*r,y0,c[1]+n1[2]*r],[c[0]+n1[0]*r,y1,c[1]+n1[2]*r],[c[0]+n0[0]*r,y1,c[1]+n0[2]*r],n0,n1,n1,n0,cl); } };
+  const okAt=q=>!opts||!opts.ok||opts.ok(q[0],q[2]);
+  const glass=col(wh?"#4A5D73":"#2F4358"), sky=col("#A9C0D8"), ov=.5;
+  if(wh){ /* ---- warehouse: rounded walls, one wide barrel vault with a skylight ridge, dock doors under a canopy ---- */
+    const rc=Math.max(.8,Math.min(4.5,Math.min(L,W)*.1)), FB=[-L/2,L/2,-W/2,W/2,rc], roofC=col("#F1F3F6");
+    bandb(K.w,FB,.05,.2,1.3,col("#9AA0A8")); bandb(K.w,FB,0,1.3,h+.2,wall); capb(K.r,FB,0,h+.2,col("#E9ECF0")); bandb(K.d,FB,.08,h-1.5,h-.35,col("#3F5F8E"));
+    const wy0=Math.min(3.4,h*.35), wy1=Math.min(wy0+3.2,h-2.4);
+    for(const sg of [-1,1]){ const v=sg*(W/2+.1), n=sideN(sg); if(wy1>wy0+.8&&L>2*rc+4) sq(K.d,pt(-L/2+rc+1,v,wy0),pt(L/2-rc-1,v,wy0),pt(L/2-rc-1,v,wy1),pt(-L/2+rc+1,v,wy1),n,n,n,n,glass); }
+    const rise=Math.min(5,Math.max(1.5,W*.12)), S=16;
+    vault(K.r,-L/2-ov,L/2+ov,-W/2-ov,W/2+ov,h+.2,rise,S,i=>(i===S/2-1||i===S/2)?sky:roofC,-L/2,L/2,wall);
+    const nv=Math.max(1,Math.min(5,Math.floor(L/24))); for(let i=0;i<nv;i++){ const q=pt(-L/2+(i+.5)*L/nv,0,0); dome(K.d,[q[0],q[2]],h+.2+rise-.1,.9,col("#C3C9D1")); }
+    if(L>18){ const nd=Math.min(9,Math.floor(L/13)); for(let d=0;d<nd;d++){ const s=-L/2+(d+.5)*L/nd; box(K.d,F,s-2.5,s+2.5,W/2,W/2+.5,.2,4.4,col("#3A4350")); }
+      box(K.d,F,-L*.44,L*.44,W/2,W/2+2.4,4.9,5.15,col("#D5DAE0"));
+      const ap=[pt(-L*.48,W/2+.5,.22),pt(L*.48,W/2+.5,.22),pt(L*.48,W/2+9,.22),pt(-L*.48,W/2+9,.22)], am=pt(0,W/2+5,0); if(okAt(am)) quad(K.a,ap[0],ap[1],ap[2],ap[3],UP,col("#4B5058")); }
+    return out; }
+  /* ---- factory (V164.13b): production hall with a north-light sawtooth roof and high windows, a 2-3 floor office block with
+     window bands and a glass entrance at the front corner, a loading yard with roller doors beside the office, tall banded
+     chimney stacks, process tanks, rooftop units ---- */
+  const Lo=Math.max(7,Math.min(18,L*.24)), Wo=Math.max(7,Math.min(W*.55,W-6)), sH=L/2-Lo, hall=[-L/2,sH,-W/2,W/2,Math.min(1.4,W*.04)];
+  const hallC=wall, edge=col("#8E959E"), roofC=col("#D9DDE2"), fl=h>=12?3:2, ho=Math.min(h-1,fl*3.4+1);
+  /* hall walls, cladding, top band, high clerestory windows */
+  bandb(K.w,hall,.05,.2,1.2,col("#8F969E")); bandb(K.w,hall,0,1.2,h+.2,hallC); capb(K.r,hall,0,h+.2,roofC); bandb(K.d,hall,.07,h-.9,h+.2,edge);
+  for(const sg of [-1,1]){ const v=sg*(W/2+.08), n=sideN(sg); if(sH+L/2>10) sq(K.d,pt(-L/2+2,v,h-3.6),pt(sH-2,v,h-3.6),pt(sH-2,v,h-2),pt(-L/2+2,v,h-2),n,n,n,n,glass); }
+  { const nn=endN(-1), u=-L/2-.08; sq(K.d,pt(u,-W*.38,h-3.6),pt(u,W*.38,h-3.6),pt(u,W*.38,h-2),pt(u,-W*.38,h-2),nn,nn,nn,nn,glass); }
+  /* sawtooth roof on the hall, glazing facing the front */
+  const nt=Math.max(2,Math.min(14,Math.round((sH+L/2)/9))); saw(-L/2,sH,-W/2,W/2,h+.2,nt,roofC,sky,hallC);
+  /* roller doors on the hall front, inside the loading yard */
+  { const y0=-W/2+Wo+1, y1=W/2-1, nd=Math.max(1,Math.min(3,Math.floor((y1-y0)/7))), nf=endN(1); for(let d=0;d<nd;d++){ const t=y0+(d+.5)*(y1-y0)/nd, dw=Math.min(2.4,(y1-y0)/nd/2-.5), dh=Math.min(5.5,h-2.5);
+      if(dw>1) { sq(K.d,pt(sH+.1,t-dw,.2),pt(sH+.1,t+dw,.2),pt(sH+.1,t+dw,dh),pt(sH+.1,t-dw,dh),nf,nf,nf,nf,col("#646B74")); box(K.d,F,sH,sH+1.6,t-dw-.6,t+dw+.6,dh+.3,dh+.55,col("#C9CED5")); } }
+    const ap=[pt(sH+.2,y0-.6,.22),pt(L/2,y0-.6,.22),pt(L/2,W/2,.22),pt(sH+.2,W/2,.22)]; quad(K.a,ap[0],ap[1],ap[2],ap[3],UP,col("#555B63")); }
+  /* office block: rounded, light walls, window band on every floor, glass entrance and canopy, rooftop units */
+  const ob=[sH,L/2,-W/2,-W/2+Wo,1.2], offC=col("#F3F1EC");
+  bandb(K.w,ob,.05,.2,1,col("#8F969E")); bandb(K.w,ob,0,1,ho,offC); capb(K.r,ob,0,ho,col("#C9CED5")); bandb(K.d,ob,.12,ho,ho+.7,offC); capb(K.r,ob,.12,ho+.7,col("#B9BFC7"));
+  for(let f=0;f<fl;f++){ const y0=1+f*3.4+.9, y1=Math.min(ho-.5,y0+1.7); if(y1>y0+.5) bandb(K.d,ob,.06,y0,y1,glass); }
+  { const nf=endN(1), t0=-W/2+Wo*.35, t1=-W/2+Wo*.65; sq(K.d,pt(L/2+.1,t0,.2),pt(L/2+.1,t1,.2),pt(L/2+.1,t1,ho-.4),pt(L/2+.1,t0,ho-.4),nf,nf,nf,nf,col("#3B5A78"));
+    box(K.d,F,L/2,L/2+2.6,t0-1,t1+1,3.6,3.85,col(accent)); }
+  for(let i=0;i<2;i++){ const s=sH+Lo*(.3+.4*i); box(K.d,F,s-1.3,s+1.3,-W/2+Wo*.3,-W/2+Wo*.3+1.8,ho+.7,ho+1.9,col("#B9BFC7"),col("#8E959E")); }
+  /* chimney stacks at the back of the hall: tall, red and white bands, dark rim */
+  const nch=hash(id+"ch")<.75?(hash(id+"c2")<.35&&W>24?2:1):0;
+  for(let i=0;i<nch;i++){ const q=pt(-L/2+3.2+i*3.4,W/2-3.2,0), c=[q[0],q[2]], ht=h+12+hash(id+"ht"+i)*6;
+    scyl(K.d,c,1,0,ht,col("#E9EBEE")); scyl(K.d,c,1.04,ht-4,ht-2.8,col("#C62828")); scyl(K.d,c,1.04,ht-1.8,ht-.6,col("#C62828")); scyl(K.d,c,1.15,ht-.2,ht,col("#44484E")); disc(K.d,c,1,col("#2A2D31"),ht,20);
+    if(!i) out.chimney=[q[0],ht,q[2]]; }
+  /* process tanks beside the back of the hall, inside the plot */
+  if(hash(id+"si")<.55&&L>26){ const r=Math.max(1.6,Math.min(3,W*.09)), sh=Math.max(7,h*.95); for(const t of [-1,1]){ const q=pt(-L/2-r-1.2,t*(r+.6),0); if(!okAt(q)) continue; const c=[q[0],q[2]];
+      scyl(K.d,c,r,0,sh,col("#DCE1E7"),24); scyl(K.d,c,r+.05,sh*.62,sh*.66,col("#9AA0A8"),24); dome(K.d,c,sh,r,col("#C9CFD6"),24); } }
   return out; }
 function object(it,K){ const F=iFrame(it), pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v[0]*t,y,F.c[1]+F.u[1]*s+F.v[1]*t], k=it.k;
   if(isGate(k)) return gateGeo(K,F,k.slice(5),it.w);
@@ -28303,7 +28361,7 @@ body:has(.pfside:not(.pf-closed)) .sec-lg.sec-float{left:316px}
 /* V157: colour the plots by Status (default) or by Sector; the choice is kept in this browser */
 const KEY="sid.colorBy";
 const mode=()=>{ try{ return localStorage.getItem(KEY)==="sector"?"sector":"status"; }catch(e){ return "status"; } };
-const OP=["interpolate",["linear"],["zoom"],8,.6,12,.78,16,.7];
+const OP=["interpolate",["linear"],["zoom"],8,.45,12,.55,16,.5];
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function setOp(id,v){ try{ if(map.getLayer(id)&&!same(map.getPaintProperty(id,"fill-opacity"),v)) map.setPaintProperty(id,"fill-opacity",v); }catch(e){} }
 function applyColors(){ if(typeof map==="undefined"||!map||!map.getLayer||!map.getLayer("fill-sec-pf")) return; const sec=mode()==="sector";
@@ -28899,6 +28957,85 @@ if(typeof render==="function"){ const r0=render; window.render=render=function()
 if(typeof wfOpenNotif==="function"){ const o0=wfOpenNotif; window.wfOpenNotif=wfOpenNotif=async function(n){ const out=await o0.apply(this,arguments);
   try{ if(n&&/^Exception sales offer/.test(n.title||"")){ await load(); if(isFin()||isAdm()){ EX.tab="pending"; go("excoffers"); } else go("offer"); } }catch(e){} return out; }; }
 (function boot(n){ if(ok(()=>SBME)&&online()){ load().then(()=>{ live(); repaint(); }); return; } if(n<240) setTimeout(()=>boot(n+1),500); })(0);
+})();
+</script>
+<script>
+/* V164.13: 3D buildings on the map = the drawing-mode models (factory or warehouse by sector), drawn with three.js.
+   The old extruded boxes ("factories" layer) stay as the fallback and are hidden while this layer works. */
+(function(){
+"use strict";
+const Z0=13, Z1=13.8, MAXB=700, LID="sid-bld3d", ALPHA=.7;   /* V164.13b: buildings 70% opaque */
+let T=null, tP=null, LAY=null, SIG="", ORG=null, GI=null, want=false, tm=0;
+const hsh=str=>{ str=String(str); let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)/4294967295; };
+function kindOf(k){ const p=typeof S!=="undefined"&&S.plots&&S.plots.get(k), r=p&&p.row; if(!r) return "factory";
+  const lt=String(r.landType||"").trim().toLowerCase(); let g=""; try{ g=window.SID_SECTOR?SID_SECTOR.secGroup(r.sector):""; }catch(e){}
+  return (g==="lw"||g==="sv"||lt==="logistics"||lt==="services")?"warehouse":"factory"; }
+function loadThree(){ if(window.THREE) return Promise.resolve(window.THREE); if(tP) return tP;
+  tP=new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.onload=()=>ok(window.THREE); s.onerror=()=>{ tP=null; no(new Error("three")); }; document.head.appendChild(s); }); return tP; }
+/* one entry per plot key: its biggest ring and the ring's centre */
+function index(){ if(GI) return GI; GI=[]; const seen=new Map();
+  (S.geo&&S.geo.features||[]).forEach(f=>{ const g=f.geometry; if(!g) return; const R=g.type==="Polygon"?[g.coordinates[0]]:g.type==="MultiPolygon"?g.coordinates.map(p=>p[0]):[]; let best=null, bn=0;
+    R.forEach(r=>{ if(r&&r.length>bn){ bn=r.length; best=r; } }); if(!best||best.length<4) return; const k=f.properties&&f.properties.k; if(k==null) return;
+    let x=0,y=0; for(let i=0;i<best.length-1;i++){ x+=best[i][0]; y+=best[i][1]; } const e={k,ring:best,c:[x/(best.length-1),y/(best.length-1)]};
+    const o=seen.get(k); if(o==null){ seen.set(k,GI.length); GI.push(e); } else if(best.length>GI[o].ring.length) GI[o]=e; });
+  return GI; }
+function frame(){ const MC=maplibregl.MercatorCoordinate, m0=MC.fromLngLat(ORG,0), s=m0.meterInMercatorCoordinateUnits(); return {mx:m0.x,my:m0.y,s}; }
+function mats(){ const cvTex=(w,h,draw,rx,ry)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"),w,h); const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(rx,ry); return t; };
+  const wallTex=cvTex(256,256,(g,w,h)=>{ g.fillStyle="#f6f6f4"; g.fillRect(0,0,w,h); for(let i=0;i<32;i++){ const x=i*8, gr=g.createLinearGradient(x,0,x+8,0); gr.addColorStop(0,"rgba(0,0,0,0)"); gr.addColorStop(.55,"rgba(0,0,0,.06)"); gr.addColorStop(1,"rgba(255,255,255,.05)"); g.fillStyle=gr; g.fillRect(x,0,8,h); } },1/6,1/6);
+  const roofTex=cvTex(256,256,(g,w,h)=>{ g.fillStyle="#f2f2f0"; g.fillRect(0,0,w,h); for(let i=0;i<16;i++){ g.fillStyle="rgba(0,0,0,.05)"; g.fillRect(i*16,0,1,h); } },1/8,1/8);
+  const aoTex=cvTex(64,64,(g,w,h)=>{ for(let i=0;i<22;i++){ g.fillStyle="rgba(0,0,0,.032)"; g.beginPath(); g.rect(i,i,w-2*i,h-2*i); g.fill(); } },1,1); aoTex.wrapS=aoTex.wrapT=T.ClampToEdgeWrapping;
+  return {w:new T.MeshLambertMaterial({map:wallTex,vertexColors:true,side:T.DoubleSide}),r:new T.MeshLambertMaterial({map:roofTex,vertexColors:true,side:T.DoubleSide}),
+    d:new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),s:new T.MeshBasicMaterial({map:aoTex,color:0x000000,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),
+    a:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),
+    z:new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})}; }
+function inRing(P,x,z){ let ins=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i],b=P[j]; if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]) ins=!ins; } return ins; }
+/* fitted like the 3D table view: along the plot's longest side, set back from the edges, at most 40% of the plot */
+function plotModel(e,fr,K){ const MC=maplibregl.MercatorCoordinate, P=e.ring.slice(0,-1).map(c=>{ const m=MC.fromLngLat(c,0); return [(m.x-fr.mx)/fr.s,(m.y-fr.my)/fr.s]; }), n=P.length;
+  let bi=0,bl=0,A=0; for(let i=0;i<n;i++){ const p=P[i], q=P[(i+1)%n], l=Math.hypot(q[0]-p[0],q[1]-p[1]); if(l>bl){ bl=l; bi=i; } A+=p[0]*q[1]-q[0]*p[1]; } A=Math.abs(A)/2; if(A<150||bl<1) return;
+  const a=P[bi], b=P[(bi+1)%n], u=[(b[0]-a[0])/bl,(b[1]-a[1])/bl], v=[-u[1],u[0]]; let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+  P.forEach(p=>{ const s=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1], q=(p[0]-a[0])*v[0]+(p[1]-a[1])*v[1]; u0=Math.min(u0,s); u1=Math.max(u1,s); v0=Math.min(v0,q); v1=Math.max(v1,q); });
+  const Lu=u1-u0, Lv=v1-v0; if(Lu<8||Lv<8) return; const sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f=Math.sqrt(.4*A/(L*W)); L*=f; W*=f; }   /* V164.13b: building at most 40% of the plot */
+  let c=[a[0]+u[0]*(u0+u1)/2+v[0]*(v0+v1)/2,a[1]+u[1]*(u0+u1)/2+v[1]*(v0+v1)/2]; if(!inRing(P,c[0],c[1])){ let x=0,z=0; P.forEach(p=>{ x+=p[0]; z+=p[1]; }); c=[x/n,z/n]; }
+  let U=u, V=v; if(L<W){ const t=L; L=W; W=t; U=v; V=[-u[0],-u[1]]; }
+  const k=e.k, kind=kindOf(k), wh=kind==="warehouse", ok=(x,z)=>inRing(P,x,z);
+  if(wh){ const side=sg=>[c[0]+V[0]*sg*(W/2+5),c[1]+V[1]*sg*(W/2+5)], pp=side(1), nn=side(-1); if(!ok(pp[0],pp[1])&&ok(nn[0],nn[1])) V=[-V[0],-V[1]]; }   /* dock doors face the yard */
+  const h=wh?10+hsh(k+"hw")*2:10+hsh(k+"hf")*5;
+  window.SID_3D.build(T,{c,u:U,v:V},L,W,h,kind,k,K,{ok}); }
+function visible(){ const b=map.getBounds(), w=b.getEast()-b.getWest(), hh=b.getNorth()-b.getSouth(), bx=[b.getWest()-w*.5,b.getSouth()-hh*.5,b.getEast()+w*.5,b.getNorth()+hh*.5], C=map.getCenter(), H=typeof HIT!=="undefined"?HIT:null;
+  const L=index().filter(e=>e.c[0]>=bx[0]&&e.c[0]<=bx[2]&&e.c[1]>=bx[1]&&e.c[1]<=bx[3]&&(!H||H.has(e.k)));
+  if(L.length>MAXB){ L.forEach(e=>{ e.d=(e.c[0]-C.lng)**2+(e.c[1]-C.lat)**2; }); L.sort((x,y)=>x.d-y.d); L.length=MAXB; } return L; }
+function rebuild(list){ const g=LAY.g; for(let i=g.children.length-1;i>=0;i--){ const o=g.children[i]; g.remove(o); if(o.geometry) o.geometry.dispose(); }
+  if(!list.length) return; const C=map.getCenter(); ORG=[C.lng,C.lat]; const fr=frame(), kit=()=>({p:[],n:[],c:[],u:[]}), K={w:kit(),r:kit(),d:kit(),s:kit(),a:kit()};
+  list.forEach(e=>{ try{ plotModel(e,fr,K); }catch(err){} });
+  [["a",7],["s",8],["w",0],["r",0],["d",0]].forEach(([q,ro])=>{ const k=K[q]; if(!k.p.length) return; const G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(k.p,3)); G.setAttribute("normal",new T.Float32BufferAttribute(k.n,3));
+    G.setAttribute("color",new T.Float32BufferAttribute(k.c,3)); G.setAttribute("uv",new T.Float32BufferAttribute(k.u.length?k.u:new Array(k.p.length/3*2).fill(0),2)); const m=new T.Mesh(G,LAY.M[q]); m.frustumCulled=false; if(ro) m.renderOrder=ro; g.add(m);
+    if(q==="w"||q==="r"||q==="d"){ const z=new T.Mesh(G,LAY.M.z); z.frustumCulled=false; z.renderOrder=-1; g.add(z); } });   /* depth first: 70% see-through without inner walls showing */
+  LAY.fr=fr; }
+function mkLayer(){ return {id:LID,type:"custom",renderingMode:"3d",
+  onAdd(m,gl){ this.r=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}); this.r.autoClear=false; this.cam=new T.Camera(); this.sc=new T.Scene();
+    const amb=new T.AmbientLight(0xffffff,.55), sun=new T.DirectionalLight(0xffffff,.6), fil=new T.DirectionalLight(0xffffff,.18); sun.position.set(-60,120,80); fil.position.set(80,60,-90); this.sc.add(amb,sun,fil);
+    this.g=new T.Group(); this.sc.add(this.g); this.M=mats(); this.ok=true; },
+  render(gl,arg){ try{ if(!this.fr||!this.g.children.length) return; const z=map.getZoom(); if(z<Z0) return;
+      const op=Math.max(0,Math.min(1,(z-Z0)/(Z1-Z0))); ["w","r","d","a"].forEach(q=>{ const m=this.M[q]; if(!m.transparent){ m.transparent=true; m.needsUpdate=true; } m.opacity=ALPHA*op; }); this.M.s.opacity=.6*op; this.M.z.visible=op>.05;
+      const mm=(arg&&arg.defaultProjectionData&&arg.defaultProjectionData.mainMatrix)||(arg&&arg.modelViewProjectionMatrix)||arg, f=this.fr;
+      this.cam.projectionMatrix=new T.Matrix4().fromArray(mm).multiply(new T.Matrix4().set(f.s,0,0,f.mx, 0,0,f.s,f.my, 0,f.s,0,0, 0,0,0,1));
+      if(this.r.resetState) this.r.resetState(); else this.r.state.reset(); this.r.render(this.sc,this.cam); }catch(e){ this.err=String(e&&e.message||e); } },
+  onRemove(){ try{ this.g.children.forEach(o=>o.geometry&&o.geometry.dispose()); this.r.dispose(); }catch(e){} this.ok=false; } }; }
+function oldBoxes(show){ try{ if(map.getLayer("factories")&&map.getLayoutProperty("factories","visibility")!==(show?"visible":"none")) map.setLayoutProperty("factories","visibility",show?"visible":"none"); }catch(e){} }
+function sync(){ tm=0; if(typeof map==="undefined"||!map||!map.getLayer||!map.getLayer("fill")||!window.maplibregl||typeof S==="undefined"||!S.geo) return;
+  const z=map.getZoom(), off=z<Z0-.5||document.body.classList.contains("pp-only");
+  if(off){ if(LAY&&LAY.g&&LAY.g.children.length&&z<Z0-1.5){ rebuild([]); SIG=""; } return; }
+  if(!window.SID_3D){ return; }
+  if(!T){ if(!want){ want=true; loadThree().then(t=>{ T=t; sync(); }).catch(()=>{ want=false; }); } return; }
+  if(!map.getLayer(LID)){ try{ LAY=mkLayer(); map.addLayer(LAY,map.getLayer("halo")?"halo":undefined); SIG=""; }catch(e){ return; } }
+  if(!LAY||!LAY.ok) return; oldBoxes(false);
+  const list=visible(), sig=list.map(e=>e.k).join("|")+"#"+(typeof S!=="undefined"&&S.rows?S.rows.length:0);
+  if(sig!==SIG){ SIG=sig; rebuild(list); map.triggerRepaint(); } }
+const later=()=>{ if(!tm) tm=setTimeout(sync,180); };
+let hooked=false;
+setInterval(()=>{ try{ if(typeof map!=="undefined"&&map&&map.on&&!hooked){ hooked=true; map.on("moveend",later); map.on("styledata",later); }
+  if(map&&map.getLayer&&map.getLayer(LID)&&LAY&&LAY.ok) oldBoxes(false); sync(); }catch(e){} },1500);
+window.SID_MAP3D={sync,kindOf,get count(){ return LAY&&LAY.g?LAY.g.children.length:0; },get err(){ return LAY&&LAY.err; }};
 })();
 </script>
 </body>
