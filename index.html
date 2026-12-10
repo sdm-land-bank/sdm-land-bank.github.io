@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.14", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.15", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -18505,7 +18505,7 @@ EXP.ar=async function(park){
           const P=pr.slice(0,-1).map(c=>[mx(c),mz(c)]), n=P.length; let bi=0,bl=0,A=0; for(let i=0;i<n;i++){ const p=P[i], q=P[(i+1)%n], l=Math.hypot(q[0]-p[0],q[1]-p[1]); if(l>bl){ bl=l; bi=i; } A+=p[0]*q[1]-q[0]*p[1]; } A=Math.abs(A)/2;
           const a=P[bi], b=P[(bi+1)%n], u=[(b[0]-a[0])/bl,(b[1]-a[1])/bl], v=[-u[1],u[0]]; let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
           P.forEach(p=>{ const s=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1], q=(p[0]-a[0])*v[0]+(p[1]-a[1])*v[1]; u0=Math.min(u0,s); u1=Math.max(u1,s); v0=Math.min(v0,q); v1=Math.max(v1,q); });
-          const Lu=u1-u0, Lv=v1-v0, sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f2=Math.sqrt(.4*A/(L*W)); L*=f2; W*=f2; }
+          const Lu=u1-u0, Lv=v1-v0, sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f2=Math.sqrt(.4*A/(L*W)); L*=f2; W*=f2; } L*=.9; W*=.9;   /* V164.15: 10% smaller */
           let c=[a[0]+u[0]*(u0+u1)/2+v[0]*(v0+v1)/2,a[1]+u[1]*(u0+u1)/2+v[1]*(v0+v1)/2]; { let ins=false; for(let i=0,j=n-1;i<n;j=i++){ const pi=P[i],pj=P[j]; if((pi[1]>c[1])!==(pj[1]>c[1])&&c[0]<(pj[0]-pi[0])*(c[1]-pi[1])/(pj[1]-pi[1])+pi[0]) ins=!ins; } if(!ins){ let x=0,z=0; P.forEach(p=>{ x+=p[0]; z+=p[1]; }); c=[x/n,z/n]; } }
           let U=u, V=v; if(L<W){ const tmp=L; L=W; W=tmp; U=v; V=[-u[0],-u[1]]; }
           const inP=(x,z)=>{ try{ return G.inPlot(x,z); }catch(e){ return true; } };
@@ -28964,8 +28964,8 @@ if(typeof wfOpenNotif==="function"){ const o0=wfOpenNotif; window.wfOpenNotif=wf
    LITE mode for weak PCs; #perf meter. Models = the drawing-mode factory / warehouse (window.SID_3D). */
 (function(){
 "use strict";
-const Z0=13, Z1=13.8, LID="sid-bld3d", CELL=.006, ALPHA=.7;
-const MODES={full:{maxb:600,lod:.5,see:true,margin:.3,budget:8,keep:48},lite:{maxb:250,lod:.3,see:false,margin:.15,budget:5,keep:24}};
+const Z0=13, Z1=13.8, LID="sid-bld3d", CELL=.006, ALPHA=.7, SZ=.9;   /* V164.15: buildings 10% smaller (length and width) */
+const MODES={full:{maxb:600,lod:.5,see:true,margin:.3,budget:8,keep:48},lite:{maxb:250,lod:.3,see:true,margin:.15,budget:5,keep:24}};
 let T=null, tP=null, LAY=null, ORG=null, FR=null, GI=null, want=false, tm=0, MODE="", AUTO=true, GPU="", WANT=new Map();
 const CELLS=new Map(); let Q=[], JOB=null, raf=0;
 const ST={moves:0,slow:0,fr50:[],worst:0,freezes:0,freezeMax:0,lastBuild:0,cellsBuilt:0,sent:0};
@@ -29010,7 +29010,7 @@ function plotModel(e,fr,K){ const MC=maplibregl.MercatorCoordinate, P=e.ring.sli
   let bi=0,bl=0,A=0; for(let i=0;i<n;i++){ const p=P[i], q=P[(i+1)%n], l=Math.hypot(q[0]-p[0],q[1]-p[1]); if(l>bl){ bl=l; bi=i; } A+=p[0]*q[1]-q[0]*p[1]; } A=Math.abs(A)/2; if(A<150||bl<1) return;
   const a=P[bi], b=P[(bi+1)%n], u=[(b[0]-a[0])/bl,(b[1]-a[1])/bl], v=[-u[1],u[0]]; let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
   P.forEach(p=>{ const s=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1], q=(p[0]-a[0])*v[0]+(p[1]-a[1])*v[1]; u0=Math.min(u0,s); u1=Math.max(u1,s); v0=Math.min(v0,q); v1=Math.max(v1,q); });
-  const Lu=u1-u0, Lv=v1-v0; if(Lu<8||Lv<8) return; const sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f=Math.sqrt(.4*A/(L*W)); L*=f; W*=f; }
+  const Lu=u1-u0, Lv=v1-v0; if(Lu<8||Lv<8) return; const sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f=Math.sqrt(.4*A/(L*W)); L*=f; W*=f; } L*=SZ; W*=SZ;   /* V164.15: 10% smaller */
   let c=[a[0]+u[0]*(u0+u1)/2+v[0]*(v0+v1)/2,a[1]+u[1]*(u0+u1)/2+v[1]*(v0+v1)/2]; if(!inRing(P,c[0],c[1])){ let x=0,z=0; P.forEach(p=>{ x+=p[0]; z+=p[1]; }); c=[x/n,z/n]; }
   let U=u, V=v; if(L<W){ const t=L; L=W; W=t; U=v; V=[-u[0],-u[1]]; }
   const k=e.k, kind=kindOf(k), wh=kind==="warehouse", ok=(x,z)=>inRing(P,x,z);
