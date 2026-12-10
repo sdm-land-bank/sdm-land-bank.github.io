@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.20", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.21", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -7312,7 +7312,7 @@ function viewApprovals(){
   if(WF.missing) return `<div class="mm-empty" style="margin:40px"><b>The status workflow is not switched on yet</b>An administrator runs step 7 (sql_7_status_workflow.sql) in Supabase once.</div>`;
   const w=wfRole(), me=wfMe(), todo=wfTodo(), mine=WF.req.filter(q=>q.by_email===me);
   const holds=WF.req.filter(q=>q.stage==="approved"&&q.to_status==="hold"&&!q.hold_ended_at);
-  const mds=sidIsOps()?[...WF.live.values()].filter(x=>!x.mds_confirmed_at):[];
+  const mds=sidIsOps()?[...WF.live.values()].filter(x=>!x.mds_confirmed_at&&(window.AR_W||[]).includes(x.status)):[];
   const hist=WF.req.filter(q=>!["manager","ops"].includes(q.stage));
   const tabs=[["todo","Waiting for me",todo.length],["mine","My requests",mine.filter(q=>["manager","ops"].includes(q.stage)).length],["holds","Active holds",holds.length]]
     .concat(hcSalesHold()?[["myholds","My holds",hcMyHolds().filter(x=>x.active).length]]:[]).concat(sidIsOps()?[["mds","MDS updates",mds.length]]:[]).concat([["hist","History",0]]);
@@ -7355,13 +7355,13 @@ function wfCard(q){
     <div class="wf-act">
       <button class="ebtn" data-wfmap="${q.id}">Show on map</button>
       ${canCancel?`<button class="ebtn" data-wfcancel="${q.id}">Cancel request</button>`:""}
-      ${act?`<input class="wf-reason" placeholder="Reason (needed to reject)"><button class="ebtn danger" data-wfno="${q.id}">Reject</button><button class="ebtn pri" data-wfok="${q.id}">${q.stage==="ops"?"Approve · goes live":"Approve"}</button>`:""}
+      ${act?`<input class="wf-reason" placeholder="Reason (needed to reject)"><button class="ebtn danger" data-wfno="${q.id}">Reject</button><button class="ebtn pri" data-wfok="${q.id}">${q.stage==="ops"?"Approve · map + register":"Approve"}</button>`:""}
     </div></article>`;
 }
 function wfMdsHtml(L){
   if(!L.length) return `<div class="mm-empty"><b>The MDS is up to date</b>Every approved change already shows in the synced MDS.</div>`;
-  return `<section class="card wide"><h3>Type these into the MDS <span class="sub">${L.length} plot${L.length>1?"s":""} · they disappear from this list once the synced MDS shows the same status</span></h3>
-    <div class="wf-act" style="margin:0 0 8px"><button class="ebtn" id="wfMdsX">Export to Excel</button><button class="ebtn" id="wfMdsDone">Mark ticked as done in the MDS</button></div>
+  return `<section class="card wide"><h3>Not yet in the MDS register <span class="sub">${L.length} plot${L.length>1?"s":""} · approved changes are written into the register automatically; these could not be (unsaved register edits or a failed save). Tick them and press Write.</span></h3>
+    <div class="wf-act" style="margin:0 0 8px"><button class="ebtn" id="wfMdsX">Export to Excel</button><button class="ebtn pri" id="wfMdsDone">Write ticked rows into the register</button></div>
     <div class="tablewrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="wfMdsAll"></th><th>Project</th><th>Unit code</th><th>New status</th><th>Client</th><th>Company</th><th>Sold by</th><th>Since</th><th>Request</th></tr></thead><tbody>
     ${L.map(x=>`<tr><td><input type="checkbox" data-mk="${esc(x.key)}"></td><td>${esc(x.sheet||"")}</td><td class="mono">${esc(x.unit)}</td><td>${wfDot(x.status)}${esc(wfLabel(x.status))}${x.hold_until?" · until "+esc(wfWhen(x.hold_until)):""}</td>
       <td>${esc(x.client||"")}</td><td>${esc(x.company||"")}</td><td>${esc(x.sold_by||"")}</td><td>${wfWhen(x.since)}</td><td>#${x.req_id||""}</td></tr>`).join("")}</tbody></table></div></section>`;
@@ -29187,5 +29187,114 @@ window.SID_MAP3D={sync,kindOf,get mode(){ return MODE; },setMode,stats:()=>Objec
   get count(){ return CELLS.size; },get err(){ return LAY&&LAY.err; }};
 })();
 </script>
-</body>
+<script id="autoreg164">
+(function(){ "use strict";
+const ok=f=>{ try{ return f(); }catch(e){ return null; } };
+const AR_W=["reserved","sold","eoi","ats","nfs"], AR_CUT="2026-12-10T15:00:00Z";
+const AR={busy:false, hold:false, dates:new Map(), warned:0};
+window.AR_W=AR_W;
+const isOps=()=>!!ok(()=>sidIsOps());
+const today=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
+const qOf=d=>"Q"+Math.ceil(+d.slice(5,7)/3)+"-"+d.slice(0,4);
+const needDate=s=>s==="reserved"||s==="sold";
+
+/* write the approved status of these plots into the MDS register (the normal register save), then close their MDS update */
+async function arWrite(keys){
+  const out={written:0, confirmed:0, left:[], why:""};
+  if(!isOps()||!S.rows||!keys.length){ out.left=keys.slice(); return out; }
+  if(typeof edInit==="function") edInit();
+  if(edPending()>0){ out.left=keys.slice(); out.why="unsaved"; return out; }
+  const g=[], origUndo=[], same=[];
+  keys.forEach(k=>{ const L=WF.live.get(k), r=S.byKey.get(k);
+    if(!L||L.mds_confirmed_at||!AR_W.includes(L.status)) return;
+    const er=r&&ED.byId.get(r._id), o=r&&ED.orig.get(r._id);
+    if(!er||!o){ out.left.push(k); return; }
+    const d=AR.dates.get(k)||L.reserve_date||null;
+    const want={status:L.status};
+    if(L.status!=="ats"&&L.status!=="nfs"){ if(L.client) want.client=L.client; if(L.company) want.company=L.company; if(L.sold_by) want.soldBy=L.sold_by; }
+    if(d&&needDate(L.status)){ want.reserveDate=d; if(er.year==null||er.year==="") want.year=+d.slice(0,4); if(!er.quarter) want.quarter=qOf(d); }
+    /* the register copy may already carry the dashboard layer: compare with what is really stored (r._wf0) so the save sees a change */
+    const w0=r._wf0||{};
+    Object.keys(want).forEach(f=>{ if(f in w0&&edEq(o[f],er[f])&&!edEq(o[f],w0[f])){ origUndo.push([o,f,o[f]]); o[f]=w0[f]; } });
+    const n0=g.length; Object.entries(want).forEach(([f,v])=>edSetG(er,f,v,g));
+    const changed=Object.keys(want).some(f=>!edEq(o[f],er[f]));
+    if(g.length===n0&&!changed) same.push(k); else out.written++; });
+  const good=keys.filter(k=>!out.left.includes(k)&&WF.live.get(k)&&AR_W.includes(WF.live.get(k).status));
+  if(out.written){
+    ED.undo.push(g);
+    let saved=false; try{ await edSave(); saved=edPending()===0; }catch(e){ console.warn("register write:",e); }
+    if(!saved){
+      g.slice().reverse().forEach(x=>{ const e=ED.byId.get(x.id); if(e) e[x.k]=x.old; });
+      origUndo.reverse().forEach(([o,f,v])=>{ o[f]=v; });
+      const i=ED.undo.indexOf(g); if(i>=0) ED.undo.splice(i,1);
+      out.left=keys.slice(); out.written=0; out.why="save"; return out; }
+  }
+  if(good.length){ try{ const c=await SB.rpc("sid_mds_confirm",{p_keys:good}); out.confirmed=(c&&!c.error&&+c.data)||0; }catch(e){} }
+  return out; }
+
+/* plots this person approved (or set Reserved from under signature) since this release, not yet in the register */
+function arMine(){ const me=wfMe(), keys=[];
+  WF.live.forEach(L=>{ if(L.mds_confirmed_at||!AR_W.includes(L.status)||!L.since||L.since<AR_CUT) return;
+    if(needDate(L.status)&&!L.reserve_date&&!AR.dates.get(L.key)) return;   /* no date yet: stays in MDS updates, the Write button asks it */
+    const q=WF.req.find(x=>x.id===L.req_id); if(q&&q.ops_email&&q.ops_email.toLowerCase()===me) keys.push(L.key); });
+  return keys; }
+async function arSweep(){ if(AR.busy||AR.hold||!isOps()) return null; const keys=arMine(); if(!keys.length) return null;
+  AR.busy=true; let res=null; try{ res=await arWrite(keys); } finally{ AR.busy=false; }
+  if(res&&res.why==="unsaved"&&Date.now()-AR.warned>60000){ AR.warned=Date.now(); toast("Approved status changes wait for your unsaved register edits — save or discard them and they are written into the register",true); }
+  if(res&&res.written) toast(`${res.written} approved plot${res.written>1?"s":""} written into the MDS register`);
+  return res; }
+const ac0=wfAutoConfirm; wfAutoConfirm=async function(){ try{ await arSweep(); }catch(e){ console.warn("register sweep:",e); } return ac0.apply(this,arguments); };
+
+/* date box */
+function arDateBox(title,sub,btn,submit){ const ov=document.createElement("div"); ov.className="wf-ov"; ov.id="arDlg";
+  const inSt='style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:9px 11px;border:1px solid var(--rule-2);border-radius:10px"';
+  ov.innerHTML=`<form class="wf-box" autocomplete="off" novalidate><div class="wf-h"><div><b>${title}</b><span>${sub}</span></div><button type="button" class="wf-x" aria-label="Close">×</button></div>
+    <label class="wf-lbl" style="display:block;margin:8px 0 0">Reservation form date<input name="d" type="date" required max="${today()}" value="${today()}" ${inSt}></label>
+    <p class="wf-hold">The status, client, company, sold by and this date go straight into the MDS register and the map. Finance DEV then gets a pending task to enter the financial data.</p>
+    <em class="wf-errm"></em><div class="wf-b"><button type="button" class="ebtn wf-cancel">Cancel</button><button type="submit" class="ebtn pri">${btn}</button></div></form>`;
+  document.body.appendChild(ov); const F=ov.querySelector("form"), go=F.querySelector("[type=submit]"), err=ov.querySelector(".wf-errm"), close=()=>ov.remove();
+  ov.querySelector(".wf-x").onclick=close; ov.querySelector(".wf-cancel").onclick=close; ov.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
+  F.onsubmit=async e=>{ e.preventDefault(); err.textContent=""; const d=F.d.value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ err.textContent="Enter the reservation form date."; return; }
+    if(d>today()){ err.textContent="The date cannot be in the future."; return; }
+    const t=go.textContent; go.disabled=true; go.textContent="Saving…";
+    try{ const m=await submit(d); if(m){ err.textContent=m; go.disabled=false; go.textContent=t; return; } close(); }
+    catch(x){ err.textContent=wfErr(x); go.disabled=false; go.textContent=t; } };
+  setTimeout(()=>{ try{ F.d.focus(); }catch(e){} },30); }
+
+function arTell(res,what){
+  if(!res) return toast(what);
+  if(res.why==="unsaved") return toast(what+" — you have unsaved register edits: save or discard them, then it is written into the register",true);
+  if(res.why==="save"||res.left.length) return toast(what+" — it is on the map, but the register save did not go through; it stays in Approvals → MDS updates",true);
+  toast(what+" — it is on the MDS register and the map"+(res.written?"; Finance DEV is told when the sales data is complete":"")); }
+
+/* Sales Operation's final approval: date for Reserved / Sold, then straight into the register */
+async function arApprove(q,b){
+  const card=b.closest(".wf-card"), note=((card&&card.querySelector(".wf-reason"))||{}).value||"", keys=(q.plots||[]).map(p=>p.key);
+  const run=async d=>{ if(d) keys.forEach(k=>AR.dates.set(k,d));
+    b.disabled=true; AR.hold=true; let res=null;
+    try{ const r=await SB.rpc("sid_req_decide",{p_id:+q.id,p_ok:true,p_note:note||null});
+      if(r.error){ b.disabled=false; return wfErr(r.error); }
+      await wfLoadReq(); await wfLiveChanged(); AR.hold=false; AR.busy=true;
+      try{ res=await arWrite(keys); } finally{ AR.busy=false; } }
+    finally{ AR.hold=false; }
+    wfBadge(); wfRender(); arTell(res,"Approved"); return ""; };
+  if(needDate(q.to_status)) arDateBox(`Approve · ${esc(wfLabel(q.to_status))}`,`#${q.id} · ${esc((q.plots||[]).map(p=>p.unit).join(", "))} · ${esc(q.company||q.client||"—")}`,"Approve",run);
+  else { const m=await run(null); if(m) toast(m,true); } }
+
+/* MDS updates tab: write the ticked rows into the register (asks the date when a Reserved / Sold row has none) */
+async function arManual(keys){
+  const go=async d=>{ if(d) keys.forEach(k=>{ const L=WF.live.get(k); if(L&&needDate(L.status)&&!L.reserve_date&&!AR.dates.get(k)) AR.dates.set(k,d); });
+    AR.busy=true; let res=null; try{ res=await arWrite(keys); } finally{ AR.busy=false; }
+    await wfLiveChanged(); wfRender(); arTell(res,`${keys.length} plot${keys.length>1?"s":""}`); return ""; };
+  const miss=keys.filter(k=>{ const L=WF.live.get(k); return L&&needDate(L.status)&&!L.reserve_date&&!AR.dates.get(k); });
+  if(miss.length) arDateBox("Write into the register",`${miss.length} Reserved / Sold plot${miss.length>1?"s":""} without a reservation form date`,"Write into the register",go);
+  else await go(null); }
+
+const wa0=wireApprovals; wireApprovals=function(){ wa0.apply(this,arguments); const C=$("#content"); if(!C) return;
+  if(isOps()) $$("[data-wfok]",C).forEach(b=>{ const q=WF.req.find(x=>x.id===+b.dataset.wfok); if(q&&q.stage==="ops"&&q.to_status!=="hold"&&q.to_status!=="rus") b.onclick=()=>arApprove(q,b); });
+  const dn=$("#wfMdsDone"); if(dn) dn.onclick=()=>{ const keys=$$("[data-mk]:checked",C).map(x=>x.dataset.mk); if(!keys.length){ toast("Tick the rows to write into the register",true); return; } arManual(keys); }; };
+window.SID_AR={write:arWrite, sweep:arSweep, mine:arMine, state:AR};
+})();
+</script></body>
 </html>
