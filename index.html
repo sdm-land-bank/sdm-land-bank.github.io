@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.17", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.18", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -2801,15 +2801,17 @@ const key=u=>u.replace("//services.arcgisonline.com","//server.arcgisonline.com"
 let C=null; const box=()=>C||(C=caches.open(CN));
 /* V73: the last ~1,500 tiles are also kept in memory as small JPEG/PNG files (about 40 MB), so a tile shown a moment ago, or read
    in advance for the next presentation slide, is drawn at once - Cache Storage alone took about a second per screen in Safari */
-const MEM=new Map(), MEMMAX=1500;
+const MEM=new Map(), MEMMAX=1500, INF=new Map();
 const memGet=k=>{ const v=MEM.get(k); if(v){ MEM.delete(k); MEM.set(k,v); } return v; };
 const memPut=(k,b)=>{ MEM.set(k,b); if(MEM.size>MEMMAX) MEM.delete(MEM.keys().next().value); };
 async function get(url,signal,quiet){
   const k=key(url); if(window.__satRec&&!quiet) window.__satRec(k);   // V74.2: read-ahead tiles are not recorded as the slide's own (R7)
   const m=memGet(k); if(m){ if(!quiet) N.mem++; return m.slice(0); }
   try{ const c=await box(), h=await c.match(k); if(h){ const b=await h.arrayBuffer(); memPut(k,b); if(!quiet) N.hit++; return b.slice(0); } }catch(e){}
-  const r=await fetch(url,{signal,mode:"cors",credentials:"omit"}); if(!r.ok) throw new Error("tile "+r.status);
-  const buf=await r.arrayBuffer(); N.miss++; memPut(k,buf);
+  if(INF.has(k)){ try{ const b=await INF.get(k); if(!quiet) N.mem++; return b.slice(0); }catch(e){} }   /* V164.18: being read ahead - wait for it */
+  const pr=(async()=>{ const r=await fetch(url,{signal:quiet?undefined:signal,mode:"cors",credentials:"omit"}); if(!r.ok) throw new Error("tile "+r.status); return [await r.arrayBuffer(),r.headers.get("content-type")]; })();
+  if(quiet) INF.set(k,pr.then(x=>x[0])); let buf,ct; try{ [buf,ct]=await pr; } finally{ if(quiet) INF.delete(k); }
+  const r={headers:{get:()=>ct}}; N.miss++; memPut(k,buf);
   box().then(c=>c.put(k,new Response(buf.slice(0),{headers:{"content-type":r.headers.get("content-type")||"image/jpeg"}}))).catch(()=>{});
   return buf.slice(0); }
 /* read a list of tiles into memory ahead of time (cache first, internet only for the missing ones) */
@@ -2831,6 +2833,50 @@ window.sidSatInfo=async()=>{ try{ const c=await box(), k=await c.keys(), e=navig
   return {tiles:k.length,inMemory:MEM.size,usedMB:Math.round((e.usage||0)/1048576),quotaMB:Math.round((e.quota||0)/1048576),...N}; }catch(e){ return {error:String(e)}; } };
 })();
 </script>
+<script>
+/* V164.18: no dark boxes while the satellite picture loads.
+   A soft copy of the same picture (large tiles, ~15 per screen) lies under the sharp one; its tiles for the
+   destination are read while the map flies, so on arrival the soft picture is there at once and sharpens box by box. */
+(function(){
+"use strict";
+const LO="e-lo", LOSZ=1024, LOMAX=15, PAR=8;
+let runId=0;
+function ensureLo(){ try{ const s=map.getSource("e"); if(!s||map.getSource(LO)) return;
+  let T=s.tiles; if(!T||!T.length){ const st=map.getStyle(); T=st&&st.sources&&st.sources.e&&st.sources.e.tiles; }
+  if(!T||!T.length||T.some(u=>typeof u!=="string")) return;   /* source not ready yet: the next styledata tries again */
+  map.addSource(LO,{type:"raster",tiles:T.slice(),tileSize:LOSZ,maxzoom:LOMAX});
+  if(!map.getLayer(LO)) map.addLayer({id:LO,type:"raster",source:LO,paint:{"raster-fade-duration":0}},"e"); }catch(e){} }
+function loUrls(center,zoom,pitch,bearing){
+  const s=map.getSource(LO); if(!s||!s.tiles||!center||zoom==null) return [];
+  const t=map.transform.clone(); t.center=center; t.zoom=zoom; if(pitch!=null) t.pitch=pitch; if(bearing!=null) t.bearing=bearing;
+  const ids=t.coveringTiles({tileSize:LOSZ,minzoom:0,maxzoom:LOMAX,roundZoom:true});
+  return ids.map(id=>{ const c=id.canonical; return String(s.tiles[(c.x+c.y)%s.tiles.length]).replace(/^sidsat:/,"https:").replace("{z}",c.z).replace("{x}",c.x).replace("{y}",c.y); }); }
+async function warm(list){ const id=++runId;
+  if(window.__sidSatOK&&window.sidSatWarm) return window.sidSatWarm(list,PAR);
+  let i=0; const w=async()=>{ while(i<list.length&&id===runId){ const u=list[i++]; try{ const r=await fetch(u,{mode:"cors",credentials:"same-origin"}); if(r.ok) await r.blob(); }catch(e){} } };
+  await Promise.all(Array.from({length:PAR},w)); }
+/* a long jump: the sharp layer waits until the map stops (it would only load tiles for places flown over);
+   the soft layer shows the whole way. Not for dragging (no wrapper call) or long film flights (> 3 s). */
+let HID=0;
+function hideSharp(center,dur){ try{ if(dur!=null&&dur>3000||dur===0) return; const p=map.project(maplibregl.LngLat.convert(center)), c=map.getCanvas();
+  if(p.x>-c.clientWidth*.5&&p.x<c.clientWidth*1.5&&p.y>-c.clientHeight*.5&&p.y<c.clientHeight*1.5) return;   /* a short move: keep it */
+  if(!map.getLayer("e")||!map.getLayer(LO)) return; map.setLayoutProperty("e","visibility","none"); clearTimeout(HID); HID=setTimeout(showSharp,6000); }catch(e){} }
+function showSharp(){ clearTimeout(HID); HID=0; try{ if(map.getLayer("e")&&map.getLayoutProperty("e","visibility")==="none") map.setLayoutProperty("e","visibility","visible"); }catch(e){} }
+function go(center,zoom,pitch,bearing,dur){ try{ ensureLo(); hideSharp(center,dur); const L=loUrls(maplibregl.LngLat.convert(center),zoom,pitch,bearing); if(!L.length) return;
+  const t0=performance.now(); window.__satWarm={n:L.length}; warm(L).then(()=>{ window.__satWarm.ms=Math.round(performance.now()-t0); }); }catch(e){} }
+const k=setInterval(()=>{ if(typeof map==="undefined"||!map||!map.fitBounds||!map.__ppFly||map.__satWarm) return; clearInterval(k); map.__satWarm=1;
+  /* cached tiles must not wait behind 16 slow network requests in the map's own queue */
+  try{ if(maplibregl.setMaxParallelImageRequests) maplibregl.setMaxParallelImageRequests(64); }catch(e){}
+  ensureLo(); map.on("styledata",ensureLo); map.on("moveend",()=>{ if(HID) setTimeout(()=>{ if(!map.isMoving()) showSharp(); },0); });
+  const fb=map.fitBounds.bind(map), ea=map.easeTo.bind(map), fl=map.flyTo.bind(map);
+  const P=o=>o&&o.pitch!=null?o.pitch:map.getPitch(), B=o=>o&&o.bearing!=null?o.bearing:map.getBearing();
+  map.fitBounds=function(b,o,ev){ try{ const c=map.cameraForBounds(b,o||{}); if(c) go(c.center,c.zoom,P(o),c.bearing!=null?c.bearing:B(o),o&&o.duration); }catch(e){} return fb(b,o,ev); };
+  map.flyTo=function(o,ev){ if(o&&o.center) go(o.center,o.zoom!=null?o.zoom:map.getZoom(),P(o),B(o),o.duration); return fl(o,ev); };
+  map.easeTo=function(o,ev){ if(o&&o.center&&o.zoom!=null) go(o.center,o.zoom,P(o),B(o),o.duration); return ea(o,ev); };
+},300);
+})();
+</script>
+
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
@@ -17669,9 +17715,9 @@ if(typeof window.sidPipeOpen==="function"){ const so=window.sidPipeOpen; window.
   let LASTK="", INF=false; const kOf=b=>{ try{ const L=maplibregl.LngLatBounds.convert(b); return [L.getWest(),L.getSouth(),L.getEast(),L.getNorth()].map(v=>v.toFixed(3)).join(","); }catch(e){ return String(b); } };
   map.on("moveend",()=>{ INF=false; });
   map.fitBounds=function(b,o,ev){ if(armed(o)){ const key=kOf(b); if(INF&&key===LASTK) return this; LASTK=key; INF=true;
-      return fb(b,Object.assign({},o,{linear:false,duration:3200,curve:1.5,essential:true}),ev); } return fb(b,o,ev); };
-  map.easeTo=function(o,ev){ if(armed(o)&&o&&(o.center||o.zoom!=null)){ if(INF) return this; INF=true; return fl(Object.assign({},o,{duration:3200,curve:1.5,essential:true}),ev); } return ea(o,ev); };
-  map.flyTo=function(o,ev){ if(armed(o)&&!INF){ INF=true; return fl(Object.assign({},o,{duration:3200,curve:1.5,essential:true}),ev); } if(armed(o)&&o&&o.duration!==3200) return this; return fl(o,ev); };
+      return fb(b,Object.assign({},o,{linear:false,duration:1200,curve:1.5,essential:true}),ev); } return fb(b,o,ev); };
+  map.easeTo=function(o,ev){ if(armed(o)&&o&&(o.center||o.zoom!=null)){ if(INF) return this; INF=true; return fl(Object.assign({},o,{duration:1200,curve:1.5,essential:true}),ev); } return ea(o,ev); };
+  map.flyTo=function(o,ev){ if(armed(o)&&!INF){ INF=true; return fl(Object.assign({},o,{duration:1200,curve:1.5,essential:true}),ev); } if(armed(o)&&o&&o.duration!==1200) return this; return fl(o,ev); };
 },500); }
 
 /* ---- the top cards float over the map as a slim glass strip (the map shows through), instead of a white band above it ---- */
