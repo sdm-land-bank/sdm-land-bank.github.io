@@ -11,11 +11,13 @@ async function tidy(c, html) {
 async function refresh(c, hit) {
   const res = await fetch(PAGE, { cache: "no-cache", credentials: "same-origin" });
   if (!res.ok || res.status !== 200 || res.redirected) return res;
-  const tag = (r) => r && (r.headers.get("etag") || r.headers.get("last-modified") || "");
-  const changed = !hit || tag(hit) !== tag(res);
+  // 10 Dec 2026: compare the page TEXT, not etag/last-modified. GitHub's servers give the same file different dates/etags
+  // (seen: 15:55:24 vs 15:55:30), so the old check showed "new version" bars with no release.
+  const body = await res.clone().text();
+  const changed = !hit || (await hit.clone().text()) !== body;
   if (changed) {
     await c.put(PAGE, res.clone());
-    try { await tidy(c, await res.clone().text()); } catch (e) {}
+    try { await tidy(c, body); } catch (e) {}
     if (hit) for (const w of await self.clients.matchAll({ type: "window" })) w.postMessage({ sid: "new-version" });
   }
   return res;
