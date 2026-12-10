@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.15", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.16", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -29026,7 +29026,7 @@ function wanted(){ const b=map.getBounds(), w=b.getEast()-b.getWest(), hh=b.getN
 function freeCell(c){ if(!c||!c.g) return; LAY.g.remove(c.g); c.g.children.forEach(o=>{ if(o.geometry&&!o.geometry.__gone){ o.geometry.__gone=1; o.geometry.dispose(); } }); c.g=null; }
 function clearAll(){ CELLS.forEach(freeCell); CELLS.clear(); Q=[]; JOB=null; ORG=null; FR=null; if(map&&map.triggerRepaint) map.triggerRepaint(); }
 function toMeshes(K){ const g=new T.Group(); let tri=0;
-  [["a",7],["s",8],["w",0],["r",0],["d",0]].forEach(([q,ro])=>{ const k=K[q]; if(!k.p.length) return; const G=new T.BufferGeometry(), nv=k.p.length/3;
+  [["s",8],["w",0],["r",0],["d",0]].forEach(   /* V164.16: no dark paved yards ("a") on the map ground */([q,ro])=>{ const k=K[q]; if(!k.p.length) return; const G=new T.BufferGeometry(), nv=k.p.length/3;
     G.setAttribute("position",new T.BufferAttribute(new Float32Array(k.p),3)); G.setAttribute("normal",new T.BufferAttribute(new Float32Array(k.n),3));
     const cu=new Uint8Array(k.c.length); for(let i=0;i<k.c.length;i++) cu[i]=Math.max(0,Math.min(255,Math.round(k.c[i]*255))); G.setAttribute("color",new T.BufferAttribute(cu,3,true));
     if(q==="w"||q==="r"||q==="s") G.setAttribute("uv",new T.BufferAttribute(k.u.length===nv*2?new Float32Array(k.u):new Float32Array(nv*2),2));
