@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.22", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.23", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -27266,8 +27266,8 @@ window.SID_WS={mount,paint,paintSoon,stepify,get state(){ return ST; },get bar()
       +".slr-box .row button{padding:8px 14px;border-radius:10px;border:1px solid #d9dbe0;background:#fff;font-weight:700;cursor:pointer}.slr-box .row .p{background:#b3263d;color:#fff;border-color:#b3263d}";
     document.head.appendChild(st); } }catch(e){}
   const REASONS=["Price too high","Payment plan","Plot / location","Plot size","Chose a competitor","Not ready / postponed","Other"];
-  const LBL={open:"Open",accepted:"Accepted · waiting finance",confirmed:"Confirmed Won",rejected:"Rejected",closed:"Closed"};
-  const TIP={open:"Printed, waiting for the customer",accepted:"The Sales Leads lead is Won; finance has to confirm the cash before it counts in the sales numbers",
+  const LBL={open:"Open",accepted:"Accepted · next: reservation",confirmed:"Confirmed Won",rejected:"Rejected",closed:"Closed"};
+  const TIP={open:"Printed, waiting for the customer",accepted:"Customer accepted. Next: Finance DEV sets Reservation under signature, Sales Operation sets Reserved; the lead becomes Won by itself at Reserved",
     confirmed:"Finance confirmed the cash: counted in the sales numbers",rejected:"The customer said no",closed:"Another offer on this lead was accepted"};
   const e=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   window.slResCell=function(r){ const k=r.result||r.status||"open";
@@ -27290,8 +27290,8 @@ window.SID_WS={mount,paint,paintSoon,stepify,get state(){ return ST; },get bar()
       act("/integration/offer-decide/"+encodeURIComponent(id),{decision:"reject",reason:r,note:ov.querySelector("#slrN").value.trim()},btn,()=>"Offer marked as rejected"); }; }
   window.slResWire=function(){
     document.querySelectorAll("[data-slr-acc]").forEach(b=>b.onclick=()=>{ const r=row(b.dataset.slrAcc);
-      if(!confirm(`The customer ACCEPTED this offer (${money(r.totalValue)})?\n\nIn Sales Leads the lead becomes Won with this value, other open offers on it are closed and finance is asked to confirm.`)) return;
-      act("/integration/offer-decide/"+encodeURIComponent(b.dataset.slrAcc),{decision:"accept"},b,()=>"Offer accepted — the lead is Won and waits for finance."); });
+      if(!confirm(`The customer ACCEPTED this offer (${money(r.totalValue)})?\n\nOther open offers on this lead are closed and Finance DEV is asked to start the reservation (under signature). The Sales Leads lead becomes Won by itself when Sales Operation sets the plot Reserved.`)) return;
+      act("/integration/offer-decide/"+encodeURIComponent(b.dataset.slrAcc),{decision:"accept"},b,()=>"Offer accepted — Finance DEV is asked to start the reservation."); });
     document.querySelectorAll("[data-slr-rej]").forEach(b=>b.onclick=()=>rejectBox(b.dataset.slrRej,b));
     document.querySelectorAll("[data-slr-cf]").forEach(b=>b.onclick=()=>{ const r=row(b.dataset.slrCf);
       if(!confirm(`Confirm the cash of this deal (${money(r.totalValue)})? It will count in the sales numbers.`)) return;
