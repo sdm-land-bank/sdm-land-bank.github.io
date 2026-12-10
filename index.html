@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.13", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.14", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -20131,7 +20131,7 @@ function buildingAt(F,L,W,h,k,id,K,opts){ const pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v
   const sq=(kk,a,b,c,d,na,nb,nc,nd,cl,ua,ub,uc,ud)=>{ const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],
       s=((uy*vz-uz*vy)*(na[0]+nc[0])+(uz*vx-ux*vz)*(na[1]+nc[1])+(ux*vy-uy*vx)*(na[2]+nc[2]))*BWIND;
     (s>=0?[[a,na,ua],[b,nb,ub],[c,nc,uc],[a,na,ua],[c,nc,uc],[d,nd,ud]]:[[a,na,ua],[c,nc,uc],[b,nb,ub],[a,na,ua],[d,nd,ud],[c,nc,uc]]).forEach(q=>pv(kk,q[0],q[1],cl,q[2])); };
-  const SEG=6;
+  const LQ=(opts&&opts.lod)||1, SEG=Math.max(2,Math.round(6*LQ));   /* V164.14: map asks for fewer segments */
   /* rounded rectangle in plot axes: s along the long side, t across; r = corner radius, o = outward offset */
   const RRb=(s0,s1,t0,t1,r,o)=>{ const R=[], rr=r+o; [[s1-r,t1-r],[s0+r,t1-r],[s0+r,t0+r],[s1-r,t0+r]].forEach((c,q)=>{ for(let j=0;j<=SEG;j++){ const an=(q+j/SEG)*Math.PI/2, cs=Math.cos(an), sn=Math.sin(an); R.push([c[0]+cs*rr,c[1]+sn*rr,cs,sn]); } }); return R; };
   const bandb=(kk,B0,o,y0,y1,cl)=>{ const R=RRb(B0[0],B0[1],B0[2],B0[3],B0[4],o); let cum=0; for(let i=0;i<R.length;i++){ const A=R[i], B=R[(i+1)%R.length], l=Math.hypot(B[0]-A[0],B[1]-A[1]); if(l<1e-4) continue; const na=nrm(A[2],A[3]), nb=nrm(B[2],B[3]);
@@ -20142,14 +20142,14 @@ function buildingAt(F,L,W,h,k,id,K,opts){ const pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v
       sq(kk,pt(s0,A[0],A[1]),pt(s1,A[0],A[1]),pt(s1,B[0],B[1]),pt(s0,B[0],B[1]),na,na,nb,nb,clf(i),[s0,A[0]],[s1,A[0]],[s1,B[0]],[s0,B[0]]); }
     if(gcl) [[g0,-1],[g1,1]].forEach(([gs,sg])=>{ const n=nrm(sg,0), m=pt(gs,(v0+v1)/2,y0); for(let i=0;i<S;i++){ const A=P[i], B=P[i+1], e=pt(gs,B[0],B[1]); sq(K.d,m,pt(gs,A[0],A[1]),e,e,n,n,n,n,gcl); } }); };
   /* north-light (sawtooth) roof: n teeth along s, each a smooth curve up to a vertical glazed face */
-  const saw=(s0,s1,t0,t1,y0,n,cl,gl,ecl)=>{ const tl=(s1-s0)/n, th=Math.min(3.6,tl*.38), S=8; for(let j=0;j<n;j++){ const a=s0+j*tl, e=a+tl, P=[];
+  const saw=(s0,s1,t0,t1,y0,n,cl,gl,ecl)=>{ const tl=(s1-s0)/n, th=Math.min(3.6,tl*.38), S=Math.max(3,Math.round(8*LQ)); for(let j=0;j<n;j++){ const a=s0+j*tl, e=a+tl, P=[];
       for(let i=0;i<=S;i++){ const f=i/S, d=th*Math.PI/2/tl*Math.cos(Math.PI/2*f), l=Math.hypot(d,1); P.push([a+tl*f,y0+th*Math.sin(Math.PI/2*f),-d/l,1/l]); }
       for(let i=0;i<S;i++){ const A=P[i], B=P[i+1], na=[F.u[0]*A[2],A[3],F.u[1]*A[2]], nb=[F.u[0]*B[2],B[3],F.u[1]*B[2]]; sq(K.r,pt(A[0],t0,A[1]),pt(A[0],t1,A[1]),pt(B[0],t1,B[1]),pt(B[0],t0,B[1]),na,na,nb,nb,cl,[t0,A[0]],[t1,A[0]],[t1,B[0]],[t0,B[0]]); }
       const ng=nrm(1,0); sq(K.d,pt(e,t0+.4,y0),pt(e,t1-.4,y0),pt(e,t1-.4,y0+th-.15),pt(e,t0+.4,y0+th-.15),ng,ng,ng,ng,gl);
       [[t0,-1],[t1,1]].forEach(([t,sg])=>{ const n2=nrm(0,sg); for(let i=0;i<S;i++){ const A=P[i], B=P[i+1]; sq(K.d,pt(A[0],t,y0),pt(A[0],t,A[1]),pt(B[0],t,B[1]),pt(B[0],t,y0),n2,n2,n2,n2,ecl); } }); } };
-  const dome=(kk,c,y,r,cl,n)=>{ n=n||14; const m=5, P=(a,b)=>[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)], Q=p=>[c[0]+p[0]*r,y+p[1]*r,c[1]+p[2]*r];
+  const dome=(kk,c,y,r,cl,n)=>{ n=Math.max(6,Math.round((n||14)*LQ)); const m=Math.max(2,Math.round(5*LQ)), P=(a,b)=>[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)], Q=p=>[c[0]+p[0]*r,y+p[1]*r,c[1]+p[2]*r];
     for(let j=0;j<m;j++){ const a0=j/m*Math.PI/2, a1=(j+1)/m*Math.PI/2; for(let i=0;i<n;i++){ const b0=i/n*2*Math.PI, b1=(i+1)/n*2*Math.PI, p00=P(a0,b0), p01=P(a0,b1), p11=P(a1,b1), p10=P(a1,b0); sq(kk,Q(p00),Q(p01),Q(p11),Q(p10),p00,p01,p11,p10,cl); } } };
-  const scyl=(kk,c,r,y0,y1,cl,n)=>{ n=n||20; for(let i=0;i<n;i++){ const a0=i/n*2*Math.PI, a1=(i+1)/n*2*Math.PI, n0=[Math.cos(a0),0,Math.sin(a0)], n1=[Math.cos(a1),0,Math.sin(a1)];
+  const scyl=(kk,c,r,y0,y1,cl,n)=>{ n=Math.max(8,Math.round((n||20)*LQ)); for(let i=0;i<n;i++){ const a0=i/n*2*Math.PI, a1=(i+1)/n*2*Math.PI, n0=[Math.cos(a0),0,Math.sin(a0)], n1=[Math.cos(a1),0,Math.sin(a1)];
     sq(kk,[c[0]+n0[0]*r,y0,c[1]+n0[2]*r],[c[0]+n1[0]*r,y0,c[1]+n1[2]*r],[c[0]+n1[0]*r,y1,c[1]+n1[2]*r],[c[0]+n0[0]*r,y1,c[1]+n0[2]*r],n0,n1,n1,n0,cl); } };
   const okAt=q=>!opts||!opts.ok||opts.ok(q[0],q[2]);
   const glass=col(wh?"#4A5D73":"#2F4358"), sky=col("#A9C0D8"), ov=.5;
@@ -20158,7 +20158,7 @@ function buildingAt(F,L,W,h,k,id,K,opts){ const pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v
     bandb(K.w,FB,.05,.2,1.3,col("#9AA0A8")); bandb(K.w,FB,0,1.3,h+.2,wall); capb(K.r,FB,0,h+.2,col("#E9ECF0")); bandb(K.d,FB,.08,h-1.5,h-.35,col("#3F5F8E"));
     const wy0=Math.min(3.4,h*.35), wy1=Math.min(wy0+3.2,h-2.4);
     for(const sg of [-1,1]){ const v=sg*(W/2+.1), n=sideN(sg); if(wy1>wy0+.8&&L>2*rc+4) sq(K.d,pt(-L/2+rc+1,v,wy0),pt(L/2-rc-1,v,wy0),pt(L/2-rc-1,v,wy1),pt(-L/2+rc+1,v,wy1),n,n,n,n,glass); }
-    const rise=Math.min(5,Math.max(1.5,W*.12)), S=16;
+    const rise=Math.min(5,Math.max(1.5,W*.12)), S=Math.max(6,2*Math.round(8*LQ));
     vault(K.r,-L/2-ov,L/2+ov,-W/2-ov,W/2+ov,h+.2,rise,S,i=>(i===S/2-1||i===S/2)?sky:roofC,-L/2,L/2,wall);
     const nv=Math.max(1,Math.min(5,Math.floor(L/24))); for(let i=0;i<nv;i++){ const q=pt(-L/2+(i+.5)*L/nv,0,0); dome(K.d,[q[0],q[2]],h+.2+rise-.1,.9,col("#C3C9D1")); }
     if(L>18){ const nd=Math.min(9,Math.floor(L/13)); for(let d=0;d<nd;d++){ const s=-L/2+(d+.5)*L/nd; box(K.d,F,s-2.5,s+2.5,W/2,W/2+.5,.2,4.4,col("#3A4350")); }
@@ -20190,7 +20190,7 @@ function buildingAt(F,L,W,h,k,id,K,opts){ const pt=(s,t,y)=>[F.c[0]+F.u[0]*s+F.v
   /* chimney stacks at the back of the hall: tall, red and white bands, dark rim */
   const nch=hash(id+"ch")<.75?(hash(id+"c2")<.35&&W>24?2:1):0;
   for(let i=0;i<nch;i++){ const q=pt(-L/2+3.2+i*3.4,W/2-3.2,0), c=[q[0],q[2]], ht=h+12+hash(id+"ht"+i)*6;
-    scyl(K.d,c,1,0,ht,col("#E9EBEE")); scyl(K.d,c,1.04,ht-4,ht-2.8,col("#C62828")); scyl(K.d,c,1.04,ht-1.8,ht-.6,col("#C62828")); scyl(K.d,c,1.15,ht-.2,ht,col("#44484E")); disc(K.d,c,1,col("#2A2D31"),ht,20);
+    scyl(K.d,c,1,0,ht,col("#E9EBEE")); scyl(K.d,c,1.04,ht-4,ht-2.8,col("#C62828")); scyl(K.d,c,1.04,ht-1.8,ht-.6,col("#C62828")); scyl(K.d,c,1.15,ht-.2,ht,col("#44484E")); disc(K.d,c,1,col("#2A2D31"),ht,Math.max(8,Math.round(20*LQ)));
     if(!i) out.chimney=[q[0],ht,q[2]]; }
   /* process tanks beside the back of the hall, inside the plot */
   if(hash(id+"si")<.55&&L>26){ const r=Math.max(1.6,Math.min(3,W*.09)), sh=Math.max(7,h*.95); for(const t of [-1,1]){ const q=pt(-L/2-r-1.2,t*(r+.6),0); if(!okAt(q)) continue; const c=[q[0],q[2]];
@@ -28960,82 +28960,154 @@ if(typeof wfOpenNotif==="function"){ const o0=wfOpenNotif; window.wfOpenNotif=wf
 })();
 </script>
 <script>
-/* V164.13: 3D buildings on the map = the drawing-mode models (factory or warehouse by sector), drawn with three.js.
-   The old extruded boxes ("factories" layer) stay as the fallback and are hidden while this layer works. */
+/* V164.14: 3D buildings on the map, fast: built per ground cell, only new cells, in small slices (no freeze);
+   LITE mode for weak PCs; #perf meter. Models = the drawing-mode factory / warehouse (window.SID_3D). */
 (function(){
 "use strict";
-const Z0=13, Z1=13.8, MAXB=700, LID="sid-bld3d", ALPHA=.7;   /* V164.13b: buildings 70% opaque */
-let T=null, tP=null, LAY=null, SIG="", ORG=null, GI=null, want=false, tm=0;
+const Z0=13, Z1=13.8, LID="sid-bld3d", CELL=.006, ALPHA=.7;
+const MODES={full:{maxb:600,lod:.5,see:true,margin:.3,budget:8,keep:48},lite:{maxb:250,lod:.3,see:false,margin:.15,budget:5,keep:24}};
+let T=null, tP=null, LAY=null, ORG=null, FR=null, GI=null, want=false, tm=0, MODE="", AUTO=true, GPU="", WANT=new Map();
+const CELLS=new Map(); let Q=[], JOB=null, raf=0;
+const ST={moves:0,slow:0,fr50:[],worst:0,freezes:0,freezeMax:0,lastBuild:0,cellsBuilt:0,sent:0};
 const hsh=str=>{ str=String(str); let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)/4294967295; };
 function kindOf(k){ const p=typeof S!=="undefined"&&S.plots&&S.plots.get(k), r=p&&p.row; if(!r) return "factory";
   const lt=String(r.landType||"").trim().toLowerCase(); let g=""; try{ g=window.SID_SECTOR?SID_SECTOR.secGroup(r.sector):""; }catch(e){}
   return (g==="lw"||g==="sv"||lt==="logistics"||lt==="services")?"warehouse":"factory"; }
 function loadThree(){ if(window.THREE) return Promise.resolve(window.THREE); if(tP) return tP;
   tP=new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.onload=()=>ok(window.THREE); s.onerror=()=>{ tP=null; no(new Error("three")); }; document.head.appendChild(s); }); return tP; }
-/* one entry per plot key: its biggest ring and the ring's centre */
-function index(){ if(GI) return GI; GI=[]; const seen=new Map();
+/* ---- mode: forced (localStorage sid3d = full / lite / off) or picked from the graphics chip ---- */
+function gpuName(){ if(GPU) return GPU; try{ const c=map.getCanvas(), g=c.getContext("webgl2")||c.getContext("webgl"), d=g&&g.getExtension("WEBGL_debug_renderer_info"); GPU=String(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):(g&&g.getParameter(g.RENDERER))||"?"); }catch(e){ GPU="?"; } return GPU; }
+function pickMode(){ let f=""; try{ f=localStorage.getItem("sid3d")||""; }catch(e){} if(f==="full"||f==="lite"||f==="off"){ AUTO=false; return f; } AUTO=true;
+  try{ if(sessionStorage.getItem("sid3dAuto")==="lite") return "lite"; }catch(e){}
+  const g=gpuName(), weak=/intel|swiftshader|basic render|llvmpipe|softpipe|microsoft|mesa|mali|adreno|powervr/i.test(g)&&!/apple/i.test(g);
+  const cores=navigator.hardwareConcurrency||8, mem=navigator.deviceMemory||8;
+  return (weak||cores<=4||mem<=4)?"lite":"full"; }
+function C(){ return MODES[MODE]||MODES.full; }
+function setMode(m,why){ if(m===MODE) return; MODE=m; clearAll(); try{ if(map.setPixelRatio) map.setPixelRatio(m==="lite"?Math.min(1,devicePixelRatio||1):(devicePixelRatio||1)); }catch(e){}
+  if(LAY&&LAY.M) LAY.M.style(); if(why) ST.why=why; later(); }
+/* one entry per plot key: its biggest ring, the ring's centre, its ground cell */
+function index(){ if(GI&&GI.src===S.geo) return GI.L; const L=[], seen=new Map();
   (S.geo&&S.geo.features||[]).forEach(f=>{ const g=f.geometry; if(!g) return; const R=g.type==="Polygon"?[g.coordinates[0]]:g.type==="MultiPolygon"?g.coordinates.map(p=>p[0]):[]; let best=null, bn=0;
     R.forEach(r=>{ if(r&&r.length>bn){ bn=r.length; best=r; } }); if(!best||best.length<4) return; const k=f.properties&&f.properties.k; if(k==null) return;
-    let x=0,y=0; for(let i=0;i<best.length-1;i++){ x+=best[i][0]; y+=best[i][1]; } const e={k,ring:best,c:[x/(best.length-1),y/(best.length-1)]};
-    const o=seen.get(k); if(o==null){ seen.set(k,GI.length); GI.push(e); } else if(best.length>GI[o].ring.length) GI[o]=e; });
-  return GI; }
+    let x=0,y=0; for(let i=0;i<best.length-1;i++){ x+=best[i][0]; y+=best[i][1]; } const c=[x/(best.length-1),y/(best.length-1)], e={k,ring:best,c,ck:Math.floor(c[0]/CELL)+":"+Math.floor(c[1]/CELL)};
+    const o=seen.get(k); if(o==null){ seen.set(k,L.length); L.push(e); } else if(best.length>L[o].ring.length) L[o]=e; });
+  GI={src:S.geo,L}; return L; }
 function frame(){ const MC=maplibregl.MercatorCoordinate, m0=MC.fromLngLat(ORG,0), s=m0.meterInMercatorCoordinateUnits(); return {mx:m0.x,my:m0.y,s}; }
 function mats(){ const cvTex=(w,h,draw,rx,ry)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"),w,h); const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(rx,ry); return t; };
   const wallTex=cvTex(256,256,(g,w,h)=>{ g.fillStyle="#f6f6f4"; g.fillRect(0,0,w,h); for(let i=0;i<32;i++){ const x=i*8, gr=g.createLinearGradient(x,0,x+8,0); gr.addColorStop(0,"rgba(0,0,0,0)"); gr.addColorStop(.55,"rgba(0,0,0,.06)"); gr.addColorStop(1,"rgba(255,255,255,.05)"); g.fillStyle=gr; g.fillRect(x,0,8,h); } },1/6,1/6);
   const roofTex=cvTex(256,256,(g,w,h)=>{ g.fillStyle="#f2f2f0"; g.fillRect(0,0,w,h); for(let i=0;i<16;i++){ g.fillStyle="rgba(0,0,0,.05)"; g.fillRect(i*16,0,1,h); } },1/8,1/8);
   const aoTex=cvTex(64,64,(g,w,h)=>{ for(let i=0;i<22;i++){ g.fillStyle="rgba(0,0,0,.032)"; g.beginPath(); g.rect(i,i,w-2*i,h-2*i); g.fill(); } },1,1); aoTex.wrapS=aoTex.wrapT=T.ClampToEdgeWrapping;
-  return {w:new T.MeshLambertMaterial({map:wallTex,vertexColors:true,side:T.DoubleSide}),r:new T.MeshLambertMaterial({map:roofTex,vertexColors:true,side:T.DoubleSide}),
+  const M={w:new T.MeshLambertMaterial({map:wallTex,vertexColors:true,side:T.DoubleSide}),r:new T.MeshLambertMaterial({map:roofTex,vertexColors:true,side:T.DoubleSide}),
     d:new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),s:new T.MeshBasicMaterial({map:aoTex,color:0x000000,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),
     a:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),
-    z:new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})}; }
+    z:new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})};
+  /* see-through (full) needs blending + the depth pre-pass; lite draws solid, once */
+  M.style=()=>{ const see=C().see; ["w","r","d","a"].forEach(q=>{ const m=M[q]; if(m.transparent!==see){ m.transparent=see; m.needsUpdate=true; } if(!see) m.opacity=1; }); };
+  return M; }
 function inRing(P,x,z){ let ins=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i],b=P[j]; if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]) ins=!ins; } return ins; }
 /* fitted like the 3D table view: along the plot's longest side, set back from the edges, at most 40% of the plot */
 function plotModel(e,fr,K){ const MC=maplibregl.MercatorCoordinate, P=e.ring.slice(0,-1).map(c=>{ const m=MC.fromLngLat(c,0); return [(m.x-fr.mx)/fr.s,(m.y-fr.my)/fr.s]; }), n=P.length;
   let bi=0,bl=0,A=0; for(let i=0;i<n;i++){ const p=P[i], q=P[(i+1)%n], l=Math.hypot(q[0]-p[0],q[1]-p[1]); if(l>bl){ bl=l; bi=i; } A+=p[0]*q[1]-q[0]*p[1]; } A=Math.abs(A)/2; if(A<150||bl<1) return;
   const a=P[bi], b=P[(bi+1)%n], u=[(b[0]-a[0])/bl,(b[1]-a[1])/bl], v=[-u[1],u[0]]; let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
   P.forEach(p=>{ const s=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1], q=(p[0]-a[0])*v[0]+(p[1]-a[1])*v[1]; u0=Math.min(u0,s); u1=Math.max(u1,s); v0=Math.min(v0,q); v1=Math.max(v1,q); });
-  const Lu=u1-u0, Lv=v1-v0; if(Lu<8||Lv<8) return; const sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f=Math.sqrt(.4*A/(L*W)); L*=f; W*=f; }   /* V164.13b: building at most 40% of the plot */
+  const Lu=u1-u0, Lv=v1-v0; if(Lu<8||Lv<8) return; const sb=Math.max(2,Math.min(8,.12*Math.min(Lu,Lv))); let L=Math.max(4,Lu-2*sb), W=Math.max(4,Lv-2*sb); if(L*W>.4*A){ const f=Math.sqrt(.4*A/(L*W)); L*=f; W*=f; }
   let c=[a[0]+u[0]*(u0+u1)/2+v[0]*(v0+v1)/2,a[1]+u[1]*(u0+u1)/2+v[1]*(v0+v1)/2]; if(!inRing(P,c[0],c[1])){ let x=0,z=0; P.forEach(p=>{ x+=p[0]; z+=p[1]; }); c=[x/n,z/n]; }
   let U=u, V=v; if(L<W){ const t=L; L=W; W=t; U=v; V=[-u[0],-u[1]]; }
   const k=e.k, kind=kindOf(k), wh=kind==="warehouse", ok=(x,z)=>inRing(P,x,z);
-  if(wh){ const side=sg=>[c[0]+V[0]*sg*(W/2+5),c[1]+V[1]*sg*(W/2+5)], pp=side(1), nn=side(-1); if(!ok(pp[0],pp[1])&&ok(nn[0],nn[1])) V=[-V[0],-V[1]]; }   /* dock doors face the yard */
+  if(wh){ const side=sg=>[c[0]+V[0]*sg*(W/2+5),c[1]+V[1]*sg*(W/2+5)], pp=side(1), nn=side(-1); if(!ok(pp[0],pp[1])&&ok(nn[0],nn[1])) V=[-V[0],-V[1]]; }
   const h=wh?10+hsh(k+"hw")*2:10+hsh(k+"hf")*5;
-  window.SID_3D.build(T,{c,u:U,v:V},L,W,h,kind,k,K,{ok}); }
-function visible(){ const b=map.getBounds(), w=b.getEast()-b.getWest(), hh=b.getNorth()-b.getSouth(), bx=[b.getWest()-w*.5,b.getSouth()-hh*.5,b.getEast()+w*.5,b.getNorth()+hh*.5], C=map.getCenter(), H=typeof HIT!=="undefined"?HIT:null;
+  window.SID_3D.build(T,{c,u:U,v:V},L,W,h,kind,k,K,{ok,lod:C().lod}); }
+/* ---- what should be on screen: plots near the view (filters respected), nearest first, grouped by cell ---- */
+function wanted(){ const b=map.getBounds(), w=b.getEast()-b.getWest(), hh=b.getNorth()-b.getSouth(), mg=C().margin, bx=[b.getWest()-w*mg,b.getSouth()-hh*mg,b.getEast()+w*mg,b.getNorth()+hh*mg], Cn=map.getCenter(), H=typeof HIT!=="undefined"?HIT:null;
   const L=index().filter(e=>e.c[0]>=bx[0]&&e.c[0]<=bx[2]&&e.c[1]>=bx[1]&&e.c[1]<=bx[3]&&(!H||H.has(e.k)));
-  if(L.length>MAXB){ L.forEach(e=>{ e.d=(e.c[0]-C.lng)**2+(e.c[1]-C.lat)**2; }); L.sort((x,y)=>x.d-y.d); L.length=MAXB; } return L; }
-function rebuild(list){ const g=LAY.g; for(let i=g.children.length-1;i>=0;i--){ const o=g.children[i]; g.remove(o); if(o.geometry) o.geometry.dispose(); }
-  if(!list.length) return; const C=map.getCenter(); ORG=[C.lng,C.lat]; const fr=frame(), kit=()=>({p:[],n:[],c:[],u:[]}), K={w:kit(),r:kit(),d:kit(),s:kit(),a:kit()};
-  list.forEach(e=>{ try{ plotModel(e,fr,K); }catch(err){} });
-  [["a",7],["s",8],["w",0],["r",0],["d",0]].forEach(([q,ro])=>{ const k=K[q]; if(!k.p.length) return; const G=new T.BufferGeometry(); G.setAttribute("position",new T.Float32BufferAttribute(k.p,3)); G.setAttribute("normal",new T.Float32BufferAttribute(k.n,3));
-    G.setAttribute("color",new T.Float32BufferAttribute(k.c,3)); G.setAttribute("uv",new T.Float32BufferAttribute(k.u.length?k.u:new Array(k.p.length/3*2).fill(0),2)); const m=new T.Mesh(G,LAY.M[q]); m.frustumCulled=false; if(ro) m.renderOrder=ro; g.add(m);
-    if(q==="w"||q==="r"||q==="d"){ const z=new T.Mesh(G,LAY.M.z); z.frustumCulled=false; z.renderOrder=-1; g.add(z); } });   /* depth first: 70% see-through without inner walls showing */
-  LAY.fr=fr; }
+  L.forEach(e=>{ e.d=(e.c[0]-Cn.lng)**2+(e.c[1]-Cn.lat)**2; }); L.sort((x,y)=>x.d-y.d); if(L.length>C().maxb) L.length=C().maxb;
+  const W=new Map(), rows=typeof S!=="undefined"&&S.rows?S.rows.length:0; L.forEach(e=>{ let c=W.get(e.ck); if(!c){ c={list:[],d:e.d}; W.set(e.ck,c); } c.list.push(e); });
+  W.forEach(c=>{ c.sig=c.list.map(e=>e.k).sort().join("|")+"#"+rows+"#"+MODE; }); return W; }
+function freeCell(c){ if(!c||!c.g) return; LAY.g.remove(c.g); c.g.children.forEach(o=>{ if(o.geometry&&!o.geometry.__gone){ o.geometry.__gone=1; o.geometry.dispose(); } }); c.g=null; }
+function clearAll(){ CELLS.forEach(freeCell); CELLS.clear(); Q=[]; JOB=null; ORG=null; FR=null; if(map&&map.triggerRepaint) map.triggerRepaint(); }
+function toMeshes(K){ const g=new T.Group(); let tri=0;
+  [["a",7],["s",8],["w",0],["r",0],["d",0]].forEach(([q,ro])=>{ const k=K[q]; if(!k.p.length) return; const G=new T.BufferGeometry(), nv=k.p.length/3;
+    G.setAttribute("position",new T.BufferAttribute(new Float32Array(k.p),3)); G.setAttribute("normal",new T.BufferAttribute(new Float32Array(k.n),3));
+    const cu=new Uint8Array(k.c.length); for(let i=0;i<k.c.length;i++) cu[i]=Math.max(0,Math.min(255,Math.round(k.c[i]*255))); G.setAttribute("color",new T.BufferAttribute(cu,3,true));
+    if(q==="w"||q==="r"||q==="s") G.setAttribute("uv",new T.BufferAttribute(k.u.length===nv*2?new Float32Array(k.u):new Float32Array(nv*2),2));
+    const m=new T.Mesh(G,LAY.M[q]); m.frustumCulled=false; if(ro) m.renderOrder=ro; g.add(m); tri+=nv/3;
+    if(C().see&&(q==="w"||q==="r"||q==="d")){ const z=new T.Mesh(G,LAY.M.z); z.frustumCulled=false; z.renderOrder=-1; g.add(z); } });
+  g.userData.tri=tri; return g; }
+/* ---- slice builder: a few ms per frame, nearest cell first ---- */
+function pump(){ raf=0; if(!LAY||!LAY.ok||!FR) return; const t0=performance.now(), bud=C().budget; let done=false;
+  while(performance.now()-t0<bud){
+    if(!JOB){ const n=Q.shift(); if(!n) break; const kit=()=>({p:[],n:[],c:[],u:[]}); JOB={ck:n.ck,sig:n.sig,list:n.list,i:0,K:{w:kit(),r:kit(),d:kit(),s:kit(),a:kit()},t:0}; }
+    const e=JOB.list[JOB.i++], ts=performance.now(); try{ plotModel(e,FR,JOB.K); }catch(err){} JOB.t+=performance.now()-ts;
+    if(JOB.i>=JOB.list.length){ const ts2=performance.now(), g=toMeshes(JOB.K), old=CELLS.get(JOB.ck); if(old) freeCell(old);
+      g.visible=WANT.has(JOB.ck); LAY.g.add(g); CELLS.set(JOB.ck,{sig:JOB.sig,g,used:performance.now()}); ST.lastBuild=Math.round(JOB.t+performance.now()-ts2); ST.cellsBuilt++; JOB=null; done=true; } }
+  if(done) map.triggerRepaint(); if(JOB||Q.length) raf=requestAnimationFrame(pump); }
+function kick(){ if(!raf) raf=requestAnimationFrame(pump); }
 function mkLayer(){ return {id:LID,type:"custom",renderingMode:"3d",
-  onAdd(m,gl){ this.r=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}); this.r.autoClear=false; this.cam=new T.Camera(); this.sc=new T.Scene();
+  onAdd(m,gl){ this.r=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:false}); this.r.autoClear=false; this.cam=new T.Camera(); this.sc=new T.Scene();
     const amb=new T.AmbientLight(0xffffff,.55), sun=new T.DirectionalLight(0xffffff,.6), fil=new T.DirectionalLight(0xffffff,.18); sun.position.set(-60,120,80); fil.position.set(80,60,-90); this.sc.add(amb,sun,fil);
-    this.g=new T.Group(); this.sc.add(this.g); this.M=mats(); this.ok=true; },
-  render(gl,arg){ try{ if(!this.fr||!this.g.children.length) return; const z=map.getZoom(); if(z<Z0) return;
-      const op=Math.max(0,Math.min(1,(z-Z0)/(Z1-Z0))); ["w","r","d","a"].forEach(q=>{ const m=this.M[q]; if(!m.transparent){ m.transparent=true; m.needsUpdate=true; } m.opacity=ALPHA*op; }); this.M.s.opacity=.6*op; this.M.z.visible=op>.05;
-      const mm=(arg&&arg.defaultProjectionData&&arg.defaultProjectionData.mainMatrix)||(arg&&arg.modelViewProjectionMatrix)||arg, f=this.fr;
-      this.cam.projectionMatrix=new T.Matrix4().fromArray(mm).multiply(new T.Matrix4().set(f.s,0,0,f.mx, 0,0,f.s,f.my, 0,f.s,0,0, 0,0,0,1));
+    this.g=new T.Group(); this.sc.add(this.g); this.M=mats(); this.M.style(); this.ok=true; this.pm=new T.Matrix4(); this.om=new T.Matrix4(); },
+  render(gl,arg){ try{ if(!FR||!this.g.children.length) return; const z=map.getZoom(); if(z<Z0) return;
+      const op=Math.max(0,Math.min(1,(z-Z0)/(Z1-Z0))), see=C().see; ["w","r","d","a"].forEach(q=>{ this.M[q].opacity=see?ALPHA*op:1; }); this.M.s.opacity=.6*op; this.M.z.visible=see&&op>.05;
+      if(!see){ const vis=op>.5; this.g.visible=vis; if(!vis) return; } else this.g.visible=true;
+      const mm=(arg&&arg.defaultProjectionData&&arg.defaultProjectionData.mainMatrix)||(arg&&arg.modelViewProjectionMatrix)||arg, f=FR;
+      this.cam.projectionMatrix=this.pm.fromArray(mm).multiply(this.om.set(f.s,0,0,f.mx, 0,0,f.s,f.my, 0,f.s,0,0, 0,0,0,1));
       if(this.r.resetState) this.r.resetState(); else this.r.state.reset(); this.r.render(this.sc,this.cam); }catch(e){ this.err=String(e&&e.message||e); } },
-  onRemove(){ try{ this.g.children.forEach(o=>o.geometry&&o.geometry.dispose()); this.r.dispose(); }catch(e){} this.ok=false; } }; }
+  onRemove(){ try{ CELLS.forEach(freeCell); CELLS.clear(); this.r.dispose(); }catch(e){} this.ok=false; } }; }
 function oldBoxes(show){ try{ if(map.getLayer("factories")&&map.getLayoutProperty("factories","visibility")!==(show?"visible":"none")) map.setLayoutProperty("factories","visibility",show?"visible":"none"); }catch(e){} }
 function sync(){ tm=0; if(typeof map==="undefined"||!map||!map.getLayer||!map.getLayer("fill")||!window.maplibregl||typeof S==="undefined"||!S.geo) return;
+  if(!MODE) setMode(pickMode());
+  if(MODE==="off"){ if(CELLS.size) clearAll(); if(map.getLayer(LID)) oldBoxes(true); return; }
   const z=map.getZoom(), off=z<Z0-.5||document.body.classList.contains("pp-only");
-  if(off){ if(LAY&&LAY.g&&LAY.g.children.length&&z<Z0-1.5){ rebuild([]); SIG=""; } return; }
-  if(!window.SID_3D){ return; }
+  if(off){ WANT=new Map(); Q=[]; JOB=null; CELLS.forEach(c=>{ if(c.g) c.g.visible=false; }); if(z<Z0-1.5&&CELLS.size) clearAll(); return; }
+  if(!window.SID_3D) return;
   if(!T){ if(!want){ want=true; loadThree().then(t=>{ T=t; sync(); }).catch(()=>{ want=false; }); } return; }
-  if(!map.getLayer(LID)){ try{ LAY=mkLayer(); map.addLayer(LAY,map.getLayer("halo")?"halo":undefined); SIG=""; }catch(e){ return; } }
+  if(!map.getLayer(LID)){ try{ LAY=mkLayer(); map.addLayer(LAY,map.getLayer("halo")?"halo":undefined); CELLS.clear(); }catch(e){ return; } }
   if(!LAY||!LAY.ok) return; oldBoxes(false);
-  const list=visible(), sig=list.map(e=>e.k).join("|")+"#"+(typeof S!=="undefined"&&S.rows?S.rows.length:0);
-  if(sig!==SIG){ SIG=sig; rebuild(list); map.triggerRepaint(); } }
-const later=()=>{ if(!tm) tm=setTimeout(sync,180); };
+  const Cn=map.getCenter(); if(!ORG||Math.abs(Cn.lng-ORG[0])>.15||Math.abs(Cn.lat-ORG[1])>.15){ clearAll(); ORG=[Cn.lng,Cn.lat]; FR=frame(); }   /* new area: new origin (keeps float precision) */
+  WANT=wanted(); const now=performance.now(), queued=new Map();
+  CELLS.forEach((c,ck)=>{ const w=WANT.get(ck); if(c.g) c.g.visible=!!w; if(w) c.used=now; });
+  WANT.forEach((w,ck)=>{ const c=CELLS.get(ck); if(!c||c.sig!==w.sig) queued.set(ck,{ck,sig:w.sig,list:w.list,d:w.d}); });
+  if(JOB&&(!queued.has(JOB.ck)||queued.get(JOB.ck).sig!==JOB.sig)) JOB=null; if(JOB) queued.delete(JOB.ck);
+  Q=Array.from(queued.values()).sort((a,b)=>a.d-b.d);
+  /* free cells that are not wanted, oldest first, above the keep limit */
+  const idle=[]; CELLS.forEach((c,ck)=>{ if(!WANT.has(ck)) idle.push([ck,c.used]); }); idle.sort((a,b)=>a[1]-b[1]);
+  while(CELLS.size>C().keep&&idle.length){ const [ck]=idle.shift(); freeCell(CELLS.get(ck)); CELLS.delete(ck); }
+  map.triggerRepaint(); kick(); }
+function later(){ if(!tm) tm=setTimeout(sync,120); }
+/* ---- meter: frame times while the map moves, long tasks; auto LITE when moving is slow ---- */
+let mv=false, mfr=[], mlast=0;
+function tick(t){ if(!mv) return; if(mlast) mfr.push(t-mlast); mlast=t; requestAnimationFrame(tick); }
+function moveStart(){ if(mv) return; mv=true; mfr=[]; mlast=0; requestAnimationFrame(tick); }
+function moveEnd(){ if(!mv) return; mv=false; later(); if(mfr.length<10||document.visibilityState!=="visible") return;
+  const s=mfr.slice().sort((a,b)=>a-b), p50=s[s.length>>1], worst=s[s.length-1], on3d=CELLS.size>0&&map.getZoom()>=Z0;
+  ST.moves++; ST.fr50.push(Math.round(p50)); if(ST.fr50.length>20) ST.fr50.shift(); ST.worst=Math.max(ST.worst,Math.round(worst));
+  if(on3d&&p50>28) ST.slow++; else if(on3d) ST.slow=Math.max(0,ST.slow-1);
+  if(AUTO&&MODE==="full"&&ST.slow>=2&&!/Claude\//.test(navigator.userAgent)){ try{ sessionStorage.setItem("sid3dAuto","lite"); }catch(e){} setMode("lite","slow frames while moving"); }
+  if((ST.moves===8||ST.moves===40)&&ST.sent<2) report(); }
+try{ new PerformanceObserver(l=>l.getEntries().forEach(e=>{ if(e.duration>=100&&LAY&&LAY.ok&&MODE!=="off"&&map.getZoom()>=Z0-.5){ ST.freezes++; ST.freezeMax=Math.max(ST.freezeMax,Math.round(e.duration)); } })).observe({type:"longtask"}); }catch(e){}
+function report(){ ST.sent++; try{ const D=window.SID_DIAG, s=ST.fr50.slice().sort((a,b)=>a-b), p=s[s.length>>1]||0; if(D) D.add(p>28||ST.freezeMax>=500?"slow":"boot",
+  "3d "+MODE+(AUTO?"":" (set)")+" · move fps "+(p?Math.round(1000/p):"n/a")+" · freezes>=0.1s "+ST.freezes+" (max "+ST.freezeMax+" ms) · "+String(gpuName()).replace(/ANGLE \(|\)|, Unspecified Version|Direct3D11 vs_5_0 ps_5_0, D3D11/g,"").slice(0,60),"map3d",ST.freezeMax); }catch(e){} }
+/* ---- on-screen panel:  #perf  in the address, or localStorage sidPerf=1 ---- */
+function tris(){ let t=0; CELLS.forEach(c=>{ if(c.g&&c.g.visible) t+=c.g.userData.tri||0; }); return t; }
+let PN=null;
+function panel(){ let on=/perf/.test(location.hash); try{ if(on) localStorage.setItem("sidPerf","1"); on=on||localStorage.getItem("sidPerf")==="1"; }catch(e){}
+  if(!on){ if(PN){ PN.remove(); PN=null; } return; }
+  if(!PN){ PN=document.createElement("div"); PN.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(15,20,28,.88);color:#e8edf3;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:8px;max-width:340px;pointer-events:auto";
+    PN.innerHTML='<div id="sidpf-t"></div><div style="margin-top:6px;display:flex;gap:6px"></div>';
+    ["full","lite","off","auto","close"].forEach(m=>{ const b=document.createElement("button"); b.textContent=m==="close"?"x":m[0].toUpperCase()+m.slice(1); b.style.cssText="font:inherit;padding:2px 8px;border-radius:5px;border:1px solid #556;background:#223;color:#fff;cursor:pointer";
+      b.onclick=()=>{ if(m==="close"){ try{ localStorage.removeItem("sidPerf"); }catch(e){} if(/perf/.test(location.hash)) history.replaceState(null,"",location.pathname+location.search); panel(); return; }
+        try{ if(m==="auto"){ localStorage.removeItem("sid3d"); sessionStorage.removeItem("sid3dAuto"); } else localStorage.setItem("sid3d",m); }catch(e){} MODE=""; if(m==="off"&&map.getLayer(LID)){ clearAll(); oldBoxes(true); } sync(); };
+      PN.lastChild.appendChild(b); }); document.body.appendChild(PN); }
+  const s=ST.fr50.slice().sort((a,b)=>a-b), p=s[s.length>>1]||0, lp=ST.fr50[ST.fr50.length-1]||0;
+  PN.firstChild.innerHTML="<b>Map meter</b> · 3D "+MODE+(AUTO?" (auto)":" (set)")+(ST.why?" · "+ST.why:"")+"<br>"+String(gpuName()).slice(0,70)+"<br>pixels x"+(map.getPixelRatio?map.getPixelRatio().toFixed(2):"?")+" · canvas "+map.getCanvas().width+"x"+map.getCanvas().height+
+    "<br>moving fps: last "+(lp?Math.round(1000/lp):"n/a")+" · median "+(p?Math.round(1000/p):"n/a")+" · worst frame "+ST.worst+" ms<br>freezes >=0.1 s: "+ST.freezes+" (max "+ST.freezeMax+" ms) · moves "+ST.moves+
+    "<br>3D: "+Array.from(CELLS.values()).filter(c=>c.g&&c.g.visible).length+"/"+CELLS.size+" cells · "+Math.round(tris()/1000)+"k triangles · queue "+(Q.length+(JOB?1:0))+" · last cell "+ST.lastBuild+" ms"; }
 let hooked=false;
-setInterval(()=>{ try{ if(typeof map!=="undefined"&&map&&map.on&&!hooked){ hooked=true; map.on("moveend",later); map.on("styledata",later); }
-  if(map&&map.getLayer&&map.getLayer(LID)&&LAY&&LAY.ok) oldBoxes(false); sync(); }catch(e){} },1500);
-window.SID_MAP3D={sync,kindOf,get count(){ return LAY&&LAY.g?LAY.g.children.length:0; },get err(){ return LAY&&LAY.err; }};
+setInterval(()=>{ try{ if(typeof map!=="undefined"&&map&&map.on&&!hooked){ hooked=true; map.on("moveend",later); map.on("styledata",later); map.on("movestart",moveStart); map.on("moveend",moveEnd); }
+  if(map&&map.getLayer&&map.getLayer(LID)&&LAY&&LAY.ok&&MODE!=="off") oldBoxes(false); if(!tm&&!mv) sync(); panel(); }catch(e){} },1500);
+window.addEventListener("hashchange",()=>{ try{ panel(); }catch(e){} });
+window.SID_MAP3D={sync,kindOf,get mode(){ return MODE; },setMode,stats:()=>Object.assign({mode:MODE,auto:AUTO,gpu:gpuName(),cells:CELLS.size,queue:Q.length+(JOB?1:0),tri:tris()},ST),
+  get count(){ return CELLS.size; },get err(){ return LAY&&LAY.err; }};
 })();
 </script>
 </body>
