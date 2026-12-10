@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.19", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.20", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -28628,12 +28628,13 @@ sidEvery(()=>{ try{ add(); btn(); if(map&&map.getLayer&&map.getLayer("mpd-road")
 #selpanel.pcA-on.pcA-1 .sp-item>.sp-ih{display:none!important}
 #selpanel.pcA-on.pcA-1 .sp-item>.sp-kv{order:1}
 #selpanel.pcA-on.pcA-1 .sp-item>*:not(.sp-ih):not(.sp-kv){order:2}
-#selpanel.pcA-on.pcA-1 .sp-kv{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:0}
-#selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-m{grid-column:span 2;order:2;background:var(--card,#fff);border:1px solid var(--rule);border-radius:10px;padding:6px 9px}
+#selpanel.pcA-on.pcA-1 .sp-kv{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:0}
+#selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-gas{display:none!important}
+#selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-m{grid-column:span 6;order:2;background:var(--card,#fff);border:1px solid var(--rule);border-radius:10px;padding:6px 9px}
 #selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-big{order:1}
 #selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-big b{font-size:14.5px;font-weight:700}
 #selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-m b{font-size:12.5px;font-weight:600}
-#selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-u{grid-column:span 1;order:3;padding:5px 7px;background:var(--card,#fff);border:1px solid var(--rule);border-radius:9px}
+#selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-u{grid-column:span 4;order:3;padding:5px 7px;background:var(--card,#fff);border:1px solid var(--rule);border-radius:9px}
 #selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-u b{font-size:11px;font-weight:600}
 #selpanel.pcA-on.pcA-1 .sp-kv>div.pcA-u em{display:block;font-size:8.5px;line-height:1.1}
 #selpanel.pcA-on.pcA-1 .sp-kv>.pcA-hw{grid-column:1/-1;order:0}
@@ -28699,7 +28700,7 @@ const IC={print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" 
   code:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>', hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   csv:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', file:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
   money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', dot:'<circle cx="12" cy="12" r="3"/>'};
-const MAIN=["Price / sqm","Land type","Sector","Client"], BIG=["Area","Total price"], UTIL=["Electricity","Water","Sewage","Gas"];
+const MAIN=["Price / sqm","Land type","Sector","Client"], BIG=["Area","Total price"], UTIL=["Electricity","Water","Sewage"];
 let OPEN=false;   // More details
 const txt=e=>(e&&e.textContent||"").replace(/\s+/g," ").trim();
 const own=e=>{ let t=""; for(const n of e.childNodes) if(n.nodeType===3) t+=n.textContent; return t.replace(/\s+/g," ").trim(); };
@@ -28714,9 +28715,9 @@ function shape(el){
       if(d.classList.contains("pcA-mb")) continue;
       if(d.classList.contains("sp-hw")){ d.classList.add("pcA-hw"); continue; }
       const s=d.querySelector(":scope > span"), l=s?txt(s):"";
-      d.classList.remove("pcA-m","pcA-big","pcA-u","pcA-x");
+      d.classList.remove("pcA-m","pcA-big","pcA-u","pcA-x","pcA-gas");
       if(BIG.includes(l)) d.classList.add("pcA-m","pcA-big"); else if(MAIN.includes(l)) d.classList.add("pcA-m");
-      else if(UTIL.includes(l)) d.classList.add("pcA-u"); else d.classList.add("pcA-x"); }
+      else if(UTIL.includes(l)) d.classList.add("pcA-u"); else if(l==="Gas") d.classList.add("pcA-gas"); else d.classList.add("pcA-x"); }
     let mb=kv.querySelector(":scope > .pcA-mb");
     if(!mb){ mb=document.createElement("button"); mb.type="button"; mb.className="pcA-mb"; kv.appendChild(mb);
       mb.onclick=e=>{ e.stopPropagation(); OPEN=!OPEN; P().classList.toggle("pcA-open",OPEN); mb.innerHTML=SV(IC.chev)+(OPEN?"Fewer details":"More details"); grow(); }; }
