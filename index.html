@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.16", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.17", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -28961,7 +28961,7 @@ if(typeof wfOpenNotif==="function"){ const o0=wfOpenNotif; window.wfOpenNotif=wf
 </script>
 <script>
 /* V164.14: 3D buildings on the map, fast: built per ground cell, only new cells, in small slices (no freeze);
-   LITE mode for weak PCs; #perf meter. Models = the drawing-mode factory / warehouse (window.SID_3D). */
+   LITE mode for weak PCs. Models = the drawing-mode factory / warehouse (window.SID_3D). */
 (function(){
 "use strict";
 const Z0=13, Z1=13.8, LID="sid-bld3d", CELL=.006, ALPHA=.7, SZ=.9;   /* V164.15: buildings 10% smaller (length and width) */
@@ -28977,7 +28977,7 @@ function loadThree(){ if(window.THREE) return Promise.resolve(window.THREE); if(
   tP=new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.onload=()=>ok(window.THREE); s.onerror=()=>{ tP=null; no(new Error("three")); }; document.head.appendChild(s); }); return tP; }
 /* ---- mode: forced (localStorage sid3d = full / lite / off) or picked from the graphics chip ---- */
 function gpuName(){ if(GPU) return GPU; try{ const c=map.getCanvas(), g=c.getContext("webgl2")||c.getContext("webgl"), d=g&&g.getExtension("WEBGL_debug_renderer_info"); GPU=String(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):(g&&g.getParameter(g.RENDERER))||"?"); }catch(e){ GPU="?"; } return GPU; }
-function pickMode(){ let f=""; try{ f=localStorage.getItem("sid3d")||""; }catch(e){} if(f==="full"||f==="lite"||f==="off"){ AUTO=false; return f; } AUTO=true;
+function pickMode(){ AUTO=true;
   try{ if(sessionStorage.getItem("sid3dAuto")==="lite") return "lite"; }catch(e){}
   const g=gpuName(), weak=/intel|swiftshader|basic render|llvmpipe|softpipe|microsoft|mesa|mali|adreno|powervr/i.test(g)&&!/apple/i.test(g);
   const cores=navigator.hardwareConcurrency||8, mem=navigator.deviceMemory||8;
@@ -29087,25 +29087,12 @@ function moveEnd(){ if(!mv) return; mv=false; later(); if(mfr.length<10||documen
 try{ new PerformanceObserver(l=>l.getEntries().forEach(e=>{ if(e.duration>=100&&LAY&&LAY.ok&&MODE!=="off"&&map.getZoom()>=Z0-.5){ ST.freezes++; ST.freezeMax=Math.max(ST.freezeMax,Math.round(e.duration)); } })).observe({type:"longtask"}); }catch(e){}
 function report(){ ST.sent++; try{ const D=window.SID_DIAG, s=ST.fr50.slice().sort((a,b)=>a-b), p=s[s.length>>1]||0; if(D) D.add(p>28||ST.freezeMax>=500?"slow":"boot",
   "3d "+MODE+(AUTO?"":" (set)")+" · move fps "+(p?Math.round(1000/p):"n/a")+" · freezes>=0.1s "+ST.freezes+" (max "+ST.freezeMax+" ms) · "+String(gpuName()).replace(/ANGLE \(|\)|, Unspecified Version|Direct3D11 vs_5_0 ps_5_0, D3D11/g,"").slice(0,60),"map3d",ST.freezeMax); }catch(e){} }
-/* ---- on-screen panel:  #perf  in the address, or localStorage sidPerf=1 ---- */
+/* V164.17: the on-screen meter panel is removed (owner: test only); old settings it left are cleared */
+try{ localStorage.removeItem("sidPerf"); localStorage.removeItem("sid3d"); }catch(e){}
 function tris(){ let t=0; CELLS.forEach(c=>{ if(c.g&&c.g.visible) t+=c.g.userData.tri||0; }); return t; }
-let PN=null;
-function panel(){ let on=/perf/.test(location.hash); try{ if(on) localStorage.setItem("sidPerf","1"); on=on||localStorage.getItem("sidPerf")==="1"; }catch(e){}
-  if(!on){ if(PN){ PN.remove(); PN=null; } return; }
-  if(!PN){ PN=document.createElement("div"); PN.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(15,20,28,.88);color:#e8edf3;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:8px;max-width:340px;pointer-events:auto";
-    PN.innerHTML='<div id="sidpf-t"></div><div style="margin-top:6px;display:flex;gap:6px"></div>';
-    ["full","lite","off","auto","close"].forEach(m=>{ const b=document.createElement("button"); b.textContent=m==="close"?"x":m[0].toUpperCase()+m.slice(1); b.style.cssText="font:inherit;padding:2px 8px;border-radius:5px;border:1px solid #556;background:#223;color:#fff;cursor:pointer";
-      b.onclick=()=>{ if(m==="close"){ try{ localStorage.removeItem("sidPerf"); }catch(e){} if(/perf/.test(location.hash)) history.replaceState(null,"",location.pathname+location.search); panel(); return; }
-        try{ if(m==="auto"){ localStorage.removeItem("sid3d"); sessionStorage.removeItem("sid3dAuto"); } else localStorage.setItem("sid3d",m); }catch(e){} MODE=""; if(m==="off"&&map.getLayer(LID)){ clearAll(); oldBoxes(true); } sync(); };
-      PN.lastChild.appendChild(b); }); document.body.appendChild(PN); }
-  const s=ST.fr50.slice().sort((a,b)=>a-b), p=s[s.length>>1]||0, lp=ST.fr50[ST.fr50.length-1]||0;
-  PN.firstChild.innerHTML="<b>Map meter</b> · 3D "+MODE+(AUTO?" (auto)":" (set)")+(ST.why?" · "+ST.why:"")+"<br>"+String(gpuName()).slice(0,70)+"<br>pixels x"+(map.getPixelRatio?map.getPixelRatio().toFixed(2):"?")+" · canvas "+map.getCanvas().width+"x"+map.getCanvas().height+
-    "<br>moving fps: last "+(lp?Math.round(1000/lp):"n/a")+" · median "+(p?Math.round(1000/p):"n/a")+" · worst frame "+ST.worst+" ms<br>freezes >=0.1 s: "+ST.freezes+" (max "+ST.freezeMax+" ms) · moves "+ST.moves+
-    "<br>3D: "+Array.from(CELLS.values()).filter(c=>c.g&&c.g.visible).length+"/"+CELLS.size+" cells · "+Math.round(tris()/1000)+"k triangles · queue "+(Q.length+(JOB?1:0))+" · last cell "+ST.lastBuild+" ms"; }
 let hooked=false;
 setInterval(()=>{ try{ if(typeof map!=="undefined"&&map&&map.on&&!hooked){ hooked=true; map.on("moveend",later); map.on("styledata",later); map.on("movestart",moveStart); map.on("moveend",moveEnd); }
-  if(map&&map.getLayer&&map.getLayer(LID)&&LAY&&LAY.ok&&MODE!=="off") oldBoxes(false); if(!tm&&!mv) sync(); panel(); }catch(e){} },1500);
-window.addEventListener("hashchange",()=>{ try{ panel(); }catch(e){} });
+  if(map&&map.getLayer&&map.getLayer(LID)&&LAY&&LAY.ok&&MODE!=="off") oldBoxes(false); if(!tm&&!mv) sync(); }catch(e){} },1500);
 window.SID_MAP3D={sync,kindOf,get mode(){ return MODE; },setMode,stats:()=>Object.assign({mode:MODE,auto:AUTO,gpu:gpuName(),cells:CELLS.size,queue:Q.length+(JOB?1:0),tri:tris()},ST),
   get count(){ return CELLS.size; },get err(){ return LAY&&LAY.err; }};
 })();
