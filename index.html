@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.21", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.22", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -29243,6 +29243,13 @@ async function arSweep(){ if(AR.busy||AR.hold||!isOps()) return null; const keys
   if(res&&res.why==="unsaved"&&Date.now()-AR.warned>60000){ AR.warned=Date.now(); toast("Approved status changes wait for your unsaved register edits — save or discard them and they are written into the register",true); }
   if(res&&res.written) toast(`${res.written} approved plot${res.written>1?"s":""} written into the MDS register`);
   return res; }
+/* V164.22: the register editor's copy is made from the dashboard rows, which carry approved-but-not-written statuses on top.
+   A save then wrote those into the register too (10 Dec: writing B1-8 also wrote B1-9 without its date, and the old auto-confirm closed it).
+   The editor now always starts from what is really stored; only arWrite puts an approved status into the register. */
+const AR_F=["status","client","company","soldBy","reserveDate"];
+function arStored(){ if(!ED.rows||!S.rows) return; S.rows.forEach(r=>{ const w0=r._wf0; if(!w0) return;
+  const e=ED.byId.get(r._id), o=ED.orig.get(r._id); AR_F.forEach(f=>{ if(f in w0){ if(e&&edEq(e[f],r[f])) e[f]=w0[f]; if(o) o[f]=w0[f]; } }); }); }
+const ei0=edInit; edInit=function(force){ const fresh=!!force||!ED.rows; const o=ei0.apply(this,arguments); if(fresh) try{ arStored(); }catch(e){ console.warn("register copy:",e); } return o; };
 const ac0=wfAutoConfirm; wfAutoConfirm=async function(){ try{ await arSweep(); }catch(e){ console.warn("register sweep:",e); } return ac0.apply(this,arguments); };
 
 /* date box */
