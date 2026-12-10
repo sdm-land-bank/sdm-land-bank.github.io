@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.18", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.19", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -21492,8 +21492,8 @@ function planFeatures(){ const p=PL.plan, F=[]; if(p.land) F.push({t:"Boundary",
   (p.gates||[]).forEach((g,i)=>F.push({t:"Gates",g:"Point",c:g.c,pr:{name:g.main?"Main gate":g.type==="emg"?"Emergency gate "+(i+1):"Gate "+(i+1),type:gType(g)}}));
   const S=p.site; if(S){ S.eas.forEach(e=>F.push({t:"Site",g:"LineString",c:e.pts,pr:{name:EAS_K[e.k]||"Easement",corridor_m:e.w||null}})); S.pts.forEach(q2=>F.push({t:"Site",g:"Point",c:q2.c,pr:{name:PT_K[q2.k]||q2.k}})); }
   return F; }
-function outGeoJSON(){ const p=PL.plan; if(!p.land){ A.flash("Draw the land first"); return; } const hf=hardFails(), F=planFeatures();
-  const fc={type:"FeatureCollection",name:outName(),crs:{type:"name",properties:{name:"urn:ogc:def:crs:OGC:1.3:CRS84"}},status:hf?`DRAFT - ${hf} hard failure(s)`:"Ready for review",features:F.map(f=>({type:"Feature",properties:Object.assign({layer:f.t},f.pr),geometry:f.g==="Polygon"?{type:"Polygon",coordinates:[f.c.concat([f.c[0]])]}:f.g==="LineString"?{type:"LineString",coordinates:f.c}:{type:"Point",coordinates:f.c}}))};
+function outGeoJSON(){ const p=PL.plan; if(!p.land){ A.flash("Draw the land first"); return; } const hf=hardFails(), F=planFeatures(); const UZ=SID_UTM.zoneOf(p.land.pts);
+  const fc={type:"FeatureCollection",name:outName(),utm:{zone:UZ+"N",epsg:32600+UZ},crs:{type:"name",properties:{name:"urn:ogc:def:crs:OGC:1.3:CRS84"}},status:hf?`DRAFT - ${hf} hard failure(s)`:"Ready for review",features:F.map(f=>({type:"Feature",properties:Object.assign({layer:f.t},f.pr,SID_UTM.props(f.g,f.c,UZ)),geometry:f.g==="Polygon"?{type:"Polygon",coordinates:[f.c.concat([f.c[0]])]}:f.g==="LineString"?{type:"LineString",coordinates:f.c}:{type:"Point",coordinates:f.c}}))};
   saveBlob(new Blob([JSON.stringify(fc)],{type:"application/geo+json"}),outName()+" - master plan"+(hf?" DRAFT":"")+".geojson"); A.flash(`GIS file (GeoJSON, WGS84): ${F.length} features`); }
 function kmlText(){ const hf=hardFails(), F=planFeatures(), ST={Boundary:["ff00d7ff","00ffffff",3],ind:["ff5a6e78","99b8d2dc",1],log:["ff3c8ce8","999ac7e8",1],svc:["ffb46e3c","99e0c4a9",1],util:["ff8c5a78","99d6bbc3",1],Roads:["ff454f3b","cc454f3b",1],Green:["ff347f3e","9952a56f",1],eas:["fff25abf","66f25abf",1]};
   const sty=Object.entries(ST).map(([k,v])=>`<Style id="s_${k}"><LineStyle><color>${v[0]}</color><width>${v[2]}</width></LineStyle><PolyStyle><color>${v[1]}</color></PolyStyle></Style>`).join("");
@@ -24480,6 +24480,30 @@ body.sid-public .mp-page,body.sid-public .ck-page{display:none}
 #mpDiff details button{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 6px;font:inherit;font-size:12px;border-radius:6px;cursor:pointer}#mpDiff details button:hover{background:rgba(0,0,0,.06)}
 #mpDiff .mpdf-s{margin:6px 0 0;color:#777;font-size:11.5px}
 </style>
+<script id="utmJs">
+/* V164.19 WGS84 -> UTM (Snyder transverse Mercator, mm-level inside a zone). Zone 35 = west of 30 E, 36 = 30-36 E. */
+window.SID_UTM=(function(){
+  const zone=lon=>Math.floor((lon+180)/6)+1;
+  function pt(lon,lat,z){ const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),d=Math.PI/180;
+    const l0=((z-1)*6-180+3)*d, ph=lat*d, s=Math.sin(ph), c=Math.cos(ph), t=Math.tan(ph);
+    const N=a/Math.sqrt(1-e2*s*s), T=t*t, C=ep2*c*c, A=c*(lon*d-l0);
+    const M=a*((1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)*ph-(3*e2/8+3*e2*e2/32+45*e2*e2*e2/1024)*Math.sin(2*ph)+(15*e2*e2/256+45*e2*e2*e2/1024)*Math.sin(4*ph)-(35*e2*e2*e2/3072)*Math.sin(6*ph));
+    const E=k0*N*(A+(1-T+C)*A*A*A/6+(5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120)+500000;
+    let Nn=k0*(M+N*t*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720)); if(lat<0) Nn+=1e7;
+    return [+E.toFixed(2),+Nn.toFixed(2)]; }
+  /* one zone for the whole file: from the mean longitude of every point given */
+  function zoneOf(pts){ let x=0,n=0; pts.forEach(q=>{ if(q&&isFinite(q[0])){ x+=q[0]; n++; } }); return n?zone(x/n):null; }
+  function props(kind,c,z){ if(!z||!c) return {}; const o={utm_zone:z+"N",utm_epsg:32600+z};
+    if(kind==="Point"){ const u=pt(c[0],c[1],z); o.utm_e=u[0]; o.utm_n=u[1]; return o; }
+    const L=c.slice(); if(L.length>2&&L[0][0]===L[L.length-1][0]&&L[0][1]===L[L.length-1][1]) L.pop();
+    const u=L.map(q=>pt(q[0],q[1],z));
+    if(kind==="Polygon"&&u.length>2){ let A2=0,cx=0,cy=0; const e0=u[0][0],n0=u[0][1];
+      for(let i=0;i<u.length;i++){ const p=u[i],q=u[(i+1)%u.length], x1=p[0]-e0,y1=p[1]-n0,x2=q[0]-e0,y2=q[1]-n0, k=x1*y2-x2*y1; A2+=k; cx+=(x1+x2)*k; cy+=(y1+y2)*k; }
+      if(A2){ o.utm_center_e=+(e0+cx/(3*A2)).toFixed(2); o.utm_center_n=+(n0+cy/(3*A2)).toFixed(2); } }
+    o.utm_corners=u.map(x=>x[0].toFixed(2)+" "+x[1].toFixed(2)).join("; "); o.utm_corner_count=u.length; return o; }
+  return {zone,pt,zoneOf,props};
+})();
+</script>
 <script id="mpcJs">
 /* V116 Master Plan Center — file readers and geometry helpers (window.SID_MPR).
    Every reader returns {fmt, items:[{rings:[[x,y],...][], layer, code, props}], texts:[{x,y,t,layer}], list:[{code,area}]}
@@ -25739,7 +25763,7 @@ function card(p){ const lf=liveFeats(p), vs=vers(p), live=vs.find(v=>v.status===
   return `<section class="mp-card" data-p="${esc(p)}"><div class="mp-ch"><h3>${esc(pname(p))}</h3>${live?`<span class="mp-pill live">Live v${vs.length-vs.indexOf(live)}</span>`:`<span class="mp-pill">Original drawing</span>`}${drafts.length?`<span class="mp-pill draft">${drafts.length} draft${drafts.length>1?"s":""}</span>`:""}</div>
     <div class="mp-kv"><div><b>${fmt(lf.length)}</b><span>plots</span></div><div><b>${fmt(area)}</b><span>sqm</span></div><div><b>${pct==null?"—":pct+"%"}</b><span>linked to MDS</span></div><div><b>${L?L.rowsNo.length:"—"}</b><span>MDS rows not drawn</span></div></div>
     <p class="mp-n">${live?`Published ${day(live.pubAt||live.at)} by ${esc(live.pubBy||live.by)}${live.note?" — "+esc(live.note):""}`:"The drawing from before the Master Plan Center."}</p>
-    <div class="mp-cb">${canUpload()?`<button class="ebtn pri" data-a="up">Upload new master plan</button>`:""}<button class="ebtn" data-a="vers">Versions (${vs.length})</button>${drafts[0]?`<button class="ebtn" data-a="test" data-v="${drafts[0].id}">Open latest draft on the test map</button>`:""}${canEdit()&&window.SID_MPE&&mapFeats(p).length?`<button class="ebtn" data-a="edit" title="Split, merge, move lines and rename plots on the map. Makes a draft from today's live plan; nothing changes on the live map until it is published.">Edit plots on the map</button>`:""}</div>
+    <div class="mp-cb">${canUpload()?`<button class="ebtn pri" data-a="up">Upload new master plan</button>`:""}<button class="ebtn" data-a="vers">Versions (${vs.length})</button>${lf.length?`<button class="ebtn" data-a="gis" title="The plan that is on the map today: plot number, areas, use, sector, phase, WGS84 + UTM corners">GIS file (GeoJSON)</button>`:""}${drafts[0]?`<button class="ebtn" data-a="test" data-v="${drafts[0].id}">Open latest draft on the test map</button>`:""}${canEdit()&&window.SID_MPE&&mapFeats(p).length?`<button class="ebtn" data-a="edit" title="Split, merge, move lines and rename plots on the map. Makes a draft from today's live plan; nothing changes on the live map until it is published.">Edit plots on the map</button>`:""}</div>
     <div class="mp-vl" ${vs.length>1?"":"hidden"}>${vs.length>1?versHtml(p):""}</div></section>`; }
 function versHtml(p){ const vs=vers(p); if(!vs.length) return '<p class="mp-n">No versions yet. The first upload creates one; the drawing that is live today is saved as “Original drawing” on the first publish.</p>';
   const hid=((MP.idx&&MP.idx.parks[p]&&MP.idx.parks[p].v)||[]).filter(v=>v.hidden).length;
@@ -25755,16 +25779,35 @@ function wire(){ const root=document.querySelector(".mp-page"); if(!root) return
   root.querySelectorAll(".mp-card").forEach(c=>{ const p=c.dataset.p; const vl=c.querySelector(".mp-vl"); if(vl&&!vl.hidden) wireVers(vl,p);
     c.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{ const a=b.dataset.a;
       if(a==="up") openWizard(p,false);
+      if(a==="gis") liveGeo(p);
       if(a==="vers"){ const L=c.querySelector(".mp-vl"); L.hidden=!L.hidden; if(!L.hidden){ L.innerHTML=versHtml(p); wireVers(L,p); } }
       if(a==="edit"){ /* V139: a draft made from today's live plan, opened on the test map with the plot editor */
         const raw=mapFeats(p).map(f=>{ const c=JSON.parse(JSON.stringify(f)); if(c.properties.unitAr){ c.properties.unit=c.properties.unitAr; delete c.properties.unitAr; } delete c.properties.st; delete c.properties.mlc; return c; });
         const plan={park:p,raw,src:"Live plan edited on the map",plots:raw.map(f=>({u:f.properties.unit||"",g:f.properties.gis||G.ringArea(outer(f)),r:outer(f)})),reg:[]}; await enterTest(p,plan,null); if(MP.test) delete MP.test.plan.raw; setTimeout(()=>{ try{ SID_MPE.open(); banner(); }catch(e){} },700); }
       if(a==="test"){ const v=vers(p).find(x=>x.id===b.dataset.v); if(v){ b.disabled=true; try{ await enterTest(p,await loadPlan(v),v); }catch(e){ toast("Could not open: "+(e.message||e),true); } b.disabled=false; } } }); }); }
-function exportGeo(p,v,plan){ const ccw=r=>{ let t=0; for(let i=0;i<r.length-1;i++) t+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1]; return t>0?r:r.slice().reverse(); }, rd=c=>c.map(q=>[+q[0].toFixed(7),+q[1].toFixed(7)]);
-  const f=plan.raw?planFeatures(plan).map(x=>({geometry:x.geometry,properties:{plot:x.properties.unit||"",drawn_sqm:x.properties.gis}})):plan.plots.map(x=>({geometry:{type:"Polygon",coordinates:[ccw(rd(Array.isArray(x.r[0])?x.r:G.dec(x.r)))]},properties:{plot:x.u||"",drawn_sqm:Math.round(x.g*100)/100,official_sqm:x.a!=null?Math.round(x.a*1000)/1000:null,use:x.use||null}}));
-  const fc={type:"FeatureCollection",name:pname(p)+" — "+day(v.at),features:f.map(x=>({type:"Feature",properties:Object.assign({project:pname(p),version:v.id,status:v.status},x.properties),geometry:x.geometry.type==="Polygon"?{type:"Polygon",coordinates:x.geometry.coordinates.map(ccw)}:x.geometry}))};
-  const u=URL.createObjectURL(new Blob([JSON.stringify(fc)],{type:"application/json"})), a=document.createElement("a"); a.href=u; a.download=pname(p).replace(/[^A-Za-z0-9]+/g,"-")+"-"+String(v.at).slice(0,10)+".geojson"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(u); a.remove(); },3000);
-  toast("GeoJSON saved ("+fc.features.length+" plots, WGS84 longitude / latitude)"); }
+/* V164.19: register fields (by plot number) + UTM on every plot; liveGeo = the plan on the map today (every project) */
+/* the same plot -> register link the map uses (S.plots), else by plot number in this project */
+function gisLink(k){ try{ const x=k&&S.plots&&S.plots.get(k); return (x&&x.row)||(k&&S.byKey.get(k))||null; }catch(e){ return null; } }
+function gisRow(p,unit){ if(!unit) return null; const u=String(unit).trim().toLowerCase();
+  const f=liveFeats(p).find(x=>[x.properties.unit,x.properties.unitAr].some(v=>v!=null&&String(v).trim().toLowerCase()===u)); const r=f&&gisLink(f.properties.k); if(r) return r;
+  try{ return S.byKey.get(ckey(sheetFor(p),unit))||(S.rows||[]).find(x=>x.park===p&&x.unit!=null&&String(x.unit).trim().toLowerCase()===u)||null; }catch(e){ return null; } }
+function gisReg(r){ const v=x=>x==null||String(x).trim()===""?null:x; return {register_sqm:r&&isFinite(+r.area)&&+r.area>0?+r.area:null,use:v(r&&r.landType),sector:v(r&&r.sector),phase:v(r&&r.phase)}; }
+function gisSave(p,name,feats,what){ const ccw=r=>{ let t=0; for(let i=0;i<r.length-1;i++) t+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1]; return t>0?r:r.slice().reverse(); };
+  const pts=[]; feats.forEach(x=>{ const g=x.geometry; (g.type==="Polygon"?g.coordinates[0]:g.type==="MultiPolygon"?g.coordinates[0][0]:[]).forEach(q=>pts.push(q)); });
+  const z=SID_UTM.zoneOf(pts);
+  const fc={type:"FeatureCollection",name,crs:{type:"name",properties:{name:"urn:ogc:def:crs:OGC:1.3:CRS84"}},utm:z?{zone:z+"N",epsg:32600+z,note:"utm_* columns: WGS 84 / UTM zone "+z+"N, metres"}:null,
+    features:feats.map(x=>{ const g=x.geometry, ring=g.type==="Polygon"?g.coordinates[0]:g.type==="MultiPolygon"?g.coordinates[0][0]:null;
+      return {type:"Feature",properties:Object.assign({},x.properties,ring?SID_UTM.props("Polygon",ring,z):{}),geometry:g.type==="Polygon"?{type:"Polygon",coordinates:g.coordinates.map(ccw)}:g}; })};
+  const u=URL.createObjectURL(new Blob([JSON.stringify(fc)],{type:"application/geo+json"})), a=document.createElement("a"); a.href=u; a.download=pname(p).replace(/[^A-Za-z0-9]+/g,"-")+"-"+what+".geojson"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(u); a.remove(); },3000);
+  toast("GIS file saved ("+fc.features.length+" plots, WGS84 + UTM "+(z?z+"N":"—")+")"); }
+function exportGeo(p,v,plan){ const rd=c=>c.map(q=>[+q[0].toFixed(7),+q[1].toFixed(7)]);
+  const f=plan.raw?planFeatures(plan).map(x=>({geometry:x.geometry,properties:Object.assign({plot:x.properties.unit||"",drawn_sqm:x.properties.gis},gisReg(gisRow(p,x.properties.unit)))})):plan.plots.map(x=>{ const r=gisRow(p,x.u), g=gisReg(r); if(x.use&&!g.use) g.use=x.use;
+    return {geometry:{type:"Polygon",coordinates:[rd(Array.isArray(x.r[0])?x.r:G.dec(x.r,plan.q===7?1e7:1e6))]},properties:Object.assign({plot:x.u||"",drawn_sqm:Math.round(x.g*100)/100,official_sqm:x.a!=null?Math.round(x.a*1000)/1000:null},g)}; });
+  gisSave(p,pname(p)+" — "+day(v.at),f.map(x=>({geometry:x.geometry,properties:Object.assign({project:pname(p),version:v.id,status:v.status},x.properties)})),String(v.at).slice(0,10)); }
+function liveGeo(p){ const fs=liveFeats(p); if(!fs.length){ toast("No plots of this project on the map",true); return; }
+  const rd=c=>Array.isArray(c)?c.map(rd):+(+c).toFixed(7);
+  gisSave(p,pname(p)+" — live plan "+new Date().toISOString().slice(0,10),fs.map(f=>{ const pr=f.properties, plot=pr.unitAr||pr.unit||"", r=gisLink(pr.k)||gisRow(p,plot);
+    return {geometry:{type:f.geometry.type,coordinates:rd(f.geometry.coordinates)},properties:Object.assign({project:pname(p),plot,plot_latin:pr.unitAr&&pr.unit!==pr.unitAr?pr.unit:null,drawn_sqm:pr.gis!=null?Math.round(pr.gis*100)/100:null},gisReg(r))}; }),"live-"+new Date().toISOString().slice(0,10)); }
 function wireVers(L,p){ L.querySelectorAll("[data-va]").forEach(b=>b.onclick=async()=>{ const a=b.dataset.va; if(a==="tog"){ MP.showHidden=!MP.showHidden; L.innerHTML=versHtml(p); wireVers(L,p); return; } const v=vers(p).find(x=>x.id===b.dataset.v); if(!v) return;
   try{ if(a==="test") await enterTest(p,await loadPlan(v),v);
     if(a==="pub"){ if(!canPublish()) return; const plan=await loadPlan(v); plan.park=p; publishDlg(p,plan,v); }
