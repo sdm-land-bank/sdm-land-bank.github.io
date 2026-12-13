@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.29", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.30", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -27456,7 +27456,7 @@ const online=()=>!!ok(()=>sbReady());
 /* ================= (1) live MDS register ================= */
 const LR={after:new Set(),busy:false,saving:false,serverAt:null,lastSaved:null,mine:null,flash:new Map(),clash:new Map(),until:0,last:0};
 const keyOf=r=>(r.park||"")+"|"+(r.sheet||"")+"|"+String(r.unit==null?"":r.unit).trim().toUpperCase();
-const busy=()=>!!(LR.saving||ok(()=>ED.editing)||document.querySelector(".efm-ov"));
+const busy=()=>!LR.force&&!!(LR.saving||ok(()=>ED.editing)||document.querySelector(".efm-ov"));
 const who=b=>{ b=String(b||""); if(!b) return "A colleague"; if(b.includes("@")) return b.split("@")[0].split(/[._-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(" "); return b; };
 const myName=()=>ok(()=>SBME&&(SBME.name||SBME.email))||ok(()=>SBU.email)||"";
 const label=r=>((ok(()=>S.reg.parks[r.park].name))||r.park||"")+" · "+(r.unit||"");
@@ -29319,6 +29319,21 @@ const wa0=wireApprovals; wireApprovals=function(){ wa0.apply(this,arguments); co
   if(isOps()) $$("[data-wfok]",C).forEach(b=>{ const q=WF.req.find(x=>x.id===+b.dataset.wfok); if(q&&q.stage==="ops"&&q.to_status!=="hold"&&q.to_status!=="rus") b.onclick=()=>arApprove(q,b); });
   const dn=$("#wfMdsDone"); if(dn) dn.onclick=()=>{ const keys=$$("[data-mk]:checked",C).map(x=>x.dataset.mk); if(!keys.length){ toast("Tick the rows to write into the register",true); return; } arManual(keys); }; };
 window.SID_AR={write:arWrite, sweep:arSweep, mine:arMine, state:AR};
+})();
+</script><script>/* V164.30: fresh live register before a pending task opens and before every register Save */
+(function(){
+ var L=null, tries=0;
+ async function fresh(){ try{ var m=window.SID_LIVE; if(!m||!m.tick) return; m.state.force=true; try{ await m.tick(true); } finally{ m.state.force=false; } }catch(e){ console.warn("fresh register:",e); } }
+ function wrap(){ var m=window.SID_LIVE;
+  if(!m||!m.PT||typeof window.edSave!=="function"||window.edSave.__fresh) return false;
+  var save0=window.edSave; var sv=async function(){ await fresh(); return save0.apply(this,arguments); }; sv.__fresh=1; window.edSave=sv; try{ edSave=sv; }catch(e){}
+  var show0=m.PT.show; m.PT.show=function(){ var r=show0.apply(this,arguments); fresh().then(function(){ try{ m.PT.refresh(); }catch(e){} }); return r; };
+  document.addEventListener("click",function(ev){ var b=ev.target&&ev.target.closest&&ev.target.closest("[data-pt]"); if(!b||b.__fresh) return;
+    /* refresh the register first, then let the original handler open the row (it runs after: we re-click once the data is current) */
+    if(b.dataset.ptFresh) return; ev.stopImmediatePropagation(); ev.preventDefault(); b.dataset.ptFresh="1";
+    fresh().then(function(){ try{ b.click(); }finally{ setTimeout(function(){ delete b.dataset.ptFresh; },1500); } }); },true);
+  return true; }
+ var t=setInterval(function(){ if(wrap()||++tries>120) clearInterval(t); },500);
 })();
 </script></body>
 </html>
