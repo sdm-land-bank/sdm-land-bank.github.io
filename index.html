@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.23", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.24", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -11969,7 +11969,7 @@ function openPdfOpts(){
   ov.innerHTML=`<div class="pdfo-box" role="dialog" aria-modal="true" aria-label="Download proposal">
     <div class="pdfo-h"><div><b>Download proposal</b><span>${n} option${n>1?"s":""} selected${MM.form.company?" for "+esc(MM.form.company):""}</span></div><button class="dr-close" id="pdfoX" aria-label="Close">×</button></div>
     <label class="pdfo-o"><input type="radio" name="pk" value="match"><span><b>Best-match plots only</b><em>The ranking, the layout of each plot and why it fits.</em></span></label>
-    <label class="pdfo-o"><input type="radio" name="pk" value="fin" checked><span><b>Best-match plots + initial financial proposal</b><em>Adds each plot's payment plan and yearly collection${FPL.on?"":" — with the default plan; turn on <b>Financial offer</b> to adjust it"}.</em></span></label>
+    <label class="pdfo-o"><input type="radio" name="pk" value="fin" checked><span><b>Best-match plots + initial financial proposal</b><em>Adds each plot's payment plan and instalment schedule${FPL.on?"":" — with the default plan; turn on <b>Financial offer</b> to adjust it"}.</em></span></label>
     <label class="pdfo-c"><input type="checkbox" id="pdfoP"><span><b>Show prices &amp; financial data</b><em>Off by default: no price, value or payment figure appears in the PDF.</em></span></label>
     ${plPicker("pdfoLang")}
     <div class="pdfo-f"><button class="ebtn" id="pdfoC">Cancel</button><button class="ebtn pri" id="pdfoGo">Download PDF</button></div></div>`;
@@ -12331,16 +12331,7 @@ function buildProposal0(opt={}){
         T(v,j<2?x0+2:x0+cols[j][1]-2,y+4,{s:7.5,a:j<2?"left":"right",b:j===4||!rw.no,c:j===4?RED:INK}); x0+=cols[j][1]; }); y+=5.6; });
     doc.setDrawColor(...INK); doc.setLineWidth(.3); doc.line(M,y,W-M,y);
     { let x0=M; ["Total","",fInt(plan.rows.reduce((a,q)=>a+q.pay,0)),fInt(plan.rows.reduce((a,q)=>a+q.add,0)),fInt(plan.paid)].forEach((v,j)=>{ T(v,j<2?x0+2:x0+cols[j][1]-2,y+4.5,{s:8,b:true,a:j<2?"left":"right"}); x0+=cols[j][1]; }); y+=11; }
-    const yrs=Object.keys(plan.byYr).map(Number).filter(q=>q>0).sort((a,b)=>a-b);
-    if(y+14+(yrs.length+2)*5.6>H-30){ head(`FINANCIAL PROPOSAL · OPTION ${idx+1} (continued)`); y=30; }
-    T("COLLECTION PER YEAR",M,y,{s:7.5,c:MUTE,b:true}); y+=3;
-    const c2=[["",50],["Collection",40],["Cumulative % of total",42],["Cumulative % of cash value",W-2*M-132]];
-    { let x0=M; doc.setFillColor(...INK); doc.rect(M,y,W-2*M,7,"F"); c2.forEach(([h,w],j)=>{ T(h,j?x0+w-2:x0+2,y+4.8,{s:7.5,c:[255,255,255],b:true,a:j?"right":"left"}); x0+=w; }); y+=7; }
-    let cum=0;
-    [["Down payment",plan.byYr[0]||0]].concat(yrs.map(q=>[`Year ${q}`,plan.byYr[q]])).forEach(([k,v],i)=>{ cum+=v;
-      if(i%2){ doc.setFillColor(...SOFT); doc.rect(M,y,W-2*M,5.6,"F"); }
-      let x0=M; [k,fInt(v),pctS(cum/plan.paid),pctS(cum/plan.total)].forEach((t,j)=>{ T(t,j?x0+c2[j][1]-2:x0+2,y+4,{s:7.5,a:j?"right":"left"}); x0+=c2[j][1]; }); y+=5.6; });
-    doc.setDrawColor(...INK); doc.line(M,y,W-M,y); y+=6;
+    y+=2;
     T("Indicative plan on the price and payment terms shown. Instalments include financing; the final schedule is confirmed in the signed sales offer.",M,y+2,{s:7.5,c:MUTE,w:W-2*M});
   };
   const cl=MM.cls&&MM.cls.n?MM.cls:null;
@@ -28101,19 +28092,21 @@ window.SID_PROP={
     const N=Math.round(+c.years||0), std=(c.type||"Quarterly")==="Quarterly"&&Math.abs((+c.adv||0)-T.adv1)<1e-9&&!(+c.esc)&&!(+c.fixPct)&&Math.abs((+c.rate||0)-T.rate)<1e-9;
     if(!std||N<1||N>T.maxY) return p;
     let tab=0; for(const r of rs){ const v=N===1?(num(r.y1Value)>0?num(r.y1Value):num(r.y1Price)*(+r.area)):regSqm(r,N)*(+r.area); if(!(v>0)) return p; tab+=v; }
-    const o=bpFit(p,Math.round(tab*100)/100); return {...o,sqmI:o.paid/a}; } };
+    const o=bpFit(p,Math.round(tab*100)/100,propY1(rs)); return {...o,sqmI:o.paid/a}; } };
 /* the plan is the standard one the table was made with */
 function bpStd(pl){ const T=terms(SO.park); return (pl.type||"Quarterly")==="Quarterly"&&Math.abs((+pl.adv||0)-T.adv1)<1e-9&&!(+pl.esc)&&!(+pl.fixPct)&&Math.abs((+pl.rate||0)-T.rate)<1e-9; }
 function bpLockPlan(f){ const T=terms(SO.park); f.plan=f.plan||{}; Object.assign(f.plan,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,rate:T.rate});
   const ys=bpYears(), y=Math.round(+f.plan.years||0); f.plan.years=ys.length?(ys.includes(y)?y:ys[ys.length-1]):Math.max(1,Math.min(4,y||1)); }
 /* the goal-seek plan, with the instalments set so the total is exactly the table's N-year price x area */
-function bpFit(p,T){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const inst=(T-p.adv)/p.n, pt=p.pt, dr=(+p.cfg.disc||0)/100;
-  const rows=p.rows.map((r,i)=>i?{...r,pay:inst,add:0,tot:inst}:r), byYr={}; rows.forEach(r=>byYr[r.yr]=(byYr[r.yr]||0)+r.tot);
+/* V164.24 (13 Dec 2026, owner: 1-year offer printed 27% down payment, must be 30% of the 1-year price): the down payment is the advance % (30, Sokhna 360 20)
+   of the 1-YEAR price from the register (Y1 = 1Y Cash Value planned x area, as in the Budget Prices note), not of the cash price. 1 year: exactly 30% of the printed total. */
+function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*(+p.cfg.adv||0)/100:0, adv=a1>0&&a1<T?a1:p.adv; const inst=(T-adv)/p.n, pt=p.pt, dr=(+p.cfg.disc||0)/100;
+  const rows=p.rows.map((r,i)=>i?{...r,pay:inst,add:0,tot:inst}:{...r,pay:adv,tot:adv}), byYr={}; rows.forEach(r=>byYr[r.yr]=(byYr[r.yr]||0)+r.tot);
   const pv=rows.reduce((a,r)=>a+r.tot/Math.pow(1+dr,r.no*pt.m/12),0);
-  return {...p,inst,rows,paid:T,interest:T-p.total,byYr,pv,bp:{years:+p.cfg.years,gs:p.paid}}; }
+  return {...p,adv,rem:p.total-adv,inst,rows,paid:T,interest:T-p.total,byYr,pv,bp:{years:+p.cfg.years,gs:p.paid}}; }
 function bpPlanInfo(){ const f=SO&&SO.f; if(!f||f.mode!=="plan") return null; const pl={...FP_DEF,...(f.plan||{})}, y=Math.round(+pl.years||0);
   const t=bpStd(pl)?bpTab(y):null; return {years:y,table:t,std:bpStd(pl)}; }
-if(typeof soPlan==="function"){ const sp0=soPlan; window.soPlan=soPlan=function(){ const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table); }catch(e){} return p; }; }
+if(typeof soPlan==="function"){ const sp0=soPlan; window.soPlan=soPlan=function(){ const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,bpTab(1)); }catch(e){} return p; }; }
 window.SID_BP_Y={bpTab,bpYears,bpStd,bpFit,bpPlanInfo,bpLockPlan};
 let Y1ON=false;
 function y1Run(fn){ const f=SO&&SO.f, cn=f&&f.cashNote; Y1ON=true; if(f) f.cashNote=false; try{ return fn(); } finally{ Y1ON=false; if(f) f.cashNote=cn; } }
