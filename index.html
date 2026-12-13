@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.26", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.27", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -28117,7 +28117,8 @@ function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*
   return {...p,adv,rem:p.total-adv,inst,rows,paid:T,interest:T-p.total,byYr,pv,bp:{years:+p.cfg.years,gs:p.paid}}; }
 function bpPlanInfo(){ const f=SO&&SO.f; if(!f||f.mode!=="plan") return null; const pl={...FP_DEF,...(f.plan||{})}, y=Math.round(+pl.years||0);
   const t=bpStd(pl)?bpTab(y):null; return {years:y,table:t,std:bpStd(pl)}; }
-if(typeof soPlan==="function"){ const sp0=soPlan; window.soPlan=soPlan=function(){ const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,i.table); }catch(e){} return p; }; }
+if(typeof soPlan==="function"){ const sp0=soPlan; let stdOnce=false; window.soPlan=soPlan=function(){ try{ if(!stdOnce&&SO&&SO.f&&SO.f.mode==="plan"&&!(SO.f.exc&&SO.f.exc.on)){ stdOnce=true; soStdPlan(SO.f); } }catch(e){}   /* V164.27: a saved plan from an earlier session is reset to the Budget Prices terms once per page load */
+  const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,i.table); }catch(e){} return p; }; }
 window.SID_BP_Y={bpTab,bpYears,bpStd,bpFit,bpPlanInfo,bpLockPlan};
 let Y1ON=false;
 function y1Run(fn){ const f=SO&&SO.f, cn=f&&f.cashNote; Y1ON=true; if(f) f.cashNote=false; try{ return fn(); } finally{ Y1ON=false; if(f) f.cashNote=cn; } }
@@ -28129,7 +28130,11 @@ function y1Of(r){ try{ if(!r||!r.park) return null; const q=priceOf(r); if(!q||q
   const y=num(r.y1Price); if(!(y>0)) return null; const ar=+r.area||0, v=num(r.y1Value);
   return {sqm:y,total:v>0?v:(ar>0?Math.round(y*ar*100)/100:null),tpi:null,basis:"y1",src:"register",cash:q.sqm,cashTotal:q.total}; }catch(e){ return null; } }
 window.SID_BP={y1Of,y1For,soY1,load,loadFz,sweep,cur,drift,priceFor,terms,soEnforce,soLocked,kOf,ctrlStatus,saleNow,get state(){ return BP; },get frozen(){ return FZ; }};
-if(typeof soApplyTpl==="function"){ const a0=soApplyTpl; soApplyTpl=function(){ const out=a0.apply(this,arguments); try{ if(SO&&SO.f){ soTerms(SO.f); SO.f.exc={on:false,text:""}; soEnforce(); } }catch(e){} return out; }; }
+/* V164.27 (13 Dec 2026, owner: Finance users still saw less than 30%): a new offer starts on the Budget Prices standard plan for EVERY role (quarterly, the project's advance %
+   = 30, Sokhna 360 20, no escalation, no fixed payments). Finance DEV / admins used to keep their own saved plan (old advance / rate) and so printed a down payment of the cash price.
+   They can still change the terms afterwards (then the offer is worked out on their numbers); an exception offer is unaffected. */
+function soStdPlan(f){ const T=terms(SO.park); f.plan=f.plan||{}; Object.assign(f.plan,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,rate:T.rate}); }
+if(typeof soApplyTpl==="function"){ const a0=soApplyTpl; soApplyTpl=function(){ const out=a0.apply(this,arguments); try{ if(SO&&SO.f){ soTerms(SO.f); SO.f.exc={on:false,text:""}; soStdPlan(SO.f); soEnforce(); } }catch(e){} return out; }; }
 if(typeof soAutoFill==="function"){ const f0=soAutoFill; soAutoFill=function(){ const out=f0.apply(this,arguments); try{ soEnforce(); }catch(e){} return out; }; }
 if(typeof soSave==="function"){ const s0=soSave; soSave=function(){ try{ soEnforce(); }catch(e){} return s0.apply(this,arguments); }; }
 if(typeof soPdf==="function"){ const p0=soPdf; soPdf=function(){ try{ soEnforce(); }catch(e){} if(SO.f&&+SO.f.price>0&&!soY1()){ toast(soLocked()?"These plots have no 1-year price in the MDS register (1Y SqM Price planned) — Finance DEV sets it in Budget Prices, or make an exception offer":"No interest rate in Budget Prices for this project — the 1-year price cannot be worked out",true); return; } return y1Run(()=>p0.apply(this,arguments)); }; }
