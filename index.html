@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.25", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.26", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -12127,7 +12127,7 @@ function soPdf0(){
   y+=14; const rows=soPayRows(), due=rows.reduce((a,r)=>a+(+r.amt||0),0);
   row4(["Payment Method","Installments","Amount","Duration"],12,{fill:GR,b:true});
   rows.forEach(r=>{ const h=r.dur2?18:12; need(h);
-    if(f.showPct&&total) tx(Math.round((+r.amt||0)/total*100)+"%",L-22,y+h/2,{b:true});
+    if(f.showPct&&(due||total)) tx((Math.round((+r.amt||0)/(due||total)*1000)/10).toString().replace(/\.0$/,"")+"%",L-22,y+h/2,{b:true});
     box(L,y,C1-L,h); tx(r.label,(L+C1)/2,y+h/2,{a:"center"}); box(C1,y,C2-C1,h); tx(r.n,(C1+C2)/2,y+h/2,{a:"center"});
     box(C2,y,C3-C2,h); tx(f2(r.amt),C3-4,y+h/2,{a:"right"});
     if(r.dur2){ box(C3,y,460-C3,h); box(460,y,R-460,h); tx(r.dur,(C3+460)/2,y+h/2,{b:true,a:"center"}); tx(r.dur2,(460+R)/2,y+h/2,{b:true,a:"center"}); }
@@ -27267,7 +27267,8 @@ window.SID_WS={mount,paint,paintSoon,stepify,get state(){ return ST; },get bar()
       +((k==="accepted"||k==="confirmed")?(r.holdReq?" · Land Bank hold request #"+r.holdReq:r.holdNote?" · No hold request: "+r.holdNote:""):"");
     const btn=(r.canDecide?`<button type="button" class="slr-ok" data-slr-acc="${e(r.id)}">Accepted</button><button type="button" class="slr-no" data-slr-rej="${e(r.id)}">Rejected</button>`:"")
       +(r.canConfirm?`<button type="button" class="slr-cf" data-slr-cf="${e(r.id)}">Confirm (finance)</button>`:"");
-    return `<td data-l="Result"><span class="slr-b slr-${e(k)}" title="${e(tip)}">${e((LBL[k]||k)+why)}</span>${btn?`<div class="slr-a">${btn}</div>`:""}</td>`; };
+    const dt=r.leadId?`<div class="slr-a"><a class="slr-dt" href="https://sdm-sales-leads.github.io/#deal=${encodeURIComponent(r.leadId)}" target="_blank" rel="noopener" style="font-size:11px;font-weight:700;color:#1d5fa8;text-decoration:none">Deal timeline →</a></div>`:"";   /* V164.26: the deal timeline of this offer's lead (own leads; team leaders: their team) */
+    return `<td data-l="Result"><span class="slr-b slr-${e(k)}" title="${e(tip)}">${e((LBL[k]||k)+why)}</span>${btn?`<div class="slr-a">${btn}</div>`:""}${dt}</td>`; };
   const money=v=>v!=null&&v>0?"EGP "+Math.round(v).toLocaleString("en-US"):"no value";
   const row=id=>(typeof SLO!=="undefined"&&SLO.rows||[]).find(x=>x.id===id)||{};
   async function act(path,body,btn,okMsg){ if(btn) btn.disabled=true;
@@ -27547,22 +27548,29 @@ function tasks(rows){ const fin=[], sales=[], rus=[]; const tier=ok(()=>SBTIER)|
 const role=()=>ok(()=>SBME&&SBME.role)||"";
 const adm=()=>!!ok(()=>SBME&&SBME.is_admin);
 const showFin=()=>role()==="finance-dev", showSales=()=>false, showOps=()=>role()==="sales-operation";   /* V151.2: Pending tasks only for Finance DEV users (not admins, not Sales) */
+const RUS={rows:[],at:0,busy:false};
+async function rusLoad(force){ if(role()!=="finance-dev"||typeof slFetch!=="function"||RUS.busy) return; if(!force&&Date.now()-RUS.at<60000) return; RUS.busy=true;
+  try{ const j=await slFetch("/integration/deals-waiting"); RUS.rows=Array.isArray(j&&j.rows)?j.rows:[]; RUS.at=Date.now(); }catch(e){ RUS.at=Date.now(); }
+  finally{ RUS.busy=false; try{ PT.refresh(); }catch(e){} } }
+const rusN=()=>role()==="finance-dev"?RUS.rows.length:0;
 const PT={open:false,
-  refresh(){ if(!online()||!ok(()=>S.rows&&S.rows.length)) return; const T=tasks(); this.T=T;
-    const n=(showFin()?T.fin.length:0)+(showSales()?T.sales.length:0)+(showOps()?(T.rus||[]).length:0), pill=pillEl();
+  refresh(){ if(!online()||!ok(()=>S.rows&&S.rows.length)) return; const T=tasks(); this.T=T; rusLoad(false);
+    const n=(showFin()?T.fin.length:0)+(showSales()?T.sales.length:0)+(showOps()?(T.rus||[]).length:0)+rusN(), pill=pillEl();
     pill.style.display=n?"flex":"none"; pill.innerHTML=`Pending tasks <b>${n}</b>`;
     if(this.open) this.paint(); closeBell(T);
-    if(!this.auto&&((role()==="finance-dev"&&T.fin.length)||(showOps()&&(T.rus||[]).length))){ this.auto=true; try{ if(!sessionStorage.getItem("sid.pt.seen")){ sessionStorage.setItem("sid.pt.seen","1"); this.show(); } }catch(e){ this.show(); } } },
+    if(!this.auto&&((role()==="finance-dev"&&(T.fin.length||rusN()))||(showOps()&&(T.rus||[]).length))){ this.auto=true; try{ if(!sessionStorage.getItem("sid.pt.seen")){ sessionStorage.setItem("sid.pt.seen","1"); this.show(); } }catch(e){ this.show(); } } },
   show(){ this.open=true; this.paint(); panelEl().style.display="block"; },
   hide(){ this.open=false; panelEl().style.display="none"; },
   paint(){ const T=this.T||tasks(), p=panelEl();
     const sec=(title,note,L)=>`<h4>${title} · ${L.length}</h4><p class="pt-n">${note}</p>`+L.slice(0,200).map(t=>`<div class="pt-it"><span><b>${esc(label(t.r))}</b> <small>${esc((STATUS[t.r.status]||{}).label||t.r.status)}${t.r.company||t.r.client?" · "+esc(t.r.company||t.r.client):""} — missing: ${esc(t.ms.join(", "))}</small></span><button data-pt="${t.r._id}">Open</button></div>`).join("")+(L.length>200?`<p class="pt-n">+${L.length-200} more</p>`:"");
-    p.innerHTML=`<h3>Pending tasks <button class="pt-x" title="Close">×</button></h3>`+
+    const rusSec=rusN()?`<h4>Finance DEV — customer accepted the offer: start the reservation · ${RUS.rows.length}</h4><p class="pt-n">Set Reservation under signature on the plot when the reservation paper starts; the task closes by itself.</p>`+RUS.rows.map(d=>`<div class="pt-it"><span><b>${esc(d.customer||d.company||"A customer")}</b> <small>${d.plot&&d.plot.unit?esc(d.plot.unit)+(d.plots>1?" +"+(d.plots-1):""):"plots on the offer"}${d.plot&&d.plot.park?" · "+esc(d.plot.park):""}${d.value?" · EGP "+Math.round(d.value).toLocaleString("en-US"):""}${d.owner?" · salesperson "+esc(d.owner):""}${d.since?" · since "+esc(String(d.since).slice(0,10)):""}</small></span><span>${d.plot&&d.plot.key?`<button data-rus-plot="${esc(d.plot.key)}">Open plot</button> `:""}<a href="https://sdm-sales-leads.github.io/#deal=${encodeURIComponent(d.leadId)}" target="_blank" rel="noopener" style="font-size:11px;font-weight:700">Deal timeline →</a></span></div>`).join(""):"";
+    p.innerHTML=`<h3>Pending tasks <button class="pt-x" title="Close">×</button></h3>`+rusSec+
       (showFin()?sec("Finance DEV — financial data to enter","Sales Operation finished these sales. Enter Client ID, SQM cash price, cash value, RF price and total plus interest; the task closes by itself once all five are in.",T.fin):"")+
       (showOps()?sec("Sales Operation — reservations under signature","Finance DEV set these plots to Reservation under signature. Press Open, then set Reserved with the reservation form date; the task closes by itself.",T.rus||[]):"")+
       (showSales()?sec("Sales Operation — client data to complete","Sold or reserved plots still missing sales data. When it is complete the plot moves to Finance DEV.",T.sales):"")+
-      ((showFin()?T.fin.length:0)+(showSales()?T.sales.length:0)+(showOps()?(T.rus||[]).length:0)?"":`<p class="pt-n">Nothing pending.</p>`);
+      ((showFin()?T.fin.length:0)+(showSales()?T.sales.length:0)+(showOps()?(T.rus||[]).length:0)+rusN()?"":`<p class="pt-n">Nothing pending.</p>`);
     p.querySelector(".pt-x").onclick=()=>this.hide();
+    p.querySelectorAll("[data-rus-plot]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rusPlot; this.hide(); try{ location.hash="#plot="+encodeURIComponent(k); }catch(e){} });
     p.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.pt; this.hide(); { const rr=S.rows.find(x=>x._id===id); if(rr&&rr.status==="rus"&&showOps()&&window.hcResDialog){ hcResDialog([rr]); return; } } try{ edInit(); go("editor"); setTimeout(()=>openRowForm(id),300); }catch(e){ toast("Could not open the row",true); } }); }
 };
 function pillEl(){ let e=document.getElementById("ptPill"); if(!e){ e=document.createElement("button"); e.id="ptPill"; e.type="button"; e.onclick=()=>PT.open?PT.hide():PT.show(); document.body.appendChild(e); } return e; }
