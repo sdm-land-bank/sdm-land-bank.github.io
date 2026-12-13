@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.28", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.29", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -281,7 +281,7 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostnam
   var b=document.createElement("div");b.id="sidNewVer";b.setAttribute("role","status");
   b.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#1f2328;color:#fff;font:600 13px Inter,system-ui,sans-serif;padding:9px 10px 9px 16px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:flex;gap:12px;align-items:center";
   b.innerHTML='<span>A new version of SID Dashboard is ready</span><button type="button" style="border:0;border-radius:8px;padding:6px 12px;background:#B3261E;color:#fff;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer">Reload</button>';
-  b.querySelector("button").onclick=function(){var go=function(){location.reload();};try{caches.delete("sid-page-v1").then(go,go);}catch(e){go();}};document.body.appendChild(b);};
+  b.querySelector("button").onclick=function(){var go=function(){location.reload();};try{caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sid-page/.test(k);}).map(function(k){return caches.delete(k);}));}).then(go,go);}catch(e){go();}};document.body.appendChild(b);};
  navigator.serviceWorker.addEventListener("message",function(ev){if(ev.data&&ev.data.sid==="new-version")showBar();});
  addEventListener("load",function(){setTimeout(function(){try{var re=/var VER="([^"]+)"/,m=re.exec(document.documentElement.innerHTML);if(!m)return;
   fetch(location.pathname.replace(/[^\/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.ok?r.text():"";}).then(function(t){
