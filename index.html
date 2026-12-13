@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.27", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.28", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -277,11 +277,15 @@ window.sidBlk=function(id){if(window.sidBlkReady(id))return Promise.resolve();if
  return P[id];};
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")&&!/\/c\.html$/.test(location.pathname)){
  addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){});});
- navigator.serviceWorker.addEventListener("message",function(ev){if(!ev.data||ev.data.sid!=="new-version"||document.getElementById("sidNewVer"))return;
+ var showBar=function(){if(document.getElementById("sidNewVer"))return;
   var b=document.createElement("div");b.id="sidNewVer";b.setAttribute("role","status");
   b.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#1f2328;color:#fff;font:600 13px Inter,system-ui,sans-serif;padding:9px 10px 9px 16px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:flex;gap:12px;align-items:center";
   b.innerHTML='<span>A new version of SID Dashboard is ready</span><button type="button" style="border:0;border-radius:8px;padding:6px 12px;background:#B3261E;color:#fff;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer">Reload</button>';
-  b.querySelector("button").onclick=function(){location.reload();};document.body.appendChild(b);});}
+  b.querySelector("button").onclick=function(){var go=function(){location.reload();};try{caches.delete("sid-page-v1").then(go,go);}catch(e){go();}};document.body.appendChild(b);};
+ navigator.serviceWorker.addEventListener("message",function(ev){if(ev.data&&ev.data.sid==="new-version")showBar();});
+ addEventListener("load",function(){setTimeout(function(){try{var re=/var VER="([^"]+)"/,m=re.exec(document.documentElement.innerHTML);if(!m)return;
+  fetch(location.pathname.replace(/[^\/]*$/,"")+"index.html?v="+Date.now(),{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.ok?r.text():"";}).then(function(t){
+   var n=re.exec(t);if(n&&n[1]!==m[1])showBar();}).catch(function(){});}catch(e){}},4000);});}
 })();</script>
 <script>window.__cspV=[];addEventListener("securitypolicyviolation",function(e){if(__cspV.length<60)__cspV.push(e.violatedDirective+" "+(e.blockedURI||""));});
 if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href);}catch(e){}}</script>
@@ -28117,8 +28121,8 @@ function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*
   return {...p,adv,rem:p.total-adv,inst,rows,paid:T,interest:T-p.total,byYr,pv,bp:{years:+p.cfg.years,gs:p.paid}}; }
 function bpPlanInfo(){ const f=SO&&SO.f; if(!f||f.mode!=="plan") return null; const pl={...FP_DEF,...(f.plan||{})}, y=Math.round(+pl.years||0);
   const t=bpStd(pl)?bpTab(y):null; return {years:y,table:t,std:bpStd(pl)}; }
-if(typeof soPlan==="function"){ const sp0=soPlan; let stdOnce=false; window.soPlan=soPlan=function(){ try{ if(!stdOnce&&SO&&SO.f&&SO.f.mode==="plan"&&!(SO.f.exc&&SO.f.exc.on)){ stdOnce=true; soStdPlan(SO.f); } }catch(e){}   /* V164.27: a saved plan from an earlier session is reset to the Budget Prices terms once per page load */
-  const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,i.table); }catch(e){} return p; }; }
+if(typeof soPlan==="function"){ const sp0=soPlan; window.soPlan=soPlan=function(){ try{ soStdOnce(); }catch(e){}   /* V164.27: a saved plan from an earlier session is reset to the Budget Prices terms once per page load */
+  const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,i.table); if(p&&p.paid>0&&p.cfg&&p.n) return bpFit(p,p.paid,p.paid); /* V164.28: no table price (no plot picked / project without years): the down payment is still the advance % of the printed total, never of the cash price */ }catch(e){} return p; }; }
 window.SID_BP_Y={bpTab,bpYears,bpStd,bpFit,bpPlanInfo,bpLockPlan};
 let Y1ON=false;
 function y1Run(fn){ const f=SO&&SO.f, cn=f&&f.cashNote; Y1ON=true; if(f) f.cashNote=false; try{ return fn(); } finally{ Y1ON=false; if(f) f.cashNote=cn; } }
@@ -28133,6 +28137,10 @@ window.SID_BP={y1Of,y1For,soY1,load,loadFz,sweep,cur,drift,priceFor,terms,soEnfo
 /* V164.27 (13 Dec 2026, owner: Finance users still saw less than 30%): a new offer starts on the Budget Prices standard plan for EVERY role (quarterly, the project's advance %
    = 30, Sokhna 360 20, no escalation, no fixed payments). Finance DEV / admins used to keep their own saved plan (old advance / rate) and so printed a down payment of the cash price.
    They can still change the terms afterwards (then the offer is worked out on their numbers); an exception offer is unaffected. */
+/* V164.28: Finance DEV / admin saved offers could also be in Custom rows mode (old hand-made rows, down payment 27%): the first time per page load a non-exception offer goes back to the Payment plan on the Budget Prices terms. Real changes = Exception offer. */
+let stdDone=false;
+function soStdOnce(){ if(stdDone||typeof SO==="undefined"||!SO||!SO.f) return; stdDone=true; const f=SO.f; if(f.exc&&f.exc.on) return; if(f.mode==="custom") f.mode="plan"; if(f.mode==="plan") soStdPlan(f); }
+if(typeof soPayRows==="function"){ const pr0=soPayRows; window.soPayRows=soPayRows=function(){ try{ soStdOnce(); }catch(e){} return pr0.apply(this,arguments); }; }
 function soStdPlan(f){ const T=terms(SO.park); f.plan=f.plan||{}; Object.assign(f.plan,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,rate:T.rate}); }
 if(typeof soApplyTpl==="function"){ const a0=soApplyTpl; soApplyTpl=function(){ const out=a0.apply(this,arguments); try{ if(SO&&SO.f){ soTerms(SO.f); SO.f.exc={on:false,text:""}; soStdPlan(SO.f); soEnforce(); } }catch(e){} return out; }; }
 if(typeof soAutoFill==="function"){ const f0=soAutoFill; soAutoFill=function(){ const out=f0.apply(this,arguments); try{ soEnforce(); }catch(e){} return out; }; }
