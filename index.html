@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.31", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.32", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -12301,7 +12301,10 @@ function buildProposal0(opt={}){
   const T=(txt,x,y,o={})=>{ doc.setFont("helvetica",o.b?"bold":"normal"); doc.setFontSize(o.s||10); doc.setTextColor(...(o.c||INK));
     doc.text(txt,x,y,{align:o.a||"left",maxWidth:o.w,lineHeightFactor:1.35}); };
   const wrap=(txt,w,s)=>{ doc.setFontSize(s); return doc.splitTextToSize(txt,w); };
-  const foot=()=>{ doc.setFont("helvetica","italic"); doc.setFontSize(6.2); doc.setTextColor(...MUTE); doc.text(PDF_NOTE,W/2,H-16.4,{align:"center",maxWidth:W-2*M});
+  const foot=()=>{ { const sy=H-26.2; doc.setFillColor(253,232,236); doc.setDrawColor(...RED); doc.setLineWidth(.3); doc.roundedRect(M,sy,W-2*M,6.4,1.2,1.2,"FD");
+    doc.setFillColor(...RED); doc.rect(M,sy,1.6,6.4,"F");
+    T("INITIAL PROPOSAL ONLY — DOES NOT HOLD OR RESERVE ANY PLOT. AREAS, PLOTS AND FINANCIAL DATA ARE SUBJECT TO CHANGE.",W/2,sy+4.2,{s:6.6,b:true,c:RED,a:"center",w:W-2*M-8}); }
+  doc.setFont("helvetica","italic"); doc.setFontSize(6.2); doc.setTextColor(...MUTE); doc.text(PDF_NOTE,W/2,H-16.4,{align:"center",maxWidth:W-2*M});
     doc.setDrawColor(...RULE); doc.setLineWidth(.3); doc.line(M,H-14,W-M,H-14);
     T(`Elsewedy Industrial Development · Investment proposal for ${company} · ${today}`,M,H-9,{s:7.5,c:MUTE});
     T(String(page),W-M,H-9,{s:7.5,c:MUTE,a:"right"}); };
@@ -12570,6 +12573,27 @@ function buildProposal0(opt={}){
   T("Elsewedy Industrial Development",M+6,y+9,{s:11,b:true});
   T("elsewedydevelopment.com",M+6,y+15.5,{s:9.5,c:RED});
   T((window.SID_PROP_CLEAN!==false)?"Indicative figures only. Plots are subject to availability at the time of reservation; prices and terms are confirmed in the formal offer. Distances are straight-line.":"Indicative figures only. Plots are subject to availability at the time of reservation; prices, utilities and terms are confirmed in the formal offer. Distances are straight-line.",M+6,y+22,{s:7.5,c:MUTE,w:W-2*M-12});
+  // ── IMPORTANT NOTICE (14 Dec 2026): the legal disclaimer, last page
+  head("IMPORTANT NOTICE"); T("Important notice",M,36,{s:18,b:true});
+  { const NOTE_C=[
+      ["Nature of this document","This is an initial, non-binding proposal prepared for information and discussion only. It is not a sales offer, a reservation, a contract, or an offer capable of acceptance, and it creates no legal obligation on Elsewedy Industrial Development or on the recipient."],
+      ["No hold or reservation","Receiving, accepting or signing this proposal does not hold, reserve, allocate or give any right, option or priority over any plot. A plot is reserved only when a reservation form is signed by both parties, the required payment is received, and Elsewedy Industrial Development confirms the reservation in writing."],
+      ["Subject to change","The plots, areas, dimensions, boundaries, prices, payment plans, interest, dates and all other financial data shown are indicative, and may be changed, corrected or withdrawn by Elsewedy Industrial Development at any time and without prior notice, until a final contract is signed."],
+      ["Availability","Plots remain subject to availability and may be sold, reserved or withdrawn before any reservation is confirmed."],
+      ["No reliance","Figures are estimates. Drawings, layouts and distances are illustrative (distances are straight-line) and are not a survey. No representation or warranty is given as to their accuracy, and the recipient should not rely on them as the basis for any decision, commitment or expenditure."],
+      ["Final terms","Only the signed official sales offer and contract bind the parties. They replace this proposal and, in any conflict, they prevail."],
+      ["Confidential","Prepared for the named recipient only. Do not copy or share it without the written consent of Elsewedy Industrial Development."]];
+    const bw=W-2*M, tw=bw-14, bx=M, by=46, NH="This initial proposal does not hold or reserve any plot.";
+    doc.setFont("helvetica","bold"); const hl=wrap(NH,tw,12.5);
+    doc.setFont("helvetica","normal"); const parts=NOTE_C.map(([h,t])=>({h,ls:wrap(t,tw-6,8.4)}));
+    let bh=9+8+hl.length*6+3; parts.forEach(p=>{ bh+=5.4+p.ls.length*4+2.4; }); bh+=3;
+    doc.setFillColor(253,238,241); doc.setDrawColor(...RED); doc.setLineWidth(.7); doc.roundedRect(bx,by,bw,bh,2.5,2.5,"FD");
+    doc.setFillColor(...RED); doc.rect(bx+.35,by+.35,bw-.7,8.6,"F");
+    T("IMPORTANT NOTICE — INITIAL PROPOSAL ONLY",bx+7,by+6,{s:9.5,b:true,c:[255,255,255]});
+    let ny=by+9+8; hl.forEach(l=>{ T(l,bx+7,ny,{s:12.5,b:true,c:RED}); ny+=6; }); ny+=0;
+    doc.setDrawColor(...RED); doc.setLineWidth(.25); doc.line(bx+7,ny-2,bx+bw-7,ny-2); ny+=3;
+    parts.forEach((p,i)=>{ T(String(i+1)+".",bx+7,ny,{s:8.6,b:true,c:RED}); T(p.h,bx+13,ny,{s:8.6,b:true}); ny+=5.4;
+      p.ls.forEach(l=>{ T(l,bx+13,ny,{s:8.4,c:[50,47,44]}); ny+=4; }); ny+=2.4; }); }
   doc.save(`Proposal_${company.replace(/[^\w]+/g,"_").slice(0,40)}${FIN?"_with_financial_offer":""}_${new Date().toISOString().slice(0,10)}${PL.lang!=="en"?"_"+PL.lang.toUpperCase():""}.pdf`);
   toast("Proposal downloaded");
 }
@@ -15636,6 +15660,25 @@ const plCo=(L,w)=>({power:{ar:"الكهرباء",tr:"güç",zh:"电力"},water:{
 
 /* ---- static tables: [English, Arabic, Turkish, Chinese] ---- */
 const PL_ROWS=[
+["INITIAL PROPOSAL ONLY — DOES NOT HOLD OR RESERVE ANY PLOT. AREAS, PLOTS AND FINANCIAL DATA ARE SUBJECT TO CHANGE.","عرض أولي فقط — لا يحجز أي قطعة أرض ولا يُبقيها محجوزة. المساحات والقطع والبيانات المالية قابلة للتغيير.","YALNIZCA ÖN TEKLİFTİR — HİÇBİR PARSELİ AYIRTMAZ VEYA REZERVE ETMEZ. ALANLAR, PARSELLER VE FİNANSAL VERİLER DEĞİŞEBİLİR.","仅为初步方案——不保留或预订任何地块。面积、地块及财务数据可能变更。"],
+["IMPORTANT NOTICE","إشعار هام","ÖNEMLİ UYARI","重要声明"],
+["Important notice","إشعار هام","Önemli uyarı","重要声明"],
+["IMPORTANT NOTICE — INITIAL PROPOSAL ONLY","إشعار هام — عرض أولي فقط","ÖNEMLİ UYARI — YALNIZCA ÖN TEKLİF","重要声明——仅为初步方案"],
+["This initial proposal does not hold or reserve any plot.","لا يترتب على هذا العرض الأولي حجز أي قطعة أرض أو الاحتفاظ بها.","Bu ön teklif hiçbir parseli ayırtmaz veya rezerve etmez.","本初步方案不保留或预订任何地块。"],
+["Nature of this document","طبيعة هذه الوثيقة","Bu belgenin niteliği","本文件的性质"],
+["This is an initial, non-binding proposal prepared for information and discussion only. It is not a sales offer, a reservation, a contract, or an offer capable of acceptance, and it creates no legal obligation on Elsewedy Industrial Development or on the recipient.","هذا عرض أولي غير ملزم أُعدّ للاطلاع والمناقشة فقط. وهو ليس عرض بيع ولا حجزاً ولا عقداً ولا إيجاباً يمكن قبوله، ولا ينشئ أي التزام قانوني على السويدي للتطوير الصناعي أو على المتلقي.","Bu belge, yalnızca bilgilendirme ve görüşme amacıyla hazırlanmış, bağlayıcı olmayan bir ön tekliftir. Bir satış teklifi, rezervasyon, sözleşme veya kabul edilebilir bir teklif değildir; Elsewedy Industrial Development için de alıcı için de hiçbir hukuki yükümlülük doğurmaz.","本文件为仅供参考和商讨之用的初步、无约束力方案。它不是销售报价、预订、合同或可供承诺的要约，不对 Elsewedy Industrial Development 或接收方产生任何法律义务。"],
+["No hold or reservation","لا حجز ولا احتفاظ بالقطعة","Ayırma veya rezervasyon yoktur","不保留、不预订"],
+["Receiving, accepting or signing this proposal does not hold, reserve, allocate or give any right, option or priority over any plot. A plot is reserved only when a reservation form is signed by both parties, the required payment is received, and Elsewedy Industrial Development confirms the reservation in writing.","لا يؤدي استلام هذا العرض أو قبوله أو التوقيع عليه إلى حجز أي قطعة أو الاحتفاظ بها أو تخصيصها، ولا يمنح أي حق أو خيار أو أولوية عليها. ولا تُعتبر القطعة محجوزة إلا بعد توقيع الطرفين على نموذج الحجز، واستلام المبلغ المطلوب، وتأكيد السويدي للتطوير الصناعي الحجز كتابةً.","Bu teklifin alınması, kabul edilmesi veya imzalanması hiçbir parseli ayırtmaz, rezerve etmez, tahsis etmez; parsel üzerinde hiçbir hak, opsiyon veya öncelik vermez. Bir parsel ancak rezervasyon formunun iki tarafça imzalanması, gerekli ödemenin alınması ve Elsewedy Industrial Development'ın rezervasyonu yazılı olarak teyit etmesiyle rezerve edilmiş olur.","接收、接受或签署本方案，并不构成对任何地块的保留、预订、分配，亦不产生任何权利、选择权或优先权。仅当双方签署预订表、收到所需款项，且 Elsewedy Industrial Development 书面确认预订后，地块方视为已预订。"],
+["Subject to change","قابل للتغيير","Değişiklik hakkı saklıdır","可能变更"],
+["The plots, areas, dimensions, boundaries, prices, payment plans, interest, dates and all other financial data shown are indicative, and may be changed, corrected or withdrawn by Elsewedy Industrial Development at any time and without prior notice, until a final contract is signed.","القطع والمساحات والأبعاد والحدود والأسعار وخطط السداد والفوائد والتواريخ وسائر البيانات المالية الواردة هنا استرشادية، ويجوز للسويدي للتطوير الصناعي تعديلها أو تصحيحها أو سحبها في أي وقت ودون إشعار مسبق إلى حين توقيع العقد النهائي.","Burada yer alan parseller, alanlar, ölçüler, sınırlar, fiyatlar, ödeme planları, faiz, tarihler ve diğer tüm finansal veriler gösterge niteliğindedir; nihai sözleşme imzalanana kadar Elsewedy Industrial Development tarafından önceden bildirim yapılmaksızın her zaman değiştirilebilir, düzeltilebilir veya geri çekilebilir.","所示地块、面积、尺寸、边界、价格、付款计划、利息、日期及其他全部财务数据均仅供参考；在最终合同签署之前，Elsewedy Industrial Development 可随时变更、更正或撤回，恕不另行通知。"],
+["Availability","التوافر","Müsaitlik","可售状态"],
+["Plots remain subject to availability and may be sold, reserved or withdrawn before any reservation is confirmed.","تظل القطع خاضعة للتوافر، ويجوز بيعها أو حجزها أو سحبها قبل تأكيد أي حجز.","Parseller müsaitliğe tabidir; herhangi bir rezervasyon teyit edilmeden önce satılabilir, rezerve edilebilir veya geri çekilebilir.","地块以可售状态为准，在任何预订获得确认之前，可能被出售、预订或撤回。"],
+["No reliance","عدم الاعتماد","Güvenilmemesi","不得依赖"],
+["Figures are estimates. Drawings, layouts and distances are illustrative (distances are straight-line) and are not a survey. No representation or warranty is given as to their accuracy, and the recipient should not rely on them as the basis for any decision, commitment or expenditure.","الأرقام تقديرية، والرسومات والمخططات والمسافات للإيضاح فقط (والمسافات بخط مستقيم) وليست مسحاً هندسياً. ولا يُقدَّم أي إقرار أو ضمان بشأن دقتها، ولا ينبغي للمتلقي الاعتماد عليها أساساً لأي قرار أو التزام أو إنفاق.","Rakamlar tahminidir. Çizimler, yerleşim planları ve mesafeler açıklayıcıdır (mesafeler kuş uçuşudur) ve bir ölçüm/harita çalışması değildir. Doğrulukları konusunda hiçbir beyan veya garanti verilmez; alıcı bunlara dayanarak karar vermemeli, taahhüde girmemeli veya harcama yapmamalıdır.","数字均为估算。图纸、布局和距离仅作示意（距离为直线距离），不构成测量成果。对其准确性不作任何陈述或保证，接收方不应以此作为任何决定、承诺或支出的依据。"],
+["Final terms","الشروط النهائية","Nihai şartlar","最终条款"],
+["Only the signed official sales offer and contract bind the parties. They replace this proposal and, in any conflict, they prevail.","لا يلزم الطرفين إلا عرض البيع الرسمي الموقّع والعقد. وهما يحلّان محل هذا العرض، وعند أي تعارض تكون لهما الغلبة.","Yalnızca imzalanmış resmi satış teklifi ve sözleşme taraflar bakımından bağlayıcıdır. Bunlar bu teklifin yerini alır ve herhangi bir çelişki halinde bunlar geçerlidir.","只有经签署的正式销售报价和合同对双方具有约束力。其将取代本方案，如有冲突，以其为准。"],
+["Confidential","سري","Gizlidir","保密"],
+["Prepared for the named recipient only. Do not copy or share it without the written consent of Elsewedy Industrial Development.","أُعدّ للمتلقي المذكور فقط. لا يجوز نسخه أو تداوله دون موافقة كتابية من السويدي للتطوير الصناعي.","Yalnızca adı belirtilen alıcı için hazırlanmıştır. Elsewedy Industrial Development'ın yazılı onayı olmadan kopyalanamaz veya paylaşılamaz.","仅为指定接收方编制。未经 Elsewedy Industrial Development 书面同意，不得复制或分享。"],
 ["General layout — industrial park","المخطط العام — المنطقة الصناعية","Genel yerleşim planı — sanayi bölgesi","总平面图 — 工业园区"],
 ["Plot sketch — subject of contract","كروكي قطعة الأرض محل التعاقد","Parsel krokisi — sözleşme konusu","地块草图 — 合同标的"],
 ["Subject plot","القطعة المقترحة","Teklif edilen parsel","拟议地块"],
