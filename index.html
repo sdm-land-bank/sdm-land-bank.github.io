@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.33", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.34", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -11760,8 +11760,8 @@ function mmCard(x,i){
       ${x.merge&&x.alts&&x.alts.length?`<div class="mm-alts"><span>Other ways to form this block</span>${x.alts.map((a,j)=>`<button type="button" class="mm-alt" data-j="${j}" title="${esc(a.r.unit)}">${esc(a.members[0].unit)} … ${esc(a.members[a.members.length-1].unit)} · ${a.members.length} plots · <b>${fInt(a.r.area)}</b> sqm · ${a.score}</button>`).join("")}</div>`:""}
       <div class="mm-kv"><span>Area <b>${dn(fInt(r.area),(x.merge?"Merged block ":"Plot ")+(x.merge?x.members.length+" plots":r.unit||""),x.merge?x.members:[r])}</b> sqm</span>
         <span>Power <b>${sidKvaF(r.mva)}</b> kVA</span><span>Water <b>${r.water!=null?sidUF(r.water,1)||"—":"—"}</b> m³/d</span>
-        <span>List price <b>${x.price?fInt(x.price)+" EGP":"—"}</b>/sqm</span>
-        <span>Total <b>${x.total?dn(fMon(x.total,"EGP"),(x.merge?"Merged block ":"Plot ")+(x.merge?x.members.length+" plots":r.unit||""),x.merge?x.members:[r]):"—"}</b></span></div>
+        <span>${FPLK()?"1-year price":"List price"} <b>${mmPx(x)?fInt(mmPx(x))+" EGP":"—"}</b>/sqm</span>
+        <span>Total <b>${mmTot(x)?dn(fMon(mmTot(x),"EGP"),(x.merge?"Merged block ":"Plot ")+(x.merge?x.members.length+" plots":r.unit||""),x.merge?x.members:[r]):"—"}</b></span></div>
       <div class="mm-why">${x.why.map(w=>`<span class="${w.c}">${w.c==="w"?"⚠ ":w.c==="n"?"":"✓ "}${esc(w.t)}</span>`).join("")}</div>
       ${FPL.on?`<div class="fp-sec">${fpSecHtml(x)}</div>`:""}
     </div>
@@ -11915,6 +11915,8 @@ function fpPanel0(){
     <div class="fp-meta" id="fpMeta">${fpMeta()}</div>
   </section>`;
 }
+const FPLK=()=>!!(window.SID_PROP&&SID_PROP.locked&&SID_PROP.locked());
+const mmPx=x=>FPLK()?SID_PROP.price(x):x.price, mmTot=x=>FPLK()?SID_PROP.total(x):x.total;
 let fpStdDone=false;
 function fpPanel(){
   const P=window.SID_PROP; let lk=false, T=null;
@@ -11940,13 +11942,13 @@ function fpSecHtml(x){
       <button type="button" class="fp-link" data-fpt="open">Hide</button></div>
     ${!p?`<p class="note">This plot has no list price in the MDS — enter the SQM price to build the plan.</p>`:`
     <div class="fp-sum">
-      <div><span>Cash value</span><b>${fEGP(p.total)}</b><em>${fInt(p.area)} sqm × ${fInt(p.price)} cash</em></div>
+      ${LKX?`<div><span>1-year price</span><b>${fpTotal(x)?fEGP(fpTotal(x)):"—"}</b><em>${fInt(p.area)} sqm × ${fpPrice(x)?fInt(fpPrice(x)):"—"}</em></div>`:`<div><span>Cash value</span><b>${fEGP(p.total)}</b><em>${fInt(p.area)} sqm × ${fInt(p.price)} cash</em></div>`}
       <div><span>Advance ${+c.adv}%</span><b>${fEGP(p.adv)}</b><em>${fDate(p.rows[0].date)}</em></div>
       <div><span>${p.pt.l} instalment</span><b>${fEGP(p.inst)}</b><em>${p.n} instalment${p.n===1?"":"s"}${+c.esc?` · +${+c.esc}% a year`:""}</em></div>
       ${p.fix?`<div><span>Fixed annual payment</span><b>${fEGP(p.fix)}</b><em>up to ${+c.fixN} payments</em></div>`:""}
-      <div class="tot"><span>Total payable</span><b>${fEGP(p.paid)}</b><em>financing ${fEGP(p.interest)}</em></div>
-      <div class="tot"><span>Price / sqm with instalments</span><b>${fInt(p.sqmI)} EGP</b><em>total payable ÷ ${fInt(p.area)} sqm${upS(p.up)}</em></div>
-      <div class="int"><span>Present value @ ${+c.disc}%</span><b>${fEGP(p.pv)}</b><em>internal · not in any PDF</em></div>
+      <div class="tot"><span>Total payable</span><b>${fEGP(p.paid)}</b><em>${LKX?"":"financing "+fEGP(p.interest)}</em></div>
+      <div class="tot"><span>Price / sqm with instalments</span><b>${fInt(p.sqmI)} EGP</b><em>total payable ÷ ${fInt(p.area)} sqm${LKX?"":upS(p.up)}</em></div>
+      ${LKX?"":`<div class="int"><span>Present value @ ${+c.disc}%</span><b>${fEGP(p.pv)}</b><em>internal · not in any PDF</em></div>`}
     </div>
     <button type="button" class="fp-link" data-fpt="full">${FPL.full.has(id)?"Hide":"Show"} the full schedule and yearly collection</button>
     ${FPL.full.has(id)?fpTables(p):""}`}
@@ -11957,9 +11959,9 @@ function fpTables(p){
   return `<div class="fp-tw"><div class="tablewrap"><table class="tbl fp-t"><thead><tr><th>No.</th><th>Date</th><th class="r">${p.pt.l} instalment</th><th class="r">Additional annual</th><th class="r">Total paid</th></tr></thead><tbody>
     ${p.rows.map(r=>`<tr class="${r.no?"":"adv"}"><td>${r.no||"Adv"}</td><td class="mono">${fDate(r.date)}</td><td class="r mono">${fInt(r.pay)}</td><td class="r mono">${fInt(r.add)}</td><td class="r mono b">${fInt(r.tot)}</td></tr>`).join("")}
     <tr class="tot"><td colspan="2">Total</td><td class="r mono">${fInt(p.rows.reduce((a,r)=>a+r.pay,0))}</td><td class="r mono">${fInt(p.rows.reduce((a,r)=>a+r.add,0))}</td><td class="r mono b">${fInt(tot)}</td></tr></tbody></table></div>
-    <div class="tablewrap"><table class="tbl fp-t"><thead><tr><th>Collection</th><th class="r">Amount</th><th class="r">Cum. % of total</th><th class="r">Cum. % of cash value</th></tr></thead><tbody>
-    <tr><td>Down payment</td><td class="r mono">${fInt(cum)}</td><td class="r mono">${pctS(cum/tot)}</td><td class="r mono">${pctS(cum/cash)}</td></tr>
-    ${yrs.map(y=>{ const v=p.byYr[y]; cum+=v; return `<tr><td>Year ${y}</td><td class="r mono">${fInt(v)}</td><td class="r mono">${pctS(cum/tot)}</td><td class="r mono">${pctS(cum/cash)}</td></tr>`; }).join("")}
+    <div class="tablewrap"><table class="tbl fp-t"><thead><tr><th>Collection</th><th class="r">Amount</th><th class="r">Cum. % of total</th>${FPLK()?"":'<th class="r">Cum. % of cash value</th>'}</tr></thead><tbody>
+    <tr><td>Down payment</td><td class="r mono">${fInt(cum)}</td><td class="r mono">${pctS(cum/tot)}</td>${FPLK()?"":`<td class="r mono">${pctS(cum/cash)}</td>`}</tr>
+    ${yrs.map(y=>{ const v=p.byYr[y]; cum+=v; return `<tr><td>Year ${y}</td><td class="r mono">${fInt(v)}</td><td class="r mono">${pctS(cum/tot)}</td>${FPLK()?"":`<td class="r mono">${pctS(cum/cash)}</td>`}</tr>`; }).join("")}
     <tr class="tot"><td>Total expected</td><td class="r mono b">${fInt(tot)}</td><td></td><td></td></tr></tbody></table></div></div>`;
 }
 function fpWire(box){
