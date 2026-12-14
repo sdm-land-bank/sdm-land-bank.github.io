@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.35", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.36", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -15107,7 +15107,9 @@ async function slFetch(path,opt){ opt=opt||{};
   if(!r.ok||!j||j.success===false){ const x=new Error((j&&(j.error||j.message))||("HTTP "+r.status)); x.code=r.ok?400:r.status; throw x; }
   return j; }
 const slErrMsg=e=>{ const c=e&&e.code;
-  if(c===401||c===403) return "You do not have a Sales Leads account (or are not allowed to print offers). Ask the administrator.";
+  if(c===401) return "Your sign-in has expired (the page signs out after 1 hour without activity). Sign out, sign in again, then retry.";   /* 14 Dec 2026: an expired login was shown as 'no Sales Leads account' */
+  if(c===403&&/no access to Sales Leads/i.test((e&&e.message)||"")) return "Your account has no access to Sales Leads (no account there, or its role cannot use it). Ask the administrator.";
+  if(c===403) return "Sales Leads refused it: "+((e&&e.message)||"not allowed")+".";
   if(c===0||c>=500) return "Sales Leads is not reachable. Try again.";
   return "Sales Leads refused it: "+((e&&e.message)||"unknown error"); };
 const slPark=r=>(S.reg&&S.reg.parks[r.park]&&S.reg.parks[r.park].name)||r.park||"";
@@ -15341,7 +15343,7 @@ async function slDemandLoad(){ const my=++SLD.seq; SLD.busy=true; SLD.err=""; sl
   try{ const r=slRange(), qs=new URLSearchParams(); if(r.from) qs.set("from",r.from); if(r.to) qs.set("to",r.to);
     const j=await slFetch("/integration/offer-stats"+(qs.toString()?"?"+qs.toString():"")); if(my!==SLD.seq) return;
     SLD.data=j; slHeatKeys(); }
-  catch(e){ if(my!==SLD.seq) return; SLD.err=e&&(e.code===401||e.code===403)?"Offer demand is for Admin, Sales Operation, Sales Director and Executive accounts in Sales Leads. Ask the administrator.":slErrMsg(e); }
+  catch(e){ if(my!==SLD.seq) return; SLD.err=e&&(e.code===403)?"Offer demand is for Admin, Sales Operation, Sales Director and Executive accounts in Sales Leads. Ask the administrator.":slErrMsg(e); }
   finally{ if(my===SLD.seq){ SLD.busy=false; slDemandPaint(); if(SLH.on) slHeatApply(); } } }
 function slDemandPaint(){ const c=document.getElementById("slDem"); if(c&&S.view==="demand") c.innerHTML=slDemandBody(); }
 function viewDemand(){ const p=SLD.period;
@@ -15582,7 +15584,7 @@ async function slHistLoad(more){ const my=++SLO.seq; SLO.busy=true; if(!more) SL
     const j=await slFetch("/integration/offer-history?"+qs.toString()); if(my!==SLO.seq) return;
     const rs=vaRows("offers",Array.isArray(j.rows)?j.rows:[]); SLO.rows=more?SLO.rows.concat(rs):rs; SLO.total=window.SID_VIEWAS?SLO.rows.length:(+j.total||SLO.rows.length); SLO.loaded=true; }
   catch(e){ if(my!==SLO.seq) return; SLO.loaded=true; if(!more) SLO.rows=[];
-    SLO.err=e&&(e.code===401||e.code===403)?"You do not have a Sales Leads account (or are not allowed to see offers). Ask the administrator.":slErrMsg(e); }
+    SLO.err=e&&(e.code===403)?"You do not have a Sales Leads account (or are not allowed to see offers). Ask the administrator.":slErrMsg(e); }
   finally{ if(my===SLO.seq){ SLO.busy=false; slHistPaint(); } } }
 function slHistPaint(){ if(S.view!=="offer"||SLO.tab!=="hist") return; const m=document.querySelector(".slo-main"); if(!m) return;
   const q=$("#sloQ"), foc=q&&document.activeElement===q, pos=foc?q.selectionStart:0; m.innerHTML=slHistHtml(); slHistWire(true);
@@ -15637,7 +15639,7 @@ async function slWhoOpen(row){ const host=(typeof map!=="undefined"&&map&&S.view
       ${r.contactCompany?`<small>${esc(r.contactCompany)}</small>`:""}
       <em>${esc(slDate(r.printedAt))} · by ${esc(r.printedByName||"—")}</em>
       <em>${r.totalValue!=null?"EGP "+fInt(r.totalValue)+" · ":""}${esc(slPlanTxt(r.plan))}</em></div>`).join("")+(reqH||`<p class="sl-msg">No lead has requested this plot.</p>`)); }
-  catch(e){ if(!el.isConnected) return; draw(`<div class="sld-err">${esc(e&&(e.code===401||e.code===403)?"Who got the offers is for Admin, Sales Operation, Sales Director and Executive accounts in Sales Leads.":slErrMsg(e))}</div>`); } }
+  catch(e){ if(!el.isConnected) return; draw(`<div class="sld-err">${esc(e&&(e.code===403)?"Who got the offers is for Admin, Sales Operation, Sales Director and Executive accounts in Sales Leads.":slErrMsg(e))}</div>`); } }
 setTimeout(()=>{ document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const w=document.getElementById("slWho"); if(w) w.remove(); } }); },0);
 
 /* ============================================================================
