@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.30", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.31", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -27554,9 +27554,39 @@ const adm=()=>!!ok(()=>SBME&&SBME.is_admin);
 const showFin=()=>role()==="finance-dev", showSales=()=>false, showOps=()=>role()==="sales-operation";   /* V151.2: Pending tasks only for Finance DEV users (not admins, not Sales) */
 const RUS={rows:[],at:0,busy:false};
 async function rusLoad(force){ if(role()!=="finance-dev"||typeof slFetch!=="function"||RUS.busy) return; if(!force&&Date.now()-RUS.at<60000) return; RUS.busy=true;
+  try{ dvLoad(); }catch(e){}
   try{ const j=await slFetch("/integration/deals-waiting"); RUS.rows=Array.isArray(j&&j.rows)?j.rows:[]; RUS.at=Date.now(); }catch(e){ RUS.at=Date.now(); }
   finally{ RUS.busy=false; try{ PT.refresh(); }catch(e){} } }
 const rusN=()=>role()==="finance-dev"?RUS.rows.length:0;
+/* V164.31: one click = the Reservation under signature form filled from the deal (customer, company, salesperson, plots); same server function (sid_rus_set) */
+async function rusSet(leadId,btn){ const d=RUS.rows.find(x=>x.leadId===leadId); if(!d) return;
+  const rows=(d.keys||[]).map(k=>S.byKey.get(k)).filter(Boolean);
+  if(!rows.length||rows.length!==(d.keys||[]).length){ toast("These plots are not all in the register — open the plot instead",true); return; }
+  const bad=rows.filter(r=>!["ats","hold","eoi"].includes(r.status)); if(bad.length){ toast("Only Available, On hold or EOI plots can go under signature: "+bad.map(r=>r.unit).join(", "),true); return; }
+  const who=(d.customer||d.company||"this customer")+" · "+rows.map(r=>r.unit).join(", ");
+  if(!window.confirm("Set Reservation under signature for "+who+"?\nSales Operation will be told to set Reserved with the reservation form date.")) return;
+  btn.disabled=true; btn.textContent="Saving…";
+  try{ let sold=d.owner||""; if(d.ownerEmail){ const u=await SB.from("sid_users").select("name").ilike("email",d.ownerEmail).maybeSingle(); if(u&&u.data&&u.data.name) sold=u.data.name; }
+    const parks=[...new Set(rows.map(r=>r.park))];
+    const r=await SB.rpc("sid_rus_set",{p:{client:d.customer||"",company:d.company||"",sold_by:sold,note:"",park:parks.length===1?parks[0]:"mixed",
+      plots:rows.map(r=>({key:r.key,park:r.park,sheet:r.sheet,unit:r.unit,from:r.status,area:r.area?Math.round(r.area):null}))}});
+    if(r.error) throw r.error;
+    try{ await wfLiveChanged(); }catch(e){}
+    toast("Reservation under signature set — Sales Operation is told"); RUS.at=0; rusLoad(true); }
+  catch(e){ toast(String((e&&e.message)||e||"Could not set it"),true); btn.disabled=false; btn.textContent="Set under signature"; } }
+/* V164.31: Finance DEV financial data proposed from what is already known (nothing is saved until the person presses Save):
+   SQM cash price + Cash value from the register's price columns, Total plus interest = the value of the accepted offer when the deal has ONE plot */
+const DV={map:new Map(),at:0};
+async function dvLoad(){ if(role()!=="finance-dev"||typeof slFetch!=="function"||Date.now()-DV.at<120000) return; DV.at=Date.now();
+  try{ const j=await slFetch("/integration/deal-values"); DV.map=new Map((j&&j.rows||[]).map(x=>[x.key,x])); }catch(e){} }
+function finPrefill(id){ if(role()!=="finance-dev"||!ok(()=>ED.byId)) return; const r=ED.byId.get(id); if(!r||!isSale(r)) return; const set=[], blankv=v=>v==null||v===""||v===0;
+  const put=(k,v,l)=>{ if(blankv(r[k])&&v>0){ r[k]=v; set.push(l); } };
+  put("price",num0(r.plannedPrice),"SQM cash price"); put("cash",num0(r.plannedValue),"Cash value");
+  const dv=DV.map.get(r.key); if(dv) put("withInterest",dv.value,"Total plus interest");
+  if(set.length) toast("Proposed from the register and the accepted offer: "+set.join(", ")+". Check them, add Client ID and RF price, then Save.");
+}
+const num0=v=>{ const n=+v; return isFinite(n)&&n>0?n:0; };
+if(typeof openRowForm==="function"){ const orf=openRowForm; const nw=function(id){ try{ finPrefill(id); }catch(e){} return orf.apply(this,arguments); }; try{ openRowForm=nw; }catch(e){} window.openRowForm=nw; }
 const PT={open:false,
   refresh(){ if(!online()||!ok(()=>S.rows&&S.rows.length)) return; const T=tasks(); this.T=T; rusLoad(false);
     const n=(showFin()?T.fin.length:0)+(showSales()?T.sales.length:0)+(showOps()?(T.rus||[]).length:0)+rusN(), pill=pillEl();
@@ -27567,13 +27597,14 @@ const PT={open:false,
   hide(){ this.open=false; panelEl().style.display="none"; },
   paint(){ const T=this.T||tasks(), p=panelEl();
     const sec=(title,note,L)=>`<h4>${title} · ${L.length}</h4><p class="pt-n">${note}</p>`+L.slice(0,200).map(t=>`<div class="pt-it"><span><b>${esc(label(t.r))}</b> <small>${esc((STATUS[t.r.status]||{}).label||t.r.status)}${t.r.company||t.r.client?" · "+esc(t.r.company||t.r.client):""} — missing: ${esc(t.ms.join(", "))}</small></span><button data-pt="${t.r._id}">Open</button></div>`).join("")+(L.length>200?`<p class="pt-n">+${L.length-200} more</p>`:"");
-    const rusSec=rusN()?`<h4>Finance DEV — customer accepted the offer: start the reservation · ${RUS.rows.length}</h4><p class="pt-n">Set Reservation under signature on the plot when the reservation paper starts; the task closes by itself.</p>`+RUS.rows.map(d=>`<div class="pt-it"><span><b>${esc(d.customer||d.company||"A customer")}</b> <small>${d.plot&&d.plot.unit?esc(d.plot.unit)+(d.plots>1?" +"+(d.plots-1):""):"plots on the offer"}${d.plot&&d.plot.park?" · "+esc(d.plot.park):""}${d.value?" · EGP "+Math.round(d.value).toLocaleString("en-US"):""}${d.owner?" · salesperson "+esc(d.owner):""}${d.since?" · since "+esc(String(d.since).slice(0,10)):""}</small></span><span>${d.plot&&d.plot.key?`<button data-rus-plot="${esc(d.plot.key)}">Open plot</button> `:""}<a href="https://sdm-sales-leads.github.io/#deal=${encodeURIComponent(d.leadId)}" target="_blank" rel="noopener" style="font-size:11px;font-weight:700">Deal timeline →</a></span></div>`).join(""):"";
+    const rusSec=rusN()?`<h4>Finance DEV — customer accepted the offer: start the reservation · ${RUS.rows.length}</h4><p class="pt-n">Set Reservation under signature on the plot when the reservation paper starts; the task closes by itself.</p>`+RUS.rows.map(d=>`<div class="pt-it"><span><b>${esc(d.customer||d.company||"A customer")}</b> <small>${d.plot&&d.plot.unit?esc(d.plot.unit)+(d.plots>1?" +"+(d.plots-1):""):"plots on the offer"}${d.plot&&d.plot.park?" · "+esc(d.plot.park):""}${d.value?" · EGP "+Math.round(d.value).toLocaleString("en-US"):""}${d.owner?" · salesperson "+esc(d.owner):""}${d.since?" · since "+esc(String(d.since).slice(0,10)):""}</small></span><span>${(d.keys&&d.keys.length)?`<button data-rus-set="${esc(d.leadId)}" class="pri" title="Set Reservation under signature now">Set under signature</button> `:""}${d.plot&&d.plot.key?`<button data-rus-plot="${esc(d.plot.key)}">Open plot</button> `:""}<a href="https://sdm-sales-leads.github.io/#deal=${encodeURIComponent(d.leadId)}" target="_blank" rel="noopener" style="font-size:11px;font-weight:700">Deal timeline →</a></span></div>`).join(""):"";
     p.innerHTML=`<h3>Pending tasks <button class="pt-x" title="Close">×</button></h3>`+rusSec+
       (showFin()?sec("Finance DEV — financial data to enter","Sales Operation finished these sales. Enter Client ID, SQM cash price, cash value, RF price and total plus interest; the task closes by itself once all five are in.",T.fin):"")+
       (showOps()?sec("Sales Operation — reservations under signature","Finance DEV set these plots to Reservation under signature. Press Open, then set Reserved with the reservation form date; the task closes by itself.",T.rus||[]):"")+
       (showSales()?sec("Sales Operation — client data to complete","Sold or reserved plots still missing sales data. When it is complete the plot moves to Finance DEV.",T.sales):"")+
       ((showFin()?T.fin.length:0)+(showSales()?T.sales.length:0)+(showOps()?(T.rus||[]).length:0)+rusN()?"":`<p class="pt-n">Nothing pending.</p>`);
     p.querySelector(".pt-x").onclick=()=>this.hide();
+    p.querySelectorAll("[data-rus-set]").forEach(b=>b.onclick=()=>rusSet(b.dataset.rusSet,b));
     p.querySelectorAll("[data-rus-plot]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rusPlot; this.hide(); try{ location.hash="#plot="+encodeURIComponent(k); }catch(e){} });
     p.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.pt; this.hide(); { const rr=S.rows.find(x=>x._id===id); if(rr&&rr.status==="rus"&&showOps()&&window.hcResDialog){ hcResDialog([rr]); return; } } try{ edInit(); go("editor"); setTimeout(()=>openRowForm(id),300); }catch(e){ toast("Could not open the row",true); } }); }
 };
