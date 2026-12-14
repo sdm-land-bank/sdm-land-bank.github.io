@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.34", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.35", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -11894,10 +11894,10 @@ function fpPlan(area,price,c=FPL.cfg){
           sqmI:paid/area, up:total?paid/total-1:0};  // price / sqm with instalments = total payable ÷ area
 }
 const mkPx=(v,typed)=>{ const real=typed?+v:Math.round(+v), list=Math.round(real*(1+MK_PCT/100)); return Math.max(real,Math.round(list*(1-MKD/100))); };
-const fpPrice=x=>{ const RP=window.SID_PROP?SID_PROP.price(x):null; if(RP!=null) return RP; const typed=FPL.px[x.id]!=null, v=typed?FPL.px[x.id]:(x.price||null); return v==null||MKF===1?v:mkPx(v,typed); };
-const fpTotal=x=>{ const RP=window.SID_PROP?SID_PROP.total(x):null; if(RP!=null) return RP; const typed=FPL.px[x.id]!=null, v=typed?FPL.px[x.id]*x.r.area:(x.total||null); if(v==null||MKF===1) return v;
+const fpPrice=x=>{ const RP=window.SID_PROP?SID_PROP.price(x):null; if(RP!=null) return RP; if(FPLK()) return null; const typed=FPL.px[x.id]!=null, v=typed?FPL.px[x.id]:(x.price||null); return v==null||MKF===1?v:mkPx(v,typed); };
+const fpTotal=x=>{ const RP=window.SID_PROP?SID_PROP.total(x):null; if(RP!=null) return RP; if(FPLK()) return null; const typed=FPL.px[x.id]!=null, v=typed?FPL.px[x.id]*x.r.area:(x.total||null); if(v==null||MKF===1) return v;
   const pr=typed?FPL.px[x.id]:(x.price||(x.r.area?v/x.r.area:0)); return Math.round(mkPx(pr,typed)*x.r.area*100)/100; };
-const fpPlanFor=x=>{ const RP=window.SID_PROP?SID_PROP.plan(x):undefined; if(RP!==undefined) return RP; const t=fpTotal(x); return t?fpPlan(x.r.area,t/x.r.area):null; };
+const fpPlanFor=x=>{ const RP=window.SID_PROP?SID_PROP.plan(x):undefined; if(RP!==undefined) return RP; if(FPLK()) return null; const t=fpTotal(x); return t?fpPlan(x.r.area,t/x.r.area):null; };
 const upS=v=>v>0.00005?" (+"+(Math.round(v*1000)/10)+"%)":"";
 function fpPanel0(){
   if(!FPL.on) return "";
@@ -11940,7 +11940,7 @@ function fpSecHtml(x){
       <label class="fp-f fp-px"><span>SQM price</span><span class="fp-in"><input data-fpx type="number" step="any" ${LKX?'disabled title="Fixed: the price comes from the MDS register / Budget Prices"':""} value="${price!=null?Math.round(price*100)/100:""}" placeholder="enter price"><i>EGP</i></span></label>
       ${FPL.px[x.id]!=null?`<button type="button" class="fp-link" data-fpt="reset">back to list price</button>`:""}
       <button type="button" class="fp-link" data-fpt="open">Hide</button></div>
-    ${!p?`<p class="note">This plot has no list price in the MDS — enter the SQM price to build the plan.</p>`:`
+    ${!p?`<p class="note">${LKX?"This plot has no 1-year price in the MDS register — Finance DEV sets it in Budget Prices.":"This plot has no list price in the MDS — enter the SQM price to build the plan."}</p>`:`
     <div class="fp-sum">
       ${LKX?`<div><span>1-year price</span><b>${fpTotal(x)?fEGP(fpTotal(x)):"—"}</b><em>${fInt(p.area)} sqm × ${fpPrice(x)?fInt(fpPrice(x)):"—"}</em></div>`:`<div><span>Cash value</span><b>${fEGP(p.total)}</b><em>${fInt(p.area)} sqm × ${fInt(p.price)} cash</em></div>`}
       <div><span>Advance ${+c.adv}%</span><b>${fEGP(p.adv)}</b><em>${fDate(p.rows[0].date)}</em></div>
