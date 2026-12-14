@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V164.32", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V164.33", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -11899,7 +11899,7 @@ const fpTotal=x=>{ const RP=window.SID_PROP?SID_PROP.total(x):null; if(RP!=null)
   const pr=typed?FPL.px[x.id]:(x.price||(x.r.area?v/x.r.area:0)); return Math.round(mkPx(pr,typed)*x.r.area*100)/100; };
 const fpPlanFor=x=>{ const RP=window.SID_PROP?SID_PROP.plan(x):undefined; if(RP!==undefined) return RP; const t=fpTotal(x); return t?fpPlan(x.r.area,t/x.r.area):null; };
 const upS=v=>v>0.00005?" (+"+(Math.round(v*1000)/10)+"%)":"";
-function fpPanel(){
+function fpPanel0(){
   if(!FPL.on) return "";
   const c=FPL.cfg, pt=FP_TYPES[c.type]||FP_TYPES.Quarterly;
   const f=(k,l,suf,type="number",step="any")=>`<label class="fp-f"><span>${l}</span><span class="fp-in"><input data-fp="${k}" type="${type}" step="${step}" value="${esc(k==="start"?(c.start||fpToday()):c[k]??"")}">${suf?`<i>${suf}</i>`:""}</span></label>`;
@@ -11910,20 +11910,32 @@ function fpPanel(){
       <label class="fp-f"><span>Payment type</span><span class="fp-in"><select data-fp="type">${Object.keys(FP_TYPES).map(k=>`<option ${k===c.type?"selected":""}>${k}</option>`).join("")}</select></span></label>
       ${f("adv","Advance payment","%")}${f("years","Instalment period","years","number","1")}${f("rate","Annual interest rate (lending)","%")}
       ${f("esc","Annual instalment escalation","%")}${f("fixPct","Fixed annual payment","% of value")}${f("fixN","Number of fixed annual payments","","number","1")}
-      ${f("start","First payment date","","date")}${f("disc","Discount rate","% · internal")}${f("credit","Credit interest","% · internal")}
+      ${f("start","First payment date","","date")}${f("disc","Discount rate","% · internal")}
     </div>
     <div class="fp-meta" id="fpMeta">${fpMeta()}</div>
   </section>`;
 }
+let fpStdDone=false;
+function fpPanel(){
+  const P=window.SID_PROP; let lk=false, T=null;
+  try{ if(P&&FPL.on&&P.terms){ T=P.terms(); lk=!!(T&&P.locked());
+    if(T&&(lk||!fpStdDone)){ fpStdDone=true; Object.assign(FPL.cfg,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,rate:T.rate,start:""}); FPL.cfg.years=Math.max(1,Math.min(T.maxY,Math.round(+FPL.cfg.years||1))); } } }catch(e){}
+  let h=fpPanel0();
+  try{ if(lk){ const tt=' disabled title="Fixed: set by Budget Prices (Finance DEV), same as the sales offer"';
+    ["type","adv","rate","esc","fixPct","fixN","start"].forEach(k=>{ h=h.replace('data-fp="'+k+'"','data-fp="'+k+'"'+tt); });
+    const ys=[]; for(let y=1;y<=T.maxY;y++) ys.push(y);
+    h=h.replace(/<input data-fp="years"[^>]*>/,'<select data-fp="years">'+ys.map(y=>`<option value="${y}" ${y===+FPL.cfg.years?"selected":""}>${y}</option>`).join("")+'</select>');
+    h=h.replace('Fill the <mark>highlighted</mark> fields — the plan is applied to every plot below. Each plot starts from its MDS list price; change it on the plot\'s card.','Same terms as the sales offer: price, advance %, interest rate and payment type are fixed by Budget Prices (Finance DEV); pick the number of years. The first payment date is today.'); } }catch(e){}
+  return h; }
 function fpMeta(){ const c=FPL.cfg, pt=FP_TYPES[c.type]||FP_TYPES.Quarterly;
-  return `<span>${pt.ppy} payment${pt.ppy>1?"s":""} a year</span><span>${pt.m} month${pt.m>1?"s":""} between payments</span><span>advance + ${Math.round((+c.years||0)*pt.ppy)} instalments</span><span class="sub">Discount rate and credit interest are for internal review and never appear in a PDF.</span>`; }
+  return `<span>${pt.ppy} payment${pt.ppy>1?"s":""} a year</span><span>${pt.m} month${pt.m>1?"s":""} between payments</span><span>advance + ${Math.round((+c.years||0)*pt.ppy)} instalments</span><span class="sub">Discount rate is for internal review and never appear in a PDF.</span>`; }
 function fpSecHtml(x){
-  const id=String(x.id), p=fpPlanFor(x), c=FPL.cfg, price=fpPrice(x);
+  const id=String(x.id), p=fpPlanFor(x), c=FPL.cfg, price=fpPrice(x), LKX=!!(window.SID_PROP&&SID_PROP.locked&&SID_PROP.locked());
   if(!FPL.open.has(id)) return `<button type="button" class="fp-show" data-fpt="open"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M1.5 6.5h13"/></svg>
     Show payment plan${p?` <em>${p.n} × ${fMon(p.inst,"EGP")} ${p.pt.l.toLowerCase()} · advance ${fMon(p.adv,"EGP")} · ${fInt(p.sqmI)} EGP/sqm with instalments</em>`:" <em>price needed</em>"}</button>`;
   return `<div class="fp-box">
     <div class="fp-bh"><b>Payment plan</b>
-      <label class="fp-f fp-px"><span>SQM price</span><span class="fp-in"><input data-fpx type="number" step="any" value="${price!=null?Math.round(price*100)/100:""}" placeholder="enter price"><i>EGP</i></span></label>
+      <label class="fp-f fp-px"><span>SQM price</span><span class="fp-in"><input data-fpx type="number" step="any" ${LKX?'disabled title="Fixed: the price comes from the MDS register / Budget Prices"':""} value="${price!=null?Math.round(price*100)/100:""}" placeholder="enter price"><i>EGP</i></span></label>
       ${FPL.px[x.id]!=null?`<button type="button" class="fp-link" data-fpt="reset">back to list price</button>`:""}
       <button type="button" class="fp-link" data-fpt="open">Hide</button></div>
     ${!p?`<p class="note">This plot has no list price in the MDS — enter the SQM price to build the plan.</p>`:`
@@ -28172,10 +28184,12 @@ function propFree(x){ return !propLocked()&&((FPL.px&&FPL.px[x.id]!=null)||(type
 const propArea=rs=>rs.reduce((a,r)=>a+(+r.area||0),0);
 const propY1=rs=>Math.round(rs.reduce((a,r)=>a+(num(r.y1Value)>0?num(r.y1Value):num(r.y1Price)*(+r.area)),0)*100)/100;
 window.SID_PROP={
+  locked:propLocked,
+  terms(){ try{ const x=mmAll().find(v=>MM.picked.has(v.id)), r=x&&(x.merge?x.members[0]:x.r); return r&&r.park?terms(r.park):null; }catch(e){ return null; } },
   price(x){ const rs=propRows(x); if(!rs||propFree(x)) return null; return rs.length===1?num(rs[0].y1Price):Math.round(propY1(rs)/propArea(rs)); },
   total(x){ const rs=propRows(x); if(!rs||propFree(x)) return null; return propY1(rs); },
   plan(x){ const rs=propRows(x); if(!rs||propFree(x)) return undefined; const T=terms(rs[0].park), c=FPL.cfg, a=propArea(rs);
-    if(propLocked()) Object.assign(c,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,rate:T.rate,years:Math.max(1,Math.min(T.maxY,Math.round(+c.years||1)))});
+    if(propLocked()) Object.assign(c,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,start:"",rate:T.rate,years:Math.max(1,Math.min(T.maxY,Math.round(+c.years||1)))});
     let cash=0; for(const r of rs){ const q=priceOf(r); if(!q||!(q.total>0)) return undefined; cash+=q.total; }
     const p=fpPlan(a,cash/a,c); if(!p) return null;
     const N=Math.round(+c.years||0), std=(c.type||"Quarterly")==="Quarterly"&&Math.abs((+c.adv||0)-T.adv1)<1e-9&&!(+c.esc)&&!(+c.fixPct)&&Math.abs((+c.rate||0)-T.rate)<1e-9;
