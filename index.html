@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V165", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V165.1", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -9979,7 +9979,7 @@ function addLayers(){
   initOverlay();
   S.mapReady=true;
   $("#maperr").hidden=true;
-  if(!S.fitted){ S.fitted=true; if(!window.__sidUserMoved) fitPlots(); }   // V137.3: never jump back after the person has started to zoom / move
+  if(!S.fitted){ S.fitted=true; if(!window.__sidUserMoved&&!document.body.classList.contains("sk-on")) fitPlots(); }   // V137.3: never jump back after the person has started to zoom / move
   }catch(err){ console.error(err); mapError("Could not build the plot layers: "+err.message); }
 }
 /* Colour comes from a compiled match expression on the immutable `k` property.
@@ -20072,7 +20072,7 @@ async function openDrawing(id,first){ const kv=window.SID_KV, r=recOf(id); if(!r
   PL.plan=blank(); PL.prof=null; PL.brief=null; if(o&&o.plan) load(o); prof(); applyRoads(); PL.did=id; IDX.cur=id; saveIdx(); PL.undo=[]; PL.redo=[]; PL.sel=null; PL.cur=null; PL.drag=null; PL.nid=Math.max(0,...ids())+1; O=null; GR=null; CG=null; PL.dirty.add("all"); PL.ver++;
   if(q("#plPlans")){ plansUI(true); kpi(); card(); opts(); btns(); live(); rulesUI(); } if(A) A.need(); if(layer) map.triggerRepaint(); if(!first&&A) fitPlan(); }
 function planPoints(){ const p=PL.plan, pts=[]; if(p.land) pts.push(...p.land.pts); p.roads.forEach(r=>pts.push(...r.pts)); p.plots.forEach(x=>pts.push(...x.pts)); p.green.forEach(x=>pts.push(...x.pts)); p.items.forEach(i=>pts.push(i.c)); p.rounds.forEach(r=>pts.push(r.c)); return pts; }
-function fitPlan(){ const pts=planPoints(); if(!pts.length) return; let bb=[[1e9,1e9],[-1e9,-1e9]]; pts.forEach(c=>{ bb[0][0]=Math.min(bb[0][0],c[0]); bb[0][1]=Math.min(bb[0][1],c[1]); bb[1][0]=Math.max(bb[1][0],c[0]); bb[1][1]=Math.max(bb[1][1],c[1]); }); try{ map.fitBounds(bb,{padding:120,duration:900,pitch:PL.v3?60:0,bearing:map.getBearing(),maxZoom:19}); }catch(e){} }
+function fitPlan(){ const pts=planPoints(); if(!pts.length) return; let bb=[[1e9,1e9],[-1e9,-1e9]]; pts.forEach(c=>{ bb[0][0]=Math.min(bb[0][0],c[0]); bb[0][1]=Math.min(bb[0][1],c[1]); bb[1][0]=Math.max(bb[1][0],c[0]); bb[1][1]=Math.max(bb[1][1],c[1]); }); try{ map.fitBounds(bb,{padding:mpPad(60),duration:900,pitch:PL.v3?60:0,bearing:map.getBearing(),maxZoom:19}); }catch(e){} }
 async function newDrawing(name){ if(!IDX) return; flush(true); const r=newRec((name||"").trim()||("Drawing "+(IDX.list.length+1))); r.dirty=true; saveIdx(); PL.plan=blank(); PL.did=null; await window.SID_KV.set(dKey(r.id),planJSON()); await openDrawing(r.id,true); A.flash("New drawing — “"+r.name+"”"); }
 async function deleteDrawing(id){ const r=recOf(id); if(!r) return; const was=PL.did===id; r.archived=true; r.meta=true; if(SBC()&&cloudOK!==false) await cloudPush(r,false).catch(()=>{}); IDX.list=IDX.list.filter(x=>x.id!==id); if(window.SID_KV) window.SID_KV.set(dKey(id),"");
   if(was){ PL.did=null; if(IDX.list.length) await openDrawing(IDX.list[0].id,true); else { const n=newRec("Drawing 1"); saveIdx(); PL.plan=blank(); await window.SID_KV.set(dKey(n.id),planJSON()); await openDrawing(n.id,true); } } saveIdx(); A.flash("Drawing deleted"); plansUI(true); }
@@ -20650,7 +20650,8 @@ let addTry=0;
 function addLayer(){ if(!PL.on||!T) return; try{ if(!map.getLayer("sid-plan3d")){ const L=mkLayer(); MAT=null; CC.clear(); SH=null; map.addLayer(L); layer=L; } addTry=0; map.triggerRepaint(); }
   catch(e){ if(++addTry<40){ setTimeout(addLayer,250); return; } addTry=0;   // the style may still be loading: try again, then wait for the map to settle
     if(/not done loading/i.test(String(e&&e.message||e))){ map.once("idle",addLayer); return; } console.error("plan layer",e); A.flash("3D could not start: "+esc(e.message||e)); } }
-const onStyle=()=>{ if(PL.on&&T&&!map.getLayer("sid-plan3d")) setTimeout(addLayer,50); };
+function planTop(){ try{ const O=map.style&&map.style._order; if(!O) return; const i=O.indexOf("sid-plan3d"); if(i<0) return; let last=-1; for(let k=O.length-1;k>i;k--) if(!/^lb-/.test(O[k])){ last=k; break; } if(last<0) return; map.moveLayer("sid-plan3d",O[last+1]); }catch(e){} }
+let topT=0; const onStyle=()=>{ if(!PL.on||!T) return; if(!map.getLayer("sid-plan3d")){ setTimeout(addLayer,50); return; } clearTimeout(topT); topT=setTimeout(planTop,120); };
 
 /* ---------- planning checks and numbers ---------- */
 function noAccess(){ const R=PL.plan.roads.map(r=>({V:r.pts.map(Lc),w:r.w})); if(!R.length) return PL.plan.plots.map(p=>p.id);
@@ -21982,6 +21983,11 @@ function reflow(){ const p=PL.plan, sec={}, fac=p.plots.filter(x=>x.fac).map(x=>
   try{ mpSplitAll(); p.plots.forEach(x=>{ const b=blkOf(x); if(!x.sector&&sec[b]&&(x.use||"ind")==="ind") x.sector=sec[b]; });
     /* a service that stood in a block planned again keeps its place: the nearest free service plot of that block */
     fac.forEach(o=>{ if(p.plots.some(x=>x.fac===o.f)) return; const y=p.plots.filter(x=>!x.fac&&blkOf(x)===o.b&&(x.use==="svc"||x.use==="util")).sort((a,b)=>lhyp(lCent(a.pts.map(Lc)),o.c)-lhyp(lCent(b.pts.map(Lc)),o.c))[0]; if(y) y.fac=o.f; }); }catch(e){ console.warn("after re-plan",e); } return r; }
+/* free room round the plan: the side bar (left on a computer, at the bottom on a phone) must not cover it */
+function mpPad(base){ const c=map.getContainer().getBoundingClientRect(), P={top:Math.max(base,70),bottom:base,left:base,right:base}, el=document.getElementById("wsBar"), r=el&&el.getBoundingClientRect();
+  if(r&&r.width>40&&r.height>40){ if(r.width>c.width*.8){ if(r.top>c.top+120) P.bottom=Math.max(base,c.bottom-r.top+16); } else if(r.left<c.left+40) P.left=Math.max(base,r.right-c.left+24); }
+  const w=c.width-P.left-P.right, h=c.height-P.top-P.bottom; if(w<140){ P.left=Math.max(12,P.left-base+16); P.right=16; } if(c.width<700){ P.right=24; if(P.left===base) P.left=24; } if(h<120) P.top=Math.max(56,P.top-(120-h)); return P; }
+window.SID_PLPAD=mpPad;
 /* ---- names on the map ---- */
 /* a point behind the camera (map tilted) has no place on the screen: without this its lines run across the sky */
 function mpBehind(c){ const m=PL.pm; if(!m||map.getPitch()<30) return false; const q=Lc(c); return m[3]*q[0]+m[11]*q[1]+m[15]<=0; }
@@ -22333,7 +22339,7 @@ async function activate(api){ A=api; if(PL.on) return; PL.on=true; PL.cur=null; 
   await ip; if(!PL.on) return; if(T){ addLayer(); map.off("styledata",onStyle); map.on("styledata",onStyle); }   // a quick off/on while 3D loads must not add the listener twice
   if(PL.v3&&map.getPitch()<20) map.easeTo({pitch:60,duration:900});
   if(!empty()){ const pts=[]; const p=PL.plan; if(p.land) pts.push(...p.land.pts); p.roads.forEach(r=>pts.push(...r.pts)); p.plots.forEach(x=>pts.push(...x.pts)); p.green.forEach(x=>pts.push(...x.pts)); p.items.forEach(i=>pts.push(i.c)); p.rounds.forEach(r=>pts.push(r.c));
-    const b=map.getBounds(); if(!pts.some(c=>b.contains(c))){ let bb=[[1e9,1e9],[-1e9,-1e9]]; pts.forEach(c=>{ bb[0][0]=Math.min(bb[0][0],c[0]); bb[0][1]=Math.min(bb[0][1],c[1]); bb[1][0]=Math.max(bb[1][0],c[0]); bb[1][1]=Math.max(bb[1][1],c[1]); }); map.fitBounds(bb,{padding:120,duration:900,pitch:PL.v3?60:0,bearing:map.getBearing()}); A.flash("Your plan is kept — here it is"); } }
+    const b=map.getBounds(); if(!pts.some(c=>b.contains(c))){ let bb=[[1e9,1e9],[-1e9,-1e9]]; pts.forEach(c=>{ bb[0][0]=Math.min(bb[0][0],c[0]); bb[0][1]=Math.min(bb[0][1],c[1]); bb[1][0]=Math.max(bb[1][0],c[0]); bb[1][1]=Math.max(bb[1][1],c[1]); }); map.fitBounds(bb,{padding:mpPad(60),duration:900,pitch:PL.v3?60:0,bearing:map.getBearing()}); A.flash("Your plan is kept — here it is"); } }
   setTool("land",{lsub:"bnd"}); A.need(); }
 function deactivate(leaving){ if(!PL.on) return; if(PL.cur) finishCur(); PL.on=false; PL.drag=null; closeMenu(); flush(true); removeEventListener("resize",placeKpi);
   try{ map.off("styledata",onStyle); if(map.getLayer("sid-plan3d")) map.removeLayer("sid-plan3d"); }catch(e){} layer=null; VEH=[];
@@ -27664,7 +27670,7 @@ function planFit(){ try{ const P=window.SID_PLAN; if(!P||!P.on||typeof map==="un
   let bb=[[1e9,1e9],[-1e9,-1e9]]; pts.forEach(c=>{ bb[0][0]=Math.min(bb[0][0],c[0]); bb[0][1]=Math.min(bb[0][1],c[1]); bb[1][0]=Math.max(bb[1][0],c[0]); bb[1][1]=Math.max(bb[1][1],c[1]); });
   const p0=map.project(bb[0]), p1=map.project(bb[1]), cw=map.getContainer().clientWidth, ch=map.getContainer().clientHeight, big=Math.max(Math.abs(p1.x-p0.x)/cw,Math.abs(p1.y-p0.y)/ch);
   if(pts.every(c=>b.contains(c))&&big>.25) return true;   /* fully in view and not a speck */
-  map.fitBounds(bb,{padding:70,duration:800,bearing:map.getBearing(),pitch:map.getPitch(),maxZoom:18.5}); return true; }catch(e){ console.warn("plan fit",e); return true; } }
+  map.fitBounds(bb,{padding:window.SID_PLPAD?SID_PLPAD(60):70,duration:800,bearing:map.getBearing(),pitch:map.getPitch(),maxZoom:18.5}); return true; }catch(e){ console.warn("plan fit",e); return true; } }
 /* the four key plan numbers stay in sight at the foot of the side bar */
 const KEYS=[["Land","Land"],["Plots","Plots"],["Sellable of land","Sell %"],["Average plot","Avg plot"]];
 function sum(){ try{ const bar=document.getElementById("wsBar"), k=document.getElementById("plKpi"); if(!bar) return; let el=document.getElementById("wsSum");
