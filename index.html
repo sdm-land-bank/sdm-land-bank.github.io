@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V165.2", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V165.3", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -12154,7 +12154,9 @@ function soPdf0(){
   need(12); box(L,y,C2-L,12); tx("Total Amount Due",(L+C2)/2,y+6,{b:true,a:"center"}); box(C2,y,C3-C2,12); tx(fA(Math.round(due)),C3-4,y+6,{b:true,a:"right"}); box(C3,y,R-C3,12); y+=12;
   // notes
   y+=3; const p=soPlan();
-  if(f.mode==="plan"&&!f.listEach&&f.instNote&&p&&p.n){ const y0=y+6.2; tx("*",L-4,y0); rich(`The Amount of installment ${p.pt.l}`,L+3,y0); tx(fInt(p.inst),C2-10,y0,{b:true,i:true,a:"right"}); tx("EGP",C2-5,y0,{i:true}); y+=12.3; }
+  if(f.mode==="plan"&&!f.listEach&&f.instNote&&p&&p.n){ const ln=(t,v)=>{ need(12.3); const y0=y+6.2; tx("*",L-4,y0); rich(t,L+3,y0); tx(fInt(v),C2-10,y0,{b:true,i:true,a:"right"}); tx("EGP",C2-5,y0,{i:true}); y+=12.3; };
+    if(+p.cfg.esc){ const sy=new Set(); p.rows.forEach(r=>{ if(r.no&&!sy.has(r.yr)){ sy.add(r.yr); ln(`The Amount of installment ${p.pt.l}, year ${r.yr}`,r.pay); } }); } else ln(`The Amount of installment ${p.pt.l}`,p.inst);
+    if(p.nFix&&p.fix>0) ln(`The Amount of fixed annual payment (${p.nFix} payment${p.nFix===1?"":"s"})`,p.fix); }
   String(f.notes||"").split("\n").map(s=>s.trim()).filter(Boolean).forEach(note);
   try{ ((window.SID_TOPO&&SID_TOPO.offerNote&&SID_TOPO.offerNote(SO,f))||[]).forEach(note); }catch(e){}
   // fees
@@ -15856,6 +15858,8 @@ const PL_PAT=[
 [/^Within (\d+) months?$/,(m)=>"خلال "+plMon("ar",m[1]),(m)=>plMon("tr",m[1])+" içinde",(m)=>plMon("zh",m[1])+"内"],
 [/^on (\d+) Years?$/,(m)=>"على "+plYrs("ar",m[1]),(m)=>plYrs("tr",m[1])+" üzerinden",(m)=>"分"+plYrs("zh",m[1])],
 [/^Installment \((\d+)\)$/,"القسط ($1)","Taksit ($1)","第$1期"],
+[/^The Amount of installment (.+), year (\d+)$/,"قيمة القسط (@1) - السنة $2","Taksit tutarı (@1) - $2. yıl","分期金额（@1）- 第$2年"],
+[/^The Amount of fixed annual payment \((\d+) payments?\)$/,"قيمة الدفعة السنوية الثابتة (عدد الدفعات: $1)","Sabit yıllık ödeme tutarı ($1 ödeme)","每年固定付款金额（共$1次）"],
 [/^The Amount of installment (.+)$/,"قيمة القسط (@1)","Taksit tutarı (@1)","分期金额（@1）"],
 [/^The maximum installment period is (\d+) years with interest$/,(m)=>`الحد الأقصى لفترة التقسيط ${plYrs("ar",m[1])} مع الفائدة`,(m)=>`Azami taksit süresi faizli olarak ${m[1]} yıldır`,(m)=>`最长分期期限为${m[1]}年，附带利息`],
 [/^This is offer is valid for (.+)$/,"هذا العرض ساري لمدة @1","Bu teklif @1 süreyle geçerlidir","本报价有效期为@1"],
@@ -28409,10 +28413,15 @@ function bpLockPlan(f){ const T=terms(SO.park); f.plan=f.plan||{}; Object.assign
 /* the goal-seek plan, with the instalments set so the total is exactly the table's N-year price x area */
 /* V164.24-25 (13 Dec 2026, owner): the down payment is the advance % (30, Sokhna 360 20) of the printed N-year price (Y1 = that total), never of the cash price:
    1 year = 30% of the 1-year price, 2 years = 30% of the 2-year price, and so on. */
-function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*(+p.cfg.adv||0)/100:0, adv=a1>0&&a1<T?a1:p.adv; const inst=(T-adv)/p.n, pt=p.pt, dr=(+p.cfg.disc||0)/100;
-  const rows=p.rows.map((r,i)=>i?{...r,pay:inst,add:0,tot:inst}:{...r,pay:adv,tot:adv}), byYr={}; rows.forEach(r=>byYr[r.yr]=(byYr[r.yr]||0)+r.tot);
+function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*(+p.cfg.adv||0)/100:0, adv=a1>0&&a1<T?a1:p.adv; const pt=p.pt, dr=(+p.cfg.disc||0)/100;
+  /* V165.3 (15 Dec 2026): exception offers with an escalation / fixed annual payments: the instalments rise by the escalation % every year and the fixed payment (its % of
+     the printed total) is added at the end of its years; the total stays T. They used to print as equal instalments. Standard plan: both are 0 = equal instalments, as before. */
+  const g=1+(+p.cfg.esc||0)/100, w=r=>r.no?Math.pow(g,r.yr-1):0, W=p.rows.reduce((a,r)=>a+w(r),0), nFix=p.rows.filter(r=>r.no&&r.add>0).length;
+  let fix=nFix?T*(+p.cfg.fixPct||0)/100:0, inst=(T-adv-fix*nFix)/W;
+  if(!(inst>=0)){ fix=(T-adv)/nFix; inst=0; }   /* fixed payments alone are more than the rest: they share the rest equally */
+  const rows=p.rows.map((r,i)=>{ if(!i) return {...r,pay:adv,tot:adv}; const pay=inst*w(r), add=r.add>0?fix:0; return {...r,pay,add,tot:pay+add}; }), byYr={}; rows.forEach(r=>byYr[r.yr]=(byYr[r.yr]||0)+r.tot);
   const pv=rows.reduce((a,r)=>a+r.tot/Math.pow(1+dr,r.no*pt.m/12),0);
-  return {...p,adv,rem:p.total-adv,inst,rows,paid:T,interest:T-p.total,byYr,pv,bp:{years:+p.cfg.years,gs:p.paid}}; }
+  return {...p,adv,rem:p.total-adv,fix,nFix,inst,rows,paid:T,interest:T-p.total,byYr,pv,bp:{years:+p.cfg.years,gs:p.paid}}; }
 function bpPlanInfo(){ const f=SO&&SO.f; if(!f||f.mode!=="plan") return null; const pl={...FP_DEF,...(f.plan||{})}, y=Math.round(+pl.years||0);
   const t=bpStd(pl)?bpTab(y):null; return {years:y,table:t,std:bpStd(pl)}; }
 if(typeof soPlan==="function"){ const sp0=soPlan; window.soPlan=soPlan=function(){ try{ soStdOnce(); }catch(e){}   /* V164.27: a saved plan from an earlier session is reset to the Budget Prices terms once per page load */
