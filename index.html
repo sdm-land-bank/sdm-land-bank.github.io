@@ -6997,7 +6997,7 @@ laraSystem=function(){ return laraSystemV64()+"\n"+LARA_RULES_V64; };
 const WF={live:new Map(), req:[], notif:[], ready:false, missing:false, ch:null, tab:null, focus:null, t:{}, lastTick:0};
 const WF_ST=[["ats","Available"],["eoi","EOI / Offer"],["reserved","Reserved"],["sold","Sold"],["hold","On hold"],["nfs","Not for sale"]];
 const wfLabel=s=>(WF_ST.find(x=>x[0]===s)||[0,s||"—"])[1];
-const wfCust=s=>["eoi","reserved","sold","hold","rus"].includes(s);
+const wfCust=s=>["eoi","reserved","sold","hold","rus","shold"].includes(s);
 WF_ST.push(["rus","Reservation under signature"]);
 const wfMe=()=>String(SBU&&SBU.email||"").toLowerCase();
 const wfRole=()=>SBME&&(SBME.is_admin?"ops":SBME.wf)||null;
@@ -7134,10 +7134,11 @@ function wfDialog(keys){
   ov.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
   F.onsubmit=async e=>{ e.preventDefault(); const st=(F.querySelector("input[name=st]:checked")||{}).value; if(!st) return;
     const ok=rows.filter(r=>!wfPendingFor(r.key)); if(!ok.length){ err.textContent="All of these plots are already waiting for approval."; return; }
-    const p={to_status:st,hold_days:st==="hold"?7:null,client:F.client.value.trim(),company:F.company.value.trim(),note:F.note.value.trim(),sold_by_email:F.soldby?F.soldby.value.trim():"",
+    const p={to_status:st,hold_days:st==="hold"?7:st==="shold"?Math.round(+F.shdays.value||0):null,hold_reason:st==="shold"?F.shreason.value.trim():null,strategic:st==="shold",park_name:park.length===1?((S.reg.parks[park[0]]||{}).name||""):"several projects",client:F.client.value.trim(),company:F.company.value.trim(),note:F.note.value.trim(),sold_by_email:F.soldby?F.soldby.value.trim():"",
       park:park.length===1?park[0]:"mixed",plots:ok.map(r=>({key:r.key,park:r.park,sheet:r.sheet,unit:r.unit,from:r.status,area:r.area?Math.round(r.area):null,lead:F.dataset.slLead||undefined}))};
     go.disabled=true; go.textContent="Sending…"; err.textContent="";
     if(F._slLead){ const n=await slLeadFresh(F._slLead,true); if(n){ p.client=n.name; p.company=n.company; } }
+    if(p.strategic) p.to_status="hold";
     const r=await SB.rpc("sid_req_create",{p});
     if(r.error){ err.textContent=wfErr(r.error); go.disabled=false; go.textContent=w==="ops"?"Change now":"Send for approval"; return; }
     close(); await wfLoadReq(); wfBadge();
@@ -7346,7 +7347,7 @@ function wfCard(q){
       <div class="wf-to">${wfDot(P[0]&&P[0].from)}${esc(wfLabel(P[0]&&P[0].from))} → ${wfDot(q.to_status)}<b>${esc(wfLabel(q.to_status))}</b></div><span class="wf-pill">${stLbl}</span></div>
     <div class="wf-facts"><div><em>Client</em>${esc(q.client||"—")}${slReqLead(q)}</div><div><em>Company</em>${esc(q.company||"—")}</div><div><em>Sold by</em>${esc(q.sold_by||"—")}</div>
       <div><em>Asked by</em>${esc(q.by_name||q.by_email)}${q.team?` · ${esc(q.team)}`:""}</div><div><em>When</em>${wfWhen(q.created_at)}</div>
-      ${q.to_status==="hold"?(q.hold_reason?`<div class="wf-wide"><em>Reason for hold</em>${esc(q.hold_reason)}</div>`:`<div><em>Hold requested</em><b>${wfHd(q)}</b></div>`):""}${q.to_status==="hold"&&q.hold_until?`<div><em>Hold</em>${q.hold_ended_at?"ended "+wfWhen(q.hold_ended_at):"until "+wfWhen(q.hold_until)}</div>`:""}</div>
+      ${q.to_status==="hold"?(q.hold_reason?`${q.strategic?`<div><em>Strategic hold — days</em><b>${wfHd(q)}</b></div>`:""}<div class="wf-wide"><em>Reason for hold</em>${esc(q.hold_reason)}</div>`:`<div><em>Hold requested</em><b>${wfHd(q)}</b></div>`):""}${q.to_status==="hold"&&q.hold_until?`<div><em>Hold</em>${q.hold_ended_at?"ended "+wfWhen(q.hold_ended_at):"until "+wfWhen(q.hold_until)}</div>`:""}</div>
     ${q.note?`<p class="wf-qn">“${esc(q.note)}”</p>`:""}
     <div class="tablewrap"><table class="tbl wf-tbl"><thead><tr><th>Plot</th><th>Project</th><th class="r">Area sqm</th><th>Status now</th><th class="r">Price / sqm</th><th>Client now</th><th class="r">kVA</th></tr></thead><tbody>
       ${rows.slice(0,12).map(({p,r})=>{ const pr=r&&priceOf(r); return `<tr><td class="mono">${esc(p.unit)}</td><td>${esc(p.sheet||"")}</td><td class="r">${fInt(r?r.area:p.area)}</td><td>${wfDot(r?r.status:p.from)}${esc(wfLabel(r?r.status:p.from))}</td>
@@ -28580,7 +28581,7 @@ const today=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);   /* Ca
 
 /* ---- how many Sales holds this person already had on a plot (approved = went live) ---- */
 function hcUses(key,email){ email=String(email||wfMe()).toLowerCase();
-  return (WF.req||[]).filter(q=>String(q.by_email||"").toLowerCase()===email&&q.to_status==="hold"&&q.hold_days&&q.stage==="approved"&&(q.plots||[]).some(p=>p.key===key)).length; }
+  return (WF.req||[]).filter(q=>String(q.by_email||"").toLowerCase()===email&&q.to_status==="hold"&&q.hold_days&&!q.strategic&&q.stage==="approved"&&(q.plots||[]).some(p=>p.key===key)).length; }
 window.hcUses=hcUses;
 function hcLeft(iso){ const ms=new Date(iso)-Date.now(); if(!(ms>0)) return {t:"ended",cls:"over"};
   const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4);
@@ -28597,7 +28598,7 @@ window.hcHoldsHtml=function(){ const L=hcMyHolds(), me=wfMe();
   const it=x=>{ const q=x.q, P=q.plots||[], cd=x.active?hcLeft(q.hold_until):null, used=P.map(p=>hcUses(p.key,q.by_email)), mx=Math.max(0,...used);
     return `<div class="hc-it"><div><b>${esc(P.slice(0,6).map(p=>p.unit).join(", "))}${P.length>6?` + ${P.length-6} more`:""}</b>
       <div><small>${esc(S.reg.parks[q.park]?.name||q.park||"")} · ${esc(q.company||q.client||"—")}${q.by_email!==me?" · "+esc(q.by_name||q.by_email):""} · #${q.id}</small></div>
-      <div class="hc-uses ${mx>=HC.max?"max":""}">${x.wait?"":mx>=HC.max?`${mx} of ${HC.max} holds used on this plot — for another, refer to the Sales Director, ${HC.director}`:`${mx||1} of ${HC.max} holds used on this plot`}</div></div>
+      <div class="hc-uses ${mx>=HC.max&&!q.strategic?"max":""}">${q.strategic?`Strategic hold · ${q.hold_days} days${q.hold_reason?" · "+esc(q.hold_reason):""}`:x.wait?"":mx>=HC.max?`${mx} of ${HC.max} holds used on this plot — for another, refer to the Sales Director, ${HC.director}`:`${mx||1} of ${HC.max} holds used on this plot`}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${x.active?`<span class="hc-cd ${cd.cls}" data-until="${esc(q.hold_until)}">${cd.t}</span><small>until ${wfWhen(q.hold_until)}</small>`
         :x.wait?`<span class="hc-cd wait">${q.stage==="manager"?"Waiting for the team leader":"Waiting for Sales Operation"}</span>`
         :`<span class="hc-cd over">Ended${q.hold_ended_at?" "+wfWhen(q.hold_ended_at):""}</span>`}
@@ -28630,7 +28631,7 @@ const hw0=holdWhyHtml;
 holdWhyHtml=function(r){ const L=r&&r._wf;
   if(r&&r.status==="rus"&&L) return `<div class="hw" style="background:#f6eefc;border-color:#d9b8ee;color:#5b2a7a"><b>Reservation under signature</b>${esc(L.company||L.client||"—")} · set ${wfAgo(L.since)} · waiting for Sales Operation to set Reserved</div>`;
   if(r&&r.status==="hold"&&L&&L.hold_email){ const x=L.hold_until?hcLeft(L.hold_until):null;
-    return `<div class="hw"><b>On hold for ${esc(L.hold_by||"a salesperson")}</b>${esc(L.company||L.client||"")}${L.hold_until?` · until ${wfWhen(L.hold_until)} (${x.t})`:""}</div>`; }
+    return `<div class="hw"><b>${L.hold_reason?"Strategic hold for ":"On hold for "}${esc(L.hold_by||"a salesperson")}</b>${L.hold_reason?esc(L.hold_reason)+"<br>":""}${esc(L.company||L.client||"")}${L.hold_until?` · until ${wfWhen(L.hold_until)} (${x.t})`:""}</div>`; }
   return hw0.apply(this,arguments); };
 const ss0=showSelection;
 showSelection=function(){ const o=ss0.apply(this,arguments); try{ hcCard(); }catch(e){ console.warn("hold card",e); } return o; };
@@ -28639,7 +28640,7 @@ function hcCard(){ const el=$("#selpanel"); if(!el||el.hidden||!wfOn()) return; 
   const add=(cls,txt)=>{ const b=document.createElement("button"); b.type="button"; b.className="hc-b "+cls; b.textContent=txt; act.insertBefore(b,act.firstChild); };
   if(isFin()&&rs.every(r=>["ats","hold","eoi"].includes(r.status))) add("hc-rus","Reservation under signature…");
   if(isOps()&&rs.every(r=>r.status==="rus")) add("hc-res","Set Reserved · reservation form date…");
-  if(hcSalesHold()&&rs.every(r=>r.status==="ats")) add("hc-hold","Request a 7-day hold…");
+  if(hcSalesHold()&&rs.every(r=>r.status==="ats")){ add("hc-shold","Request a strategic hold…"); add("hc-hold","Request a 7-day hold…"); }
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".hc-b"); if(!b) return; e.preventDefault(); const keys=[...S.sel];
   if(b.classList.contains("hc-rus")) hcRusDialog(wfRowsOf(keys).rows);
@@ -29777,6 +29778,49 @@ if(typeof viewOffer==="function"){ const v0=viewOffer; viewOffer=function(){
     Promise.all([SID_BP.load(false),SID_EXC.load()]).then(()=>{ if(heal()){ soSave(); if(S.view==="offer") render(); } }).catch(e=>console.warn("custom rows",e)); }
   return v0.apply(this,arguments); }; }
 window.SID_XROWS={heal,seed,basis};
+})();
+</script>
+<style id="shq166css">
+.shq{margin:8px 0 2px;padding:10px 12px;border:1px solid #f0c987;background:#fff9ee;border-radius:12px;display:grid;gap:8px}
+.shq[hidden]{display:none}
+.shq label{display:block;font-size:12px;font-weight:600;color:#6b4a00}
+.shq input,.shq textarea{width:100%;box-sizing:border-box;margin-top:5px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--rule-2);border-radius:10px;color:var(--ink)}
+.shq input[type=number]{max-width:120px}
+.shq p{margin:0;font-size:11.5px;color:#6b4a00;line-height:1.4}
+.shq .bad{color:#b3263d;font-weight:600}
+.hc-b.hc-shold{border-color:#8E8E93;color:#3a3a3c}
+body.sid-public .hc-b.hc-shold{display:none!important}
+</style>
+<script>
+/* ============================================================================
+   V166 - STRATEGIC HOLD REQUEST (Sales / Team leader): days + reason + lead -> team leader -> Sales Operation
+   ========================================================================== */
+(function(){
+const ok=f=>{ try{ return f(); }catch(e){ return null; } };
+const MAXD=90;
+const wd1=wfDialog;
+wfDialog=function(keys){ const out=wd1.apply(this,arguments); ok(()=>shqExtras(keys)); return out; };
+function shqExtras(keys){ if(!ok(()=>hcSalesHold())) return; const ov=document.getElementById("wfDlg"); if(!ov) return;
+  const sts=ov.querySelector(".wf-sts"), F=ov.querySelector("form"); if(!sts||!F||sts.querySelector("input[value=shold]")) return;
+  const {rows}=wfRowsOf(keys), notAts=rows.filter(r=>r.status!=="ats");
+  const lab=document.createElement("label"); lab.className="wf-st";
+  lab.innerHTML=`<input type="radio" name="st" value="shold">${wfDot("hold")}<span>Strategic hold · you choose the days</span>`; sts.appendChild(lab);
+  const blk=document.createElement("div"); blk.className="shq"; blk.hidden=true;
+  blk.innerHTML=`<label>Number of days <em>(1 to ${MAXD})</em><input name="shdays" type="number" min="1" max="${MAXD}" step="1" inputmode="numeric" placeholder="e.g. 14"></label>
+    <label>Why does this plot need a strategic hold? <em>(required)</em><textarea name="shreason" rows="2" maxlength="400" placeholder="e.g. Customer is arranging the land-use approval"></textarea></label>
+    <p>Pick the customer (lead) above. The request goes to your team leader, then to Sales Operation, who see the days you ask for. Sales Operation, you and your team leader get a reminder one day before the hold ends; then the plot is Available again.</p>
+    <p class="bad" id="shqBad"></p>`;
+  const path=ov.querySelector(".wf-path"); path.parentNode.insertBefore(blk,path);
+  const upd=()=>{ const st=(F.querySelector("input[name=st]:checked")||{}).value, go=F.querySelector("[type=submit]"); blk.hidden=st!=="shold";
+    const bad=blk.querySelector("#shqBad"); bad.textContent="";
+    if(st!=="shold") return;
+    if(notAts.length){ bad.textContent="Only Available plots can be put on hold: "+notAts.slice(0,6).map(r=>r.unit).join(", ")+(notAts.length>1?" are":" is")+" not Available."; go.disabled=true; return; }
+    const d=+F.shdays.value; if(!(Number.isInteger(d)&&d>=1&&d<=MAXD)||F.shreason.value.trim().length<3) go.disabled=true; };
+  F.addEventListener("input",upd); F.addEventListener("change",upd);
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".hc-shold"); if(!b) return; e.preventDefault();
+  wfDialog([...S.sel]); const i=document.querySelector('#wfDlg input[name=st][value="shold"]');
+  if(i&&!i.disabled){ i.checked=true; i.dispatchEvent(new Event("change",{bubbles:true})); const d=document.querySelector("#wfDlg input[name=shdays]"); if(d) d.focus(); } });
 })();
 </script>
 </body>
