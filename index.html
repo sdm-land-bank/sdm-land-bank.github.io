@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V165.3", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V166.2", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -12019,7 +12019,7 @@ const SO_INS_GUAR="Shall be paid upon handingover as a guarantee for our facilit
 const SO_SIGN=[["Sales representative",""],["Sales & BD Director","Yara Adel"],["CEO","Eng. Mohamed AL Kammah"]];
 const SO_TPL={
   oct:{bar:"#F7C600",ink:"#000000",ins:1,hand:15000,con:0.2,maint:24,addw:0,ida:0,valid:"2 days",sign:SO_SIGN,
-    notes:["The client shall hand over all cheques {upon the reservation form}","The maximum installment period is 3 years with interest","Price includes Electricty 60 KVA",SO_NOTE_UTIL],
+    notes:["The client shall hand over all cheques {upon the reservation form}","The maximum installment period is 3 years with interest","Price includes Electricity capacity to be confirmed",SO_NOTE_UTIL],
     insNotes:[SO_INS_GUAR,SO_INS_REFUND]},
   pip:{bar:"#92D050",ink:"#FFFFFF",ins:3,hand:0,con:0.1,maint:0,addw:160000,ida:0,valid:"2 days",sign:SO_SIGN,
     notes:["The contract shall be signed within 3 months from signing the reservation form.","The client shall hand over all cheques {upon Signing the contract}","The maximum installment period is 3 years with interest",SO_NOTE_UTIL,"Price includes electricity connections of 17 KVA/1000 Sqm to land boundary."],
@@ -12053,8 +12053,17 @@ function soBlock(units){
   if(pre.length===1&&pre[0]){ const n=parts.map(p=>p[1]); return {sector:pre[0],plots:n.length===2?n.join("&"):n.join(",")}; }
   return {sector:"",plots:units.join(", ")};
 }
+/* V166.2: electricity line of the offer = MDS register value of the chosen plots (summed, kVA); never a fixed number */
+function soElecNote(f,rs){
+  const re=/^Price includes Electric\w* (?:[\d.,]+ kVA|[\d.,]+ KVA|capacity to be confirmed)$/i;
+  if(typeof f.notes!=="string"||!f.notes) return;
+  let txt="Price includes Electricity capacity to be confirmed";
+  if(rs.length&&rs.every(r=>r.mva!=null&&+r.mva>0)){ const k=sidKvaF(rs.reduce((a,r)=>a+(+r.mva),0)); if(k!=="—") txt="Price includes Electricity "+k+" kVA"; }
+  f.notes=f.notes.split("\n").map(l=>re.test(l.trim())?txt:l).join("\n");
+}
 function soAutoFill(){
   const f=SO.f, rs=soRows();
+  soElecNote(f,rs);
   f.project=SO.park?(S.reg.parks[SO.park]?.name||SO.park):"";
   if(!rs.length){ f.area=0; f.price=0; f.sector=""; f.plots=""; f.landType=""; return; }
   const area=rs.reduce((a,r)=>a+(r.area||0),0), tot=rs.reduce((a,r)=>{ const q=priceOf(r); return a+(q&&q.total?q.total:0); },0);
@@ -15699,7 +15708,8 @@ const PL_ROWS=[
 /* the park templates' fixed notes (any note the user edits prints as typed) */
 ["The client shall hand over all cheques {upon the reservation form}","يلتزم العميل بتسليم جميع الشيكات {عند توقيع نموذج الحجز}","Müşteri tüm çekleri {rezervasyon formunun imzalanması sırasında} teslim edecektir","客户应{在签署预订表时}交付全部支票"],
 ["The client shall hand over all cheques {upon Signing the contract}","يلتزم العميل بتسليم جميع الشيكات {عند توقيع العقد}","Müşteri tüm çekleri {sözleşmenin imzalanması sırasında} teslim edecektir","客户应{在签订合同时}交付全部支票"],
-["Price includes Electricty 60 KVA","يشمل السعر الكهرباء بقدرة 60 ك.ف.أ","Fiyata 60 KVA elektrik dahildir","价格包含60千伏安电力"],
+["Price includes Electricity capacity to be confirmed","يشمل السعر الكهرباء (القدرة قيد التأكيد)","Fiyata elektrik dahildir (kapasite teyit edilecek)","价格包含电力（容量待确认）"],
+[/^Price includes Electricity ([\d.,]+) kVA$/,"يشمل السعر الكهرباء بقدرة $1 ك.ف.أ","Fiyata $1 kVA elektrik dahildir","价格包含$1千伏安电力"],
 ["Price includes public utilities: Water, Roads, Sewage, Street lighting up to boundaries of land.","يشمل السعر المرافق العامة: المياه والطرق والصرف الصحي وإنارة الشوارع حتى حدود الأرض.","Fiyata kamu hizmetleri dahildir: su, yollar, kanalizasyon ve sokak aydınlatması (arazi sınırlarına kadar).","价格包含公共配套设施：供水、道路、排污、路灯，接至地块边界。"],
 ["The contract shall be signed within 3 months from signing the reservation form.","يتم توقيع العقد خلال 3 أشهر من تاريخ توقيع نموذج الحجز.","Sözleşme, rezervasyon formunun imzalanmasından itibaren 3 ay içinde imzalanacaktır.","合同应在签署预订表之日起3个月内签订。"],
 ["The contract shall be signed within 3 months of signing reservation form","يتم توقيع العقد خلال 3 أشهر من تاريخ توقيع نموذج الحجز","Sözleşme, rezervasyon formunun imzalanmasından itibaren 3 ay içinde imzalanacaktır","合同应在签署预订表之日起3个月内签订"],
