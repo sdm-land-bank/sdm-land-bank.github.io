@@ -1305,6 +1305,14 @@ input.sl-lockin{cursor:pointer;background-color:rgba(10,132,255,.06)!important}
 .sl-lk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;padding:2px 0 4px;grid-column:1/-1} .sl-lk span{margin-right:auto} .sl-lk a.ebtn{text-decoration:none;display:inline-flex;align-items:center}
 .sl-lk .sl-none{color:var(--mute,#6b6b72)}
 
+
+@media (min-width:821px){
+  body #mapwrap.sel-open .maptools,body.qa-sel.kpi-float #mapwrap .maptools{top:8px!important;right:14px!important;left:14px!important;max-width:none!important}
+  body #mapwrap.sel-open .selpanel{top:56px!important;max-height:calc(100% - 68px)!important}
+  body #parkcard,body .parkcard{top:56px!important;max-height:calc(100vh - 118px)!important;overflow-y:auto!important}
+  body #parkcard .pc-ex{position:sticky;bottom:0;z-index:2;padding-top:6px;background:linear-gradient(to top,rgba(255,255,255,.97) 72%,rgba(255,255,255,0))}
+}
+
 #sbGate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% 0%,#3a0d16 0%,#141416 60%);padding:16px}
 .sbg-box{width:min(380px,100%);background:#fff;border-radius:18px;padding:26px 24px 22px;box-shadow:0 40px 90px -30px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:12px;color:#15171b}
 .sbg-box img{height:44px;align-self:flex-start}
