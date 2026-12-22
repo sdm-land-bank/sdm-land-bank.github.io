@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V166.2", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V167", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -19522,7 +19522,7 @@ function exit(){ if(!SK.on) return; if(SK.cur&&SK.cur.path) finishPath(); SK.cur
   setTimeout(()=>{ try{ map.resize(); }catch(e){} },60); map.resize();
   if(SK.cam0&&(Math.abs(map.getPitch()-SK.cam0.pitch)>.5||Math.abs(map.getBearing()-SK.cam0.bearing)>.5)) map.easeTo({pitch:SK.cam0.pitch,bearing:SK.cam0.bearing,duration:700}); }
 
-window.addEventListener("keydown",e=>{ if(!SK.on) return; const t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable)) return;
+window.addEventListener("keydown",e=>{ if(!SK.on) return; if(window.SID_TOPO&&SID_TOPO.toolKey&&SID_TOPO.toolKey(e)) return; const t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable)) return;
   const k=e.key, lk=(k||"").toLowerCase(), mod=e.metaKey||e.ctrlKey, stop=()=>{ e.preventDefault(); e.stopImmediatePropagation(); };
   const pl=PLAN(); if(pl){
     if(k==="Escape"){ stop(); if(pops(null)) return; if(!pl.esc()) exit(); return; }
@@ -20673,7 +20673,7 @@ let addTry=0;
 function addLayer(){ if(!PL.on||!T) return; try{ if(!map.getLayer("sid-plan3d")){ const L=mkLayer(); MAT=null; CC.clear(); SH=null; map.addLayer(L); layer=L; } addTry=0; map.triggerRepaint(); }
   catch(e){ if(++addTry<40){ setTimeout(addLayer,250); return; } addTry=0;   // the style may still be loading: try again, then wait for the map to settle
     if(/not done loading/i.test(String(e&&e.message||e))){ map.once("idle",addLayer); return; } console.error("plan layer",e); A.flash("3D could not start: "+esc(e.message||e)); } }
-function planTop(){ try{ const O=map.style&&map.style._order; if(!O) return; const i=O.indexOf("sid-plan3d"); if(i<0) return; let last=-1; for(let k=O.length-1;k>i;k--) if(!/^lb-/.test(O[k])){ last=k; break; } if(last<0) return; map.moveLayer("sid-plan3d",O[last+1]); }catch(e){} }
+function planTop(){ try{ const O=map.style&&map.style._order; if(!O) return; const i=O.indexOf("sid-plan3d"); if(i<0) return; let last=-1; for(let k=O.length-1;k>i;k--) if(!/^(lb-|sidtopo-(low|cf|pl|pp)$)/.test(O[k])){ last=k; break; } if(last<0) return; map.moveLayer("sid-plan3d",O[last+1]); }catch(e){} }
 let topT=0; const onStyle=()=>{ if(!PL.on||!T) return; if(!map.getLayer("sid-plan3d")){ setTimeout(addLayer,50); return; } clearTimeout(topT); topT=setTimeout(planTop,120); };
 
 /* ---------- planning checks and numbers ---------- */
@@ -22533,7 +22533,8 @@ const LY=[["img","Imagery"],["str","Streets"],["hs","Hillshade"],["col","Colour 
 const DEF={img:[1,1],str:[1,1],hs:[1,.85],col:[0,.6],ct:[1,.9],slp:[0,.6],plt:[1,1],rd:[1,1]};
 const RAMP=["#440154","#3b528b","#21908d","#5dc863","#fde725"];
 const SLP=[[2,"#1a9850","0–2 %"],[5,"#91cf60","2–5 %"],[8,"#fee08b","5–8 %"],[12,"#fc8d59","8–12 %"],[1e9,"#d73027","> 12 %"]];
-const CTH={9:[50,250],10:[20,100],11:[10,50],12:[10,50],13:[5,25],14:[5,25],15:[2,10],16:[2,10],17:[1,5]};
+const CTH={9:[50,250],10:[20,100],11:[10,50],12:[10,50],13:[5,25],14:[2,10],15:[2,10],16:[1,5],17:[1,5]};
+const cth=()=>{ const c=+PREF.ci||0; if(!c) return CTH; const o={}; for(let z=9;z<=17;z++){ const m=z<11?20:z<12?10:z<13?5:z<14?2:1, v=Math.max(c,m); o[z]=[v,v*5]; } return o; };
 /* the same font stack as the page's own street labels: the glyph server only knows that exact combination */
 const FONT=["Montserrat Medium","Open Sans Regular","Noto Sans Regular","Noto Sans CJK JP Regular"];
 /* phase 4-7 plug in here (web_topo2.py): survey override, extra panel sections, ready-to-open promise */
@@ -22541,7 +22542,7 @@ const HK={at:null,src:null,merge:null,has:null,ui:null,ready:null,sync:null};
 const TP={on:false,tool:null,pts:[],range:null,lib:null,ctl:null,terr:false,res:null,bound:false};
 const prefKey=()=>"sid.topo.v1."+String((typeof SBME!=="undefined"&&SBME&&SBME.email)||"anon").toLowerCase();
 let PREF={L:{},ter:[0,1.5],min:0,cl:{},pos:{}};
-function loadPref(){ try{ const o=JSON.parse(localStorage.getItem(prefKey())||"null"); if(o&&typeof o==="object"){ PREF.L=o.L||{}; if(Array.isArray(o.ter)) PREF.ter=o.ter; PREF.min=o.min?1:0; if(o.cl&&typeof o.cl==="object") PREF.cl=o.cl; if(o.pos&&typeof o.pos==="object") PREF.pos=o.pos; } }catch(e){} }
+function loadPref(){ try{ const o=JSON.parse(localStorage.getItem(prefKey())||"null"); if(o&&typeof o==="object"){ PREF.L=o.L||{}; if(Array.isArray(o.ter)) PREF.ter=o.ter; PREF.min=o.min?1:0; if(o.cl&&typeof o.cl==="object") PREF.cl=o.cl; if(o.pos&&typeof o.pos==="object") PREF.pos=o.pos; PREF.ci=+o.ci||0; PREF.x=o.x&&typeof o.x==="object"?o.x:{}; PREF.cal=o.cal; } calLoad(); }catch(e){} }
 let svT=null; function savePref(){ clearTimeout(svT); svT=setTimeout(()=>{ try{ localStorage.setItem(prefKey(),JSON.stringify(PREF)); }catch(e){} },250); }
 const lv=k=>{ const d=DEF[k], p=PREF.L[k]; return {on:p?!!p[0]:!!d[0], op:p?Math.max(0,Math.min(1,+p[1])):d[1]}; };
 const setLv=(k,on,op)=>{ const c=lv(k); PREF.L[k]=[on==null?c.on:on?1:0, op==null?c.op:op]; savePref(); };
@@ -22549,7 +22550,7 @@ const cvs=(w,h)=>{ if(typeof OffscreenCanvas!=="undefined") return new Offscreen
 const hexRGB=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 
 /* ---------- the source of every number (phase 6 adds "Survey <date>") ---------- */
-const sourceOf=(lon,lat)=>{ const s=HK.src&&lon!=null?HK.src(lon,lat):null; if(s) return s; let fb=false; try{ if(lon!=null){ const g=gpx(lon,lat,MAXZ); fb=DEM_FB.has(MAXZ+"/"+Math.floor(g[0]/256)+"/"+Math.floor(g[1]/256)); } }catch(e){} return fb?{kind:"est",txt:OLD_TXT,err:6}:{kind:"est",txt:DEM_TXT,err:ERR}; };
+const sourceOf=(lon,lat)=>{ const s=HK.src&&lon!=null?HK.src(lon,lat):null; if(s) return s; let fb=false; try{ if(lon!=null&&calOff(lon,lat)) return {kind:"est",txt:"Copernicus 30 m, set to your known level",err:ERR}; if(lon!=null){ const g=gpx(lon,lat,MAXZ); fb=DEM_FB.has(MAXZ+"/"+Math.floor(g[0]/256)+"/"+Math.floor(g[1]/256)); } }catch(e){} return fb?{kind:"est",txt:OLD_TXT,err:6}:{kind:"est",txt:DEM_TXT,err:ERR}; };
 const badge=(lon,lat)=>{ const s=sourceOf(lon,lat); return `<span class="tp-src${s.kind==="sv"?" sv":""}" style="margin:0 0 0 6px">${esc(s.txt)}</span>`; };
 
 /* ---------- elevation tiles (decoded once, kept in memory, straight from the public bucket) ---------- */
@@ -22559,14 +22560,27 @@ const decode=(b,sz)=>createImageBitmap(b,{premultiplyAlpha:"none",colorSpaceConv
 const get=u=>fetch(u).then(r=>{ if(!r.ok) throw new Error("tile "+r.status); return r.blob(); });
 /* one Mapterhorn tile (512 px) decoded once and shared by its four quarters */
 function srcTile(z,x,y){ const k=z+"/"+x+"/"+y; let p=SRC.get(k); if(p) return p; p=get(DEM_URL.replace("{z}",z).replace("{x}",x).replace("{y}",y)).then(b=>decode(b,DEM_SZ)).catch(()=>{ SRC.delete(k); return null; });
-  SRC.set(k,p); if(SRC.size>40) SRC.delete(SRC.keys().next().value); return p; }
-function demTile(z,x,y){ const k=z+"/"+x+"/"+y; let p=TC.get(k); if(p){ TC.delete(k); TC.set(k,p); return p; }
-  const quarter=()=>{ if(z<1||z-1>DEM_MAXZ) return Promise.resolve(null); return srcTile(z-1,x>>1,y>>1).then(S=>{ if(!S) return null; const H=new Float32Array(65536), ox=(x&1)*256, oy=(y&1)*256;
-    for(let j=0;j<256;j++){ const r=(oy+j)*DEM_SZ+ox; H.set(S.subarray(r,r+256),j*256); } return H; }); };
+  SRC.set(k,p); if(SRC.size>60) SRC.delete(SRC.keys().next().value); return p; }
+/* Heights arrive rounded to 0.5 m (1 m when zoomed out). Smooth away the rounding steps, but never move a cell by more than the
+   rounding itself (+-q/2), so the source data stays true. The filter is 2B-BB (B = box blur): it keeps real hills and hollows.
+   R = n x n grid; returns a new grid. */
+function dequant(R,n,q,rad,its){ rad=rad||3; its=its||8; const h=q/2, w=2*rad+1; let A=Float32Array.from(R); const T=new Float32Array(n*n), B=new Float32Array(n*n), D=new Float32Array(n*n), C=new Float64Array(n);
+  const blur=(S,O)=>{ for(let j=0;j<n;j++){ const o=j*n; let s=0; for(let i=-rad;i<=rad;i++) s+=S[o+(i<0?0:i)]; for(let i=0;i<n;i++){ T[o+i]=s/w; const a=i+rad+1, b=i-rad; s+=S[o+(a>=n?n-1:a)]-S[o+(b<0?0:b)]; } }
+    C.fill(0); for(let j=-rad;j<=rad;j++){ const o=(j<0?0:j)*n; for(let i=0;i<n;i++) C[i]+=T[o+i]; }
+    for(let j=0;j<n;j++){ const o=j*n, a=Math.min(n-1,j+rad+1)*n, b=Math.max(0,j-rad)*n; for(let i=0;i<n;i++){ O[o+i]=C[i]/w; C[i]+=T[a+i]-T[b+i]; } } };
+  for(let k=0;k<its;k++){ blur(A,B); blur(B,D); for(let p=0;p<n*n;p++){ let v=2*B[p]-D[p]; const r=R[p]; A[p]=v>r+h?r+h:v<r-h?r-h:v; } }
+  return A; }
+function demTile(z,x,y){ calInit(); const k=z+"/"+x+"/"+y; let p=TC.get(k); if(p){ TC.delete(k); TC.set(k,p); return p; }
+  /* a quarter of the tile above, with a margin from its neighbours, so un-rounding leaves no seams */
+  const quarter=async()=>{ const sz=z-1, N=Math.pow(2,sz), PD=26, n=256+2*PD, gx=x*256-PD, gy=y*256-PD; if(z<1||sz>DEM_MAXZ) return null; const T0=x>>1, U0=y>>1, main=await srcTile(sz,T0,U0); if(!main) return null;
+    const G={}, job=[]; for(let u=Math.floor(gy/DEM_SZ);u<=Math.floor((gy+n-1)/DEM_SZ);u++) for(let t=Math.floor(gx/DEM_SZ);t<=Math.floor((gx+n-1)/DEM_SZ);t++){ if(u<0||u>=N) continue; job.push(srcTile(sz,((t%N)+N)%N,u).then(S=>{ G[t+"/"+u]=S; })); } await Promise.all(job);
+    const R=new Float32Array(n*n); let bad=false; for(let j=0;j<n;j++){ const Y=gy+j, u=Math.floor(Y/DEM_SZ); for(let i=0;i<n;i++){ const X=gx+i, t=Math.floor(X/DEM_SZ), S=G[t+"/"+u]; const v=S?S[(Y-u*DEM_SZ)*DEM_SZ+X-t*DEM_SZ]:main[Math.max(0,Math.min(DEM_SZ-1,Y-U0*DEM_SZ))*DEM_SZ+Math.max(0,Math.min(DEM_SZ-1,X-T0*DEM_SZ))]; if(v!==v) bad=true; R[j*n+i]=v; } }
+    const D=bad?R:dequant(R,n,sz>=12?.5:1), H=new Float32Array(65536); for(let j=0;j<256;j++) H.set(D.subarray((j+PD)*n+PD,(j+PD)*n+PD+256),j*256); return H; };
   p=quarter().then(H=>{ if(H){ DEM_FB.delete(k); return H; } DEM_FB.add(k); return get(OLD_URL.replace("{z}",Math.min(z,14)).replace("{x}",x).replace("{y}",y)).then(b=>decode(b,256)); })
-   .then(H=>{ if(HK.merge){ try{ HK.merge(z,x,y,H); }catch(e){ console.error("survey merge",e); } } TR.set(k,H); return H; })
+   .then(H=>{ calTile(z,x,y,H); if(HK.merge){ try{ HK.merge(z,x,y,H); }catch(e){ console.error("survey merge",e); } } TR.set(k,H); return H; })
    .catch(()=>{ TC.delete(k); return null; });
-  TC.set(k,p); if(TC.size>90){ const o=TC.keys().next().value; TC.delete(o); TR.delete(o); } return p; }
+  TC.set(k,p); if(TC.size>110){ const o=TC.keys().next().value; TC.delete(o); TR.delete(o); } return p; }
+let calKey=null; function calInit(){ const k=prefKey(); if(calKey===k) return; calKey=k; loadPref(); }
 const gpx=(lon,lat,z)=>{ const n=Math.pow(2,z)*256, s=Math.sin(lat*Math.PI/180); return [(lon+180)/360*n, (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]; };
 function pxAt(gx,gy,z,sync){ const n=Math.pow(2,z), tx=Math.floor(gx/256), ty=Math.floor(gy/256); if(ty<0||ty>=n) return sync?NaN:Promise.resolve(NaN);
   const X=((tx%n)+n)%n, k=z+"/"+X+"/"+ty, ix=((gx%256)+256)%256|0, iy=((gy%256)+256)%256|0;
@@ -22634,11 +22648,14 @@ async function tileImage(kind,z,x,y,lo,hi,signal){
 }
 
 /* a terrarium tile with the survey burnt in (only used while a survey exists) */
-async function mergedPng(z,x,y){ const H=await demTile(z,x,y); const c=cvs(256,256), g=c.getContext("2d"), im=g.createImageData(256,256), d=im.data;
-  for(let i=0;i<65536;i++){ const v=H&&H[i]===H[i]?H[i]:-32768; const w=Math.max(0,Math.min(65535.99,v+32768)), r=Math.floor(w/256), gg=Math.floor(w)%256, b=Math.floor((w-Math.floor(w))*256); d[i*4]=r; d[i*4+1]=gg; d[i*4+2]=b; d[i*4+3]=255; }
+async function mergedPng(z,x,y,big){ const n=big?512:256, H=new Float32Array(n*n).fill(NaN);
+  if(big){ const Q=await Promise.all([0,1,2,3].map(i=>demTile(z+1,2*x+(i&1),2*y+(i>>1)))); if(!Q.some(Boolean)) throw new Error("no heights"); Q.forEach((S,i)=>{ if(!S) return; const ox=(i&1)*256, oy=(i>>1)*256; for(let j=0;j<256;j++) H.set(S.subarray(j*256,j*256+256),(oy+j)*n+ox); }); }
+  else { const S=await demTile(z,x,y); if(!S) throw new Error("no heights"); H.set(S); }
+  const c=cvs(n,n), g=c.getContext("2d"), im=g.createImageData(n,n), d=im.data;
+  for(let i=0;i<n*n;i++){ const v=H[i]===H[i]?H[i]:0, w=Math.round(Math.max(0,Math.min(65535.99,v+32768))*256), k=i*4; d[k]=(w>>16)&255; d[k+1]=(w>>8)&255; d[k+2]=w&255; d[k+3]=255; }
   g.putImageData(im,0,0); const blob=c.convertToBlob?await c.convertToBlob({type:"image/png"}):await new Promise(r=>c.toBlob(r,"image/png")); return blob.arrayBuffer(); }
 /* maplibre-contour 0.1.0 hands back its whole write buffer (zero padded): cut the tile at its last layer so MapLibre can read it */
-function trimPbf(buf){ const u=new Uint8Array(buf); let p=0; while(p<u.length&&u[p]===26){ p++; let l=0,sh=0,b; do{ b=u[p++]; l+=(b&127)*Math.pow(2,sh); sh+=7; }while(b&128); p+=l; } return p>0&&p<=u.length?buf.slice(0,p):buf; }
+function trimPbf(buf){ const u=new Uint8Array(buf); let p=0; while(p<u.length&&u[p]===26){ p++; let l=0,sh=0,b; do{ b=u[p++]; l+=(b&127)*Math.pow(2,sh); sh+=7; }while(b&128); p+=l; } return buf.slice(0,p>0&&p<=u.length?p:0); }
 let protoOn=false;
 function addProto(){ if(protoOn) return; protoOn=true; maplibregl.addProtocol("sidtopo",async(p,ac)=>{ const m=/sidtopo:\/\/([hs])\/(\d+)\/(\d+)\/(\d+)(?:\?r=(-?[\d.]+),(-?[\d.]+))?/.exec(p.url); if(!m) throw new Error("bad tile url");
   return {data:await tileImage(m[1],+m[2],+m[3],+m[4],+m[5],+m[6],ac&&ac.signal)}; });
@@ -22661,10 +22678,11 @@ const layersAll=()=>{ try{ return map.getStyle().layers||[]; }catch(e){ return [
 const firstId=f=>{ const l=layersAll().find(f); return l?l.id:undefined; };
 const isPlot=l=>l.source==="plots", isLb=l=>/^lb-/.test(l.id), isMine=l=>/^sidtopo-/.test(l.id);
 const setVis=(id,on)=>{ if(hasL(id)) map.setLayoutProperty(id,"visibility",on?"visible":"none"); };
-function ctStep(){ const z=Math.max(9,Math.min(17,Math.floor(map.getZoom()))); return CTH[z]; }
-function build(){ if(!TP.on||!ok()) return; if(!map.isStyleLoaded()){ map.once("idle",build); return; } addProto();
+function ctStep(){ const z=Math.max(9,Math.min(17,Math.floor(map.getZoom()))); return cth()[z]; }
+const styleUp=()=>!!(map.style&&map.style._loaded); let bldT=0;
+function build(){ if(!TP.on||!ok()) return; if(!styleUp()){ clearTimeout(bldT); bldT=setTimeout(build,150); return; } addProto();
   try{
-   if(!hasS(ID.dem)) map.addSource(ID.dem,{type:"raster-dem",...(HK.has&&HK.has()?{tiles:["sidtopodem://{z}/{x}/{y}"],tileSize:256,maxzoom:MAXZ}:{tiles:[DEM_URL],tileSize:DEM_SZ,maxzoom:DEM_MAXZ}),encoding:"terrarium",attribution:ATTR});
+   if(!hasS(ID.dem)) map.addSource(ID.dem,{type:"raster-dem",...(true?{tiles:["sidtopodem://{z}/{x}/{y}"],tileSize:256,maxzoom:MAXZ}:{tiles:[DEM_URL],tileSize:DEM_SZ,maxzoom:DEM_MAXZ}),encoding:"terrarium",attribution:ATTR});
    const below=firstId(isPlot)||firstId(isLb), above=firstId(isLb);
    if(!hasL("sidtopo-hs")) map.addLayer({id:"sidtopo-hs",type:"hillshade",source:ID.dem,layout:{visibility:"none"},paint:{"hillshade-exaggeration":.6,"hillshade-shadow-color":"#000000","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#202020"}},below);
    if(TP.range&&!hasS(ID.col)) map.addSource(ID.col,{type:"raster",tiles:["sidtopo://h/{z}/{x}/{y}?r="+TP.range[0]+","+TP.range[1]],tileSize:256,minzoom:6,maxzoom:MAXZ,attribution:ATTR});
@@ -22672,16 +22690,19 @@ function build(){ if(!TP.on||!ok()) return; if(!map.isStyleLoaded()){ map.once("
    if(!hasS(ID.slp)) map.addSource(ID.slp,{type:"raster",tiles:["sidtopo://s/{z}/{x}/{y}"],tileSize:256,minzoom:6,maxzoom:MAXZ,attribution:ATTR});
    if(!hasL(ID.slp)) map.addLayer({id:ID.slp,type:"raster",source:ID.slp,layout:{visibility:"none"},paint:{"raster-fade-duration":0,"raster-resampling":"linear"}},below);
    const vc=lv("ct").on?"visible":"none";
-   if(TP.lib){ if(!hasS(ID.ct)){ map.addSource(ID.ct,{type:"vector",tiles:[TP.lib.contourProtocolUrl({thresholds:CTH,contourLayer:"contours",elevationKey:"ele",levelKey:"level",extent:4096,buffer:1}).replace(/^dem-contour:/,"sidct:")],maxzoom:17,attribution:ATTR}); }
-     if(!hasL("sidtopo-ct-minor")) map.addLayer({id:"sidtopo-ct-minor",type:"line",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],0],layout:{visibility:vc},paint:{"line-color":"#ffe9b0","line-width":.7,"line-opacity":.8}},above);
-     if(!hasL("sidtopo-ct-major")) map.addLayer({id:"sidtopo-ct-major",type:"line",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],1],layout:{visibility:vc},paint:{"line-color":"#ffd25a","line-width":1.4,"line-opacity":.95}},above);
+   if(TP.lib){ if(!hasS(ID.ct)){ map.addSource(ID.ct,{type:"vector",tiles:[TP.lib.contourProtocolUrl({thresholds:cth(),contourLayer:"contours",elevationKey:"ele",levelKey:"level",extent:4096,buffer:1}).replace(/^dem\d*-contour:/,"sidct:")],maxzoom:17,attribution:ATTR}); }
+     if(!hasL("sidtopo-ct-minor")) map.addLayer({id:"sidtopo-ct-minor",type:"line",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],0],layout:{visibility:vc},paint:{"line-color":"#ffe9b0","line-width":1.1,"line-opacity":.8}},above);
+     if(!hasL("sidtopo-ct-major")) map.addLayer({id:"sidtopo-ct-major",type:"line",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],1],layout:{visibility:vc},paint:{"line-color":"#ffd25a","line-width":2,"line-opacity":.95}},above);
      if(!hasL("sidtopo-ct-lbl")) map.addLayer({id:"sidtopo-ct-lbl",type:"symbol",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],1],layout:{visibility:vc,"symbol-placement":"line","text-field":["concat",["to-string",["get","ele"]]," m"],"text-font":FONT,"text-size":11,"text-max-angle":35},paint:{"text-color":"#fff4cf","text-halo-color":"rgba(20,16,0,.85)","text-halo-width":1.6}},above); }
    if(!hasS(ID.pts)) map.addSource(ID.pts,{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+   if(!hasS("sidtopo-low")) map.addSource("sidtopo-low",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+   if(!hasL("sidtopo-low")) map.addLayer({id:"sidtopo-low",type:"fill",source:"sidtopo-low",paint:{"fill-antialias":false,"fill-color":["interpolate",["linear"],["get","d"],.75,"#38bdf8",3,"#1d4ed8"],"fill-opacity":.45}});
+   if(!hasS("sidtopo-cf")) map.addSource("sidtopo-cf",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+   if(!hasL("sidtopo-cf")) map.addLayer({id:"sidtopo-cf",type:"fill",source:"sidtopo-cf",paint:{"fill-antialias":false,"fill-color":["interpolate",["linear"],["get","d"],-3,"#1d4ed8",-.4,"#93c5fd",0,"#f5f5f5",.4,"#fdba74",3,"#b91c1c"],"fill-opacity":.72}});
    if(!hasL("sidtopo-pl")) map.addLayer({id:"sidtopo-pl",type:"line",source:ID.pts,filter:["==",["geometry-type"],"LineString"],paint:{"line-color":"#ff2d55","line-width":3,"line-dasharray":[2,1]}});
    if(!hasL("sidtopo-pp")) map.addLayer({id:"sidtopo-pp",type:"circle",source:ID.pts,filter:["==",["geometry-type"],"Point"],paint:{"circle-radius":["case",["==",["get","hov"],1],8,["==",["get","hov"],2],0,5.5],"circle-color":["case",["==",["get","hov"],1],"#ffd60a","#ff2d55"],"circle-stroke-color":"#fff","circle-stroke-width":["case",["==",["get","hov"],2],0,2]}});
-   if(!hasL("sidtopo-pt")) map.addLayer({id:"sidtopo-pt",type:"symbol",source:ID.pts,filter:["==",["geometry-type"],"Point"],layout:{"text-field":["get","t"],"text-font":FONT,"text-size":["case",["==",["get","hov"],2],10,12],"text-offset":["case",["==",["get","hov"],2],["literal",[0,1.1]],["literal",[0,-1.5]]],"text-allow-overlap":true},paint:{"text-color":"#fff","text-halo-color":"rgba(20,20,22,.9)","text-halo-width":2}});
   }catch(e){ console.error("land levels build",e); say("Land Levels: "+(e&&e.message||e),true); }
-  applyAll(); drawPts(); terrain(); legend(); }
+  drawPts.k=null; applyAll(); drawPts(OV.x); raise(); if(PF.cells) cfPaint(); terrain(); legend(); exSoon(); }
 function applyAll(){ if(!TP.on) return;
   const L=k=>lv(k);
   setVis("sidtopo-hs",L("hs").on); if(hasL("sidtopo-hs")) map.setPaintProperty("sidtopo-hs","hillshade-exaggeration",L("hs").op);
@@ -22689,7 +22710,7 @@ function applyAll(){ if(!TP.on) return;
   setVis(ID.slp,L("slp").on); if(hasL(ID.slp)) map.setPaintProperty(ID.slp,"raster-opacity",L("slp").op);
   ["sidtopo-ct-minor","sidtopo-ct-major","sidtopo-ct-lbl"].forEach(id=>setVis(id,L("ct").on)); const co=L("ct").op;
   if(hasL("sidtopo-ct-minor")){ map.setPaintProperty("sidtopo-ct-minor","line-opacity",.8*co); map.setPaintProperty("sidtopo-ct-major","line-opacity",.95*co); map.setPaintProperty("sidtopo-ct-lbl","text-opacity",co); }
-  baseLayers(); }
+  baseLayers(); syncX(); }
 
 /* base-map layers belong to the page: hide / dim them and put them back exactly when the mode closes */
 const WR=new Map();
@@ -22716,8 +22737,8 @@ function baseLayers(){ const sat=hasL("e"), ls=layersAll(), I=lv("img"), S1=lv("
 function restoreBase(){ try{ unwrapAll(); if(hasL("e")){ setVis("e",true); map.setPaintProperty("e","raster-opacity",1); }
   layersAll().filter(l=>isLb(l)||isPlot(l)||roadLike(l)).forEach(l=>{ if(isLb(l)) setVis(l.id,typeof LBL_ON==="undefined"||LBL_ON); else setVis(l.id,true); }); }catch(e){} }
 function teardown(){ guardMarkers(false); imageWorkerStop(); cancelAnimationFrame(hovRaf); hovRaf=0; hovE=null; clearTimeout(hovDelay); clearTimeout(hovRetry); restoreBase(); try{ if(map.getTerrain&&map.getTerrain()) map.setTerrain(null); if(TP.pixel0!=null&&map.setPixelRatio){ map.setPixelRatio(TP.pixel0); TP.pixel0=null; } }catch(e){} pitchBack();
-  ["sidtopo-pt","sidtopo-pp","sidtopo-pl","sidtopo-ct-lbl","sidtopo-ct-major","sidtopo-ct-minor",ID.slp,ID.col,"sidtopo-hs"].forEach(id=>{ try{ if(hasL(id)) map.removeLayer(id); }catch(e){} });
-  [ID.pts,ID.ct,ID.slp,ID.col,ID.dem,ID.terrain].forEach(id=>{ try{ if(hasS(id)) map.removeSource(id); }catch(e){} }); }
+  ["sidtopo-pp","sidtopo-pl","sidtopo-cf","sidtopo-low","sidtopo-ct-lbl","sidtopo-ct-major","sidtopo-ct-minor",ID.slp,ID.col,"sidtopo-hs"].forEach(id=>{ try{ if(hasL(id)) map.removeLayer(id); }catch(e){} });
+  ["sidtopo-cf","sidtopo-low",ID.pts,ID.ct,ID.slp,ID.col,ID.dem,ID.terrain].forEach(id=>{ try{ if(hasS(id)) map.removeSource(id); }catch(e){} }); }
 
 /* MapLibre 4.7.1 checks DOM-marker occlusion with synchronous GPU depth reads.
    During camera movement retain the last opacity; moveend performs the exact check.
@@ -22742,7 +22763,7 @@ function guardMarkers(on){ const proto=maplibregl.Marker&&maplibregl.Marker.prot
 
 /* ---------- 3D terrain (preview) ---------- */
 function pitchBack(){ if(TP.pitch0!=null){ try{ map.easeTo({pitch:TP.pitch0,duration:500}); }catch(e){} TP.pitch0=null; } }
-function terrain(){ if(!TP.on||!hasS(ID.dem)) return; try{ if(PREF.ter[0]){ guardMarkers(true); if(!hasS(ID.terrain)) map.addSource(ID.terrain,{type:"raster-dem",...(HK.has&&HK.has()?{tiles:["sidtopodem://{z}/{x}/{y}"],tileSize:256,maxzoom:MAXZ}:{tiles:[DEM_URL],tileSize:DEM_SZ,maxzoom:DEM_MAXZ}),encoding:"terrarium",attribution:ATTR}); const ex=+PREF.ter[1]||1, cur=map.getTerrain(); if(!cur||cur.source!==ID.terrain||cur.exaggeration!==ex) map.setTerrain({source:ID.terrain,exaggeration:ex}); if(map.getPixelRatio&&map.setPixelRatio){ if(TP.pixel0==null) TP.pixel0=map.getPixelRatio(); if(map.getPixelRatio()>1.25) map.setPixelRatio(1.25); } if(map.getPitch()<20&&TP.pitch0==null){ TP.pitch0=map.getPitch(); map.easeTo({pitch:40,duration:500}); } } else { guardMarkers(false); if(map.getTerrain()) map.setTerrain(null); if(TP.pixel0!=null&&map.setPixelRatio){ map.setPixelRatio(TP.pixel0); TP.pixel0=null; } pitchBack(); } }catch(e){ console.error("terrain",e); } }
+function terrain(){ if(!TP.on||!hasS(ID.dem)) return; try{ if(PREF.ter[0]){ guardMarkers(true); if(!hasS(ID.terrain)) map.addSource(ID.terrain,{type:"raster-dem",...((HK.has&&HK.has())||calN()?{tiles:["sidtopodem://{z}/{x}/{y}"],tileSize:256,maxzoom:MAXZ}:{tiles:[DEM_URL],tileSize:DEM_SZ,maxzoom:DEM_MAXZ}),encoding:"terrarium",attribution:ATTR}); const ex=+PREF.ter[1]||1, cur=map.getTerrain(); if(!cur||cur.source!==ID.terrain||cur.exaggeration!==ex) map.setTerrain({source:ID.terrain,exaggeration:ex}); if(map.getPixelRatio&&map.setPixelRatio){ if(TP.pixel0==null) TP.pixel0=map.getPixelRatio(); if(map.getPixelRatio()>1.25) map.setPixelRatio(1.25); } if(map.getPitch()<20&&TP.pitch0==null){ TP.pitch0=map.getPitch(); map.easeTo({pitch:40,duration:500}); } } else { guardMarkers(false); if(map.getTerrain()) map.setTerrain(null); if(TP.pixel0!=null&&map.setPixelRatio){ map.setPixelRatio(TP.pixel0); TP.pixel0=null; } pitchBack(); } }catch(e){ console.error("terrain",e); } }
 
 /* ---------- move / resize / fold helpers shared by the panel and the section window ---------- */
 function pinEl(el){ if(el.dataset.pin) return; const r=el.getBoundingClientRect(); el.style.left=r.left+"px"; el.style.top=r.top+"px"; el.style.width=r.width+"px"; el.style.right="auto"; el.style.bottom="auto"; el.style.boxSizing="border-box"; el.dataset.pin="1"; }
@@ -22759,7 +22780,7 @@ function boxResize(el,key,minW,minH,after){ const h=document.createElement("div"
   h.addEventListener("pointerdown",e=>{ if(innerWidth<=560||e.button>0) return; pinEl(el); const r=el.getBoundingClientRect(); st={x:e.clientX,y:e.clientY,w:r.width,h:r.height}; el.style.maxHeight="none"; try{ h.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); e.stopPropagation(); });
   h.addEventListener("pointermove",e=>{ if(!st) return; el.style.width=Math.max(minW,Math.min(innerWidth-8,st.w+e.clientX-st.x))+"px"; el.style.height=Math.max(minH,Math.min(innerHeight-8,st.h+e.clientY-st.y))+"px"; if(after) after(); });
   const end=()=>{ if(st){ st=null; saveBox(el,key); if(after) after(); } }; h.addEventListener("pointerup",end); h.addEventListener("pointercancel",end); }
-function accordion(){ const body=panel.querySelector(".tp-body"); let cur=null; [...body.children].forEach(k=>{ if(k.classList.contains("tp-sec")){ cur=document.createElement("div"); cur.className="tp-gp"; body.insertBefore(cur,k); cur.appendChild(k); const key=k.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); cur.dataset.g=key; const st=PREF.cl[key]!=null?PREF.cl[key]:(/3d|survey/.test(key)||(innerWidth<=820&&key==="layers")?1:0); cur.classList.toggle("cl",!!st); } else if(cur) cur.appendChild(k); }); }
+function accordion(){ const body=panel.querySelector(".tp-body"); let cur=null; [...body.children].forEach(k=>{ if(k.classList.contains("tp-sec")){ cur=document.createElement("div"); cur.className="tp-gp"; body.insertBefore(cur,k); cur.appendChild(k); const key=k.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); cur.dataset.g=key; const st=PREF.cl[key]!=null?PREF.cl[key]:(/survey|about/.test(key)||(innerWidth<=820&&key==="layers")?1:0); cur.classList.toggle("cl",!!st); } else if(cur) cur.appendChild(k); }); }
 const openTools=()=>{ const g=panel&&panel.querySelector('[data-g="tools"]'); if(g) g.classList.remove("cl"); };
 window.addEventListener("resize",()=>{ [panel,dock()].forEach(el=>{ if(!el) return; if(innerWidth<=560) unpinEl(el); else keepIn(el); }); });
 
@@ -22768,17 +22789,17 @@ const TOPO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 let panel=null, tag=null;
 function ui(){ if(panel) return; panel=document.createElement("div"); panel.id="tpPanel"; panel.hidden=true; panel.setAttribute("role","dialog"); panel.setAttribute("aria-label","Land Levels");
   panel.innerHTML=`<div class="tp-hd"><b>Land Levels</b><span class="tp-src" id="tpSrc"></span><button class="tp-ib" id="tpMin" title="Minimise" aria-label="Minimise">–</button><button class="tp-ib" id="tpX" title="Close Land Levels" aria-label="Close">×</button></div>
-  <div class="tp-body"><div class="tp-rd" id="tpRd"><span>Height —</span></div>
-   <div class="tp-sec">Layers</div><div id="tpLy"></div>
-   <div class="tp-sec">3D terrain (preview)</div><div class="tp-row" id="tpTerr"><input type="checkbox" id="tpTerrOn" aria-label="3D terrain"><span>Show in 3D · exaggeration <b id="tpExV"></b>×</span><input type="range" id="tpEx" min="1" max="3" step=".5" aria-label="Exaggeration"></div>
-   <div class="tp-sec">Tools</div><div class="tp-bts"><button class="tp-bt" data-t="pt">Point height</button><button class="tp-bt" data-t="prof" title="Draw a line, see distance, a level profile and a 3D block">Section</button><button class="tp-bt" data-t="slope">Slope A→B</button><button class="tp-bt" id="tpClr">Clear</button></div>
+  <div class="tp-body"><div class="tp-seg" role="group" aria-label="View"><button type="button" data-v2="contours" title="Hillshade and contour lines">Contours</button><button type="button" data-v2="slope" title="Slope colours, measured over about 60 m">Slope</button><button type="button" data-v2="height" title="Colour by height">Height</button><button type="button" data-v2="clean" title="Only the map">Clean</button></div><div class="tp-rd" id="tpRd"><span>Height —</span></div>
+   <div class="tp-sec">Tools</div><div class="tp-tl"><button type="button" class="tp-bt" data-t="prof" aria-pressed="false" title="Draw a line from point to point: distances, level profile and 3D block"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M3 16l5-6 4 4 4-7 5 5"/></svg><span>Section</span></button><button type="button" class="tp-bt" data-t="plat" aria-pressed="false" title="Draw an area: balanced level, cut and fill, seen on the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l5-5h13l-5 5z"/><path d="M3 15v4h13v-4M16 19l5-5v-4"/></svg><span>Platform</span></button><button type="button" class="tp-bt" data-t="pt" aria-pressed="false" title="Read the height of a point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.7-6-10a6 6 0 0 1 12 0c0 4.300-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><span>Point height</span></button><button type="button" class="tp-bt" data-t="slope" aria-pressed="false" title="Slope between two points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18L21 8z"/></svg><span>Slope A→B</span></button><button type="button" class="tp-bt" data-t="cal" aria-pressed="false" title="Set the model to a surveyed level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 21h8"/><path d="M12 5h7l-2 3 2 3h-7"/></svg><span>Known level</span></button><button type="button" class="tp-bt" id="tpClr" title="Clear what is drawn and end the tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Clear</span></button></div>
    <div class="tp-res" id="tpRes"></div>
-   <div class="tp-note">Heights: Copernicus 30 m model, captured 2011–15 (the newest free model; the old one was from 2000). It is a surface model: buildings, trees and road embankments of that time are in it, and anything built after 2015 is not. Slope is measured over about 60 m. <details class="tp-lic"><summary>Data licence</summary>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Tiles: Mapterhorn (mapterhorn.com).</details> Use them for planning only, not for earthworks levels: those need a survey.</div></div>`;
+   <div class="tp-sec">On the map</div><label class="tp-row x"><input type="checkbox" data-x="sp"><span>Spot levels</span></label><label class="tp-row x"><input type="checkbox" data-x="fl"><span>Water flow and low spots</span></label><div class="tp-note" id="tpXn" style="margin:0 0 4px" hidden></div><div class="tp-row" id="tpTerr"><input type="checkbox" id="tpTerrOn" aria-label="3D terrain"><span>3D terrain, height <b id="tpExV"></b>×</span><input type="range" id="tpEx" min="1" max="3" step=".5" aria-label="Exaggeration"></div>
+   <div class="tp-sec">Layers</div><div id="tpLy"></div>
+   <div class="tp-sec">About the heights</div><div class="tp-note">Copernicus 30 m model, captured 2011–15 (the newest free model). The tiles are rounded to 0.5 m; the rounding steps are smoothed out, never by more than the rounding itself. It is a surface model: buildings, trees and road embankments of that time are in it, and anything built after 2015 is not. Slope is measured over about 60 m. Use it for planning, not for earthworks levels: those need a survey. <details class="tp-lic"><summary>Data licence</summary>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Tiles: Mapterhorn (mapterhorn.com).</details></div></div>`;
   if(HK.ui){ try{ HK.ui(panel); }catch(e){ console.error("panel extras",e); } }
   try{ accordion(); }catch(e){ console.error("sections",e); }
   document.body.appendChild(panel); const dk=document.createElement("div"); dk.id="tpSec"; dk.hidden=true; dk.setAttribute("role","region"); dk.setAttribute("aria-label","Land section");
   dk.innerHTML=`<div class="sc-hd"><b>Land section</b><span class="sc-len" id="scLen"></span><span class="tp-src" id="scSrc"></span><div class="sc-tabs"><button data-v="2d" class="on">Profile</button><button data-v="3d">3D block</button></div><button class="sc-b" id="scCsv" title="Download the levels as CSV">CSV</button><button class="sc-b" id="scPng" title="Save this picture">PNG</button><button class="tp-ib" id="scMn" title="Minimise" aria-label="Minimise">–</button><button class="tp-ib" id="scX" title="Close the section" aria-label="Close section">×</button></div>
-   <div class="sc-rd" id="scRd"></div><div class="sc-cv"><canvas id="scCv" aria-label="Section chart"></canvas><div class="sc-ex" id="scExW" hidden>Height ×<input type="range" id="scEx" min="1" max="10" step=".5" aria-label="Height exaggeration"><b id="scExV"></b></div></div><div class="sc-st" id="scSt"></div>`;
+   <div class="sc-rd" id="scRd"></div><div class="sc-cv"><canvas id="scCv" aria-label="Section chart"></canvas><div class="sc-ex" id="scExW" hidden>Height ×<input type="range" id="scEx" min="1" max="10" step=".5" aria-label="Height exaggeration"><b id="scExV"></b></div></div><div class="sc-gr"><label title="A straight design line from start to end: red = cut, blue = fill"><input type="checkbox" id="scGr"> Design grade</label><span id="scGrI" hidden><label>Start <input type="number" step="0.1" id="scGa"> m</label> <label>End <input type="number" step="0.1" id="scGb"> m</label> <b id="scGo"></b></span></div><div class="sc-st" id="scSt"></div>`;
   document.body.appendChild(dk); tag=document.createElement("div"); tag.id="tpTag"; tag.hidden=true; document.body.appendChild(tag);
   const ly=panel.querySelector("#tpLy"); ly.innerHTML=LY.map(([k,n])=>`<label class="tp-row" data-k="${k}"><input type="checkbox" data-c="${k}" aria-label="${n}"><span>${n}</span><input type="range" min="0" max="100" data-o="${k}" aria-label="${n} opacity"></label><div class="tp-lg" data-lg="${k}" hidden></div>`).join("");
   panel.addEventListener("input",e=>{ const t=e.target; if(t.dataset.c){ const k=t.dataset.c; setLv(k,t.checked); if(k==="col"&&t.checked) colOn(); if(k==="ct"&&t.checked) ctRebuild(); applyAll(); legend(); }
@@ -22787,17 +22808,19 @@ function ui(){ if(panel) return; panel=document.createElement("div"); panel.id="
     else if(t.id==="tpEx"){ PREF.ter[1]=+t.value; q("#tpExV").textContent=t.value; savePref(); if(PREF.ter[0]) terrain(); } });
   panel.addEventListener("click",e=>{ const sc=e.target.closest(".tp-sec"); if(sc&&sc.parentElement.classList.contains("tp-gp")){ const g=sc.parentElement; g.classList.toggle("cl"); PREF.cl[g.dataset.g]=g.classList.contains("cl")?1:0; savePref(); return; } const b=e.target.closest("button"); if(!b) return;
     if(b.id==="tpX") setOn(false); else if(b.id==="tpMin"){ panel.classList.toggle("min"); PREF.min=panel.classList.contains("min")?1:0; savePref(); avoidSoon(); }
-    else if(b.dataset.t) setTool(TP.tool===b.dataset.t?null:b.dataset.t); else if(b.id==="tpClr"){ TP.pts=[]; TP.res=null; SC.fin=false; secHide(); q("#tpRes").innerHTML=""; drawPts(); }
-    else if(b.id==="tpFit"){ colRefit(); } else if(b.id==="tpDone"){ finishProf(); } else if(b.id==="tpUndo"){ TP.pts.pop(); if(TP.pts.length<2) SC.fin=false; toolUpd(); } else if(b.id==="tpNew"){ SC.fin=false; TP.pts=[]; secHide(); drawPts(); guide(); } });
+    else if(b.dataset.t) setTool(TP.tool===b.dataset.t?null:b.dataset.t); else if(b.id==="tpClr") setTool(null); else if(b.dataset.v2) setView(b.dataset.v2); else if(b.id==="tpSelPl"){ const R=selRing(); if(R){ TP.pts=R; finishPlat(); fitPts(); } } else if(b.id==="pfBal"){ PF.L=+PF.mean.toFixed(2); pfUi(); } else if(b.id==="pfCsv") pfCsv(); else if(b.id==="calOk") calSave(); else if(b.dataset.calx!=null){ CAL.splice(+b.dataset.calx,1); calDone("Known level removed"); }
+    else if(b.id==="tpFit"){ colRefit(); } else if(b.id==="tpDone"){ finishProf(); }  });
+  panel.addEventListener("input",e=>{ const i=e.target; if(i.dataset.x){ PREF.x=PREF.x||{}; PREF.x[i.dataset.x]=i.checked?1:0; savePref(); exRun(); } else if(i.id==="pfL"||i.id==="pfR"){ const v=parseFloat(i.value); if(isFinite(v)){ PF.L=v; const o=q(i.id==="pfL"?"#pfR":"#pfL"); if(o) o.value=v; pfOut(); } } else if(i.id==="pfF"){ PF.fall=Math.max(0,Math.min(20,parseFloat(i.value)||0)); pfOut(); } else if(i.id==="pfD"){ PF.dir=+i.value; pfOut(); } else if(i.id==="tpCi"){ PREF.ci=+i.value; savePref(); ctRebuild(); } });
+  panel.addEventListener("keydown",e=>{ if(e.target.matches("input,select")){ e.stopPropagation(); if(e.key==="Enter"&&e.target.id==="calH") calSave(); } });
   boxDrag(panel,panel.querySelector(".tp-hd"),"p"); boxResize(panel,"p",230,120); restoreBox(panel,"p");
   panel.addEventListener("pointerdown",e=>e.stopPropagation()); panel.addEventListener("wheel",e=>e.stopPropagation(),{passive:true}); panel.addEventListener("dblclick",e=>e.stopPropagation()); }
 function syncUi(){ if(!panel) return; LY.forEach(([k])=>{ const c=lv(k), row=panel.querySelector(`.tp-row[data-k="${k}"]`); row.querySelector("input[type=checkbox]").checked=c.on; row.querySelector("input[type=range]").value=Math.round(c.op*100);
     let na=false; if((k==="img")&&!hasL("e")) na=true; if(k==="rd"&&hasL("e")) na=true; if(k==="ct"&&!TP.lib) na=true; row.classList.toggle("off",na); row.title=na?(k==="ct"?"Contour library not loaded":k==="rd"?"The satellite picture already shows the roads":"Only on the satellite map"):""; });
-  q("#tpTerrOn").checked=!!PREF.ter[0]; q("#tpEx").value=PREF.ter[1]; q("#tpExV").textContent=PREF.ter[1]; panel.classList.toggle("min",!!PREF.min); q("#tpSrc").textContent=sourceOf().txt; }
+  q("#tpTerrOn").checked=!!PREF.ter[0]; q("#tpEx").value=PREF.ter[1]; q("#tpExV").textContent=PREF.ter[1]; panel.classList.toggle("min",!!PREF.min); q("#tpSrc").textContent=sourceOf().txt; syncX(); syncTools(); }
 function legend(){ if(!panel) return; const set=(k,h)=>{ const d=panel.querySelector(`[data-lg="${k}"]`); if(!d) return; d.hidden=!h; d.innerHTML=h||""; };
   const c=lv("col"); set("col",c.on&&TP.range?`<div class="tp-grad" style="background:linear-gradient(90deg,${RAMP.join(",")})"></div><div><span>${TP.range[0]} m</span><span>${Math.round((TP.range[0]+TP.range[1])/2)} m</span><span>${TP.range[1]} m</span> <button class="tp-bt sm" id="tpFit" title="Fit the colours to the heights on screen">Fit to view</button></div>`:"");
   set("slp",lv("slp").on?`<div class="tp-cls">${SLP.map(s=>`<i style="--c:${s[1]}">${s[2]}</i>`).join("")}</div>`:"");
-  const st=ctStep(); set("ct",lv("ct").on&&TP.lib?`Every <b>${st[0]} m</b>, labelled every <b>${st[1]} m</b> (changes with zoom)`:"");
+  const st=ctStep(); set("ct",lv("ct").on&&TP.lib?`Every <b>${st[0]} m</b>, labelled every <b>${st[1]} m</b> <select id="tpCi" aria-label="Contour interval">${[0,1,2,5,10,20].map(c=>`<option value="${c}"${c===(+PREF.ci||0)?" selected":""}>${c?c+" m":"Auto"}</option>`).join("")}</select>${st[0]<2?"<br>1 m lines are finer than the ±"+ERR+" m of the satellite model: shape only.":""}`:"");
   syncUi(); }
 function ctRebuild(){ try{ ["sidtopo-ct-lbl","sidtopo-ct-major","sidtopo-ct-minor"].forEach(id=>{ if(hasL(id)) map.removeLayer(id); }); if(hasS(ID.ct)) map.removeSource(ID.ct); }catch(e){} build(); }
 async function colOn(){ if(TP.range&&hasS(ID.col)) return; const r=await fitRange(); if(!r){ say("No height data for this view",true); return; } TP.range=r; if(hasS(ID.col)){ try{ map.removeLayer(ID.col); map.removeSource(ID.col); }catch(e){} } build(); }
@@ -22819,6 +22842,7 @@ const onMove=e=>{
   hovE=e;
   const sample=()=>{ hovRaf=0; if(!TP.on||!hovE||map.isMoving()) return;
     try{ const ll=pointLL(hovE); showRd(ll,hovE.clientX,hovE.clientY);
+      if(TP.tool==="plat"&&!PF.fin&&TP.pts.length){ const l=TP.pts[TP.pts.length-1]; drawPts({c:ll,t:fmtD(hav(l,ll)),line:1}); }
       if(TP.tool==="prof"){ const P=TP.pts;
         if(P.length&&!SC.fin){ let tot=0; for(let i=1;i<P.length;i++) tot+=hav(P[i-1],P[i]); const l=P[P.length-1]; drawPts({c:ll,t:fmtD(tot+hav(l,ll)),line:[[l[0],l[1]],ll],hov:0}); }
         else if(SC.fin||!P.length) nearLine(hovE);
@@ -22832,28 +22856,157 @@ const onMove=e=>{
 };
 const onCentre=()=>{ if(!TP.on||matchMedia("(hover:hover)").matches) return; const c=map.getCenter(); showRd([c.lng,c.lat]); };
 const onZoomEnd=()=>{ if(TP.on) legend(); };
-let styleT=0; const onStyle=()=>{ if(!TP.on) return; clearTimeout(styleT); styleT=setTimeout(()=>{ if(!TP.on||!map.isStyleLoaded()) return; if(!hasS(ID.dem)){ WR.clear(); build(); } },80); };
+let styleT=0; const onStyle=()=>{ if(!TP.on) return; clearTimeout(styleT); styleT=setTimeout(()=>{ if(!TP.on||!styleUp()) return; if(!hasS(ID.dem)){ WR.clear(); build(); } else raise(); },80); };
 
 /* ---------- tools: point, profile, slope A to B ---------- */
 const R6=6371008.8, rad=d=>d*Math.PI/180;
 const hav=(a,b)=>{ const dp=rad(b[1]-a[1]), dl=rad(b[0]-a[0]); const h=Math.sin(dp/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dl/2)**2; return 2*R6*Math.asin(Math.min(1,Math.sqrt(h))); };
 const fmtD=m=>m>=1000?(m/1000).toFixed(2)+" km":Math.round(m)+" m";
 const sgn=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+" m";
-function setTool(t){ if(t) openTools(); TP.tool=t; TP.pts=[]; TP.res=null; SC.fin=false; secHide(); q("#tpRes").innerHTML=""; panel.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); document.body.classList.toggle("tp-pick",!!t); drawPts();
-  const h={pt:"Tap the map to read heights.",prof:"Tap points along the line (distances show on the map). Double-tap, Enter or Finish cuts the section.",slope:"Tap point A, then point B."}[t]; if(t) q("#tpRes").innerHTML=`<div class="tp-note" style="margin:0">${h}</div>`; }
-function drawPts(extra){ if(!hasS(ID.pts)) return; const F=[]; const n=TP.pts.length, pr=TP.tool==="prof";
-  if((pr||TP.tool==="slope")&&n>1) F.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:TP.pts.map(p=>[p[0],p[1]])}});
-  let cum=0; TP.pts.forEach((p,i)=>{ let t=p[2]||(TP.tool==="slope"?(i?"B":"A"):""); if(pr){ if(i) cum+=hav(TP.pts[i-1],p); t=i?fmtD(cum):"A"; if(i&&n>2) F.push({type:"Feature",properties:{t:fmtD(hav(TP.pts[i-1],p)),hov:2},geometry:{type:"Point",coordinates:[(p[0]+TP.pts[i-1][0])/2,(p[1]+TP.pts[i-1][1])/2]}}); }
-    F.push({type:"Feature",properties:{t,hov:0},geometry:{type:"Point",coordinates:[p[0],p[1]]}}); });
-  if(extra){ if(extra.line) F.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:extra.line}}); F.push({type:"Feature",properties:{hov:extra.hov==null?1:extra.hov,t:extra.t||""},geometry:{type:"Point",coordinates:extra.c}}); } try{ map.getSource(ID.pts).setData({type:"FeatureCollection",features:F}); }catch(e){} }
-async function onPick(ll){ if(TP.tool==="pt"){ const h=await elevAt(ll[0],ll[1]); if(TP.pts.length>=8) TP.pts.shift(); TP.pts.push([ll[0],ll[1],h==null?"—":h.toFixed(1)+" m",h]); drawPts();
-    q("#tpRes").innerHTML=TP.pts.slice().reverse().map(p=>`<div class="tp-card"><b>${p[3]==null?"—":p[3].toFixed(1)+" m"}</b>${badge(p[0],p[1])}<div class="tp-kv"><span>Position</span><span>${p[1].toFixed(5)}, ${p[0].toFixed(5)}</span></div></div>`).join(""); return; }
-  if(TP.tool==="slope"){ if(TP.pts.length>=2) TP.pts=[]; TP.pts.push([ll[0],ll[1]]); drawPts(); if(TP.pts.length===2) await slopeRes(); else q("#tpRes").innerHTML='<div class="tp-note" style="margin:0">Now tap point B.</div>'; return; }
-  if(TP.tool==="prof"){ if(SC.fin){ TP.pts=[]; SC.fin=false; secHide(); } TP.pts.push([ll[0],ll[1]]); drawPts(); toolUpd(); } }
-function toolUpd(){ drawPts(); if(TP.tool==="prof"){ if(TP.pts.length>1) profDone(); else { SC.fin=false; secHide(); q("#tpRes").innerHTML=TP.pts.length?`<div class="tp-note" style="margin:0">Tap the next point.</div>`:""; if(!TP.pts.length) guide(); } } }
 async function slopeRes(){ const [a,b]=TP.pts, ha=await elevAt(a[0],a[1]), hb=await elevAt(b[0],b[1]), d=hav(a,b); if(ha==null||hb==null){ q("#tpRes").innerHTML='<div class="tp-card">No height data here (—)</div>'; return; }
-  a[2]="A "+ha.toFixed(1); b[2]="B "+hb.toFixed(1); drawPts(); const dh=hb-ha, sl=d>0?dh/d*100:0, small=Math.abs(dh)<ERR;
+  a[2]="A "+ha.toFixed(1); b[2]="B "+hb.toFixed(1); drawPts(); const dh=hb-ha, sl=d>0?dh/d*100:0, small=Math.abs(dh)<ERR; if(TP.tool!=="slope") return; TP.res=(sl>0?"+":sl<0?"−":"")+Math.abs(sl).toFixed(2)+" % · "+fmtD(d); drawPts();
   q("#tpRes").innerHTML=`<div class="tp-card"><b>${Math.abs(sl).toFixed(2)} %</b> ${sl>0?"up":sl<0?"down":"flat"} A→B ${badge(a[0],a[1])}<div class="tp-kv"><span>Distance</span><span>${fmtD(d)}</span><span>Level A</span><span>${ha.toFixed(1)} m</span><span>Level B</span><span>${hb.toFixed(1)} m</span><span>Difference</span><span>${sgn(dh)}</span><span>Angle</span><span>${(Math.atan(Math.abs(dh)/Math.max(d,1e-6))*180/Math.PI).toFixed(2)}°</span></div>${small?`<div class="tp-note">The height difference is smaller than the ±${ERR} m accuracy: treat this slope as an indication only.</div>`:""}</div>`; }
+/* ============ V167: map overlay (always on top), section line, platform, known levels, spot levels, water flow ============ */
+/* The drawn line, points and labels live in an SVG above every map layer and above the drawing canvas, so nothing can cover them. */
+const OV={el:null,x:null,raf:0};
+const NS="http://www.w3.org/2000/svg";
+function ovEl(){ const c=map.getContainer(); if(!OV.el){ OV.el=document.createElementNS(NS,"svg"); OV.el.id="tpOv"; } if(OV.el.parentNode!==c) c.appendChild(OV.el); return OV.el; }
+const ovSoon=()=>{ if(!OV.raf) OV.raf=requestAnimationFrame(()=>{ OV.raf=0; ovDraw(); }); };
+const PJ=p=>map.project([p[0],p[1]]);
+const n1=v=>(Math.round(v*10)/10).toFixed(1);
+function txt(x,y,t,c){ return `<text x="${n1(x)}" y="${n1(y)}"${c?` class="${c}"`:""}>${esc(t)}</text>`; }
+function ovDraw(){ if(!TP.on){ if(OV.el) OV.el.innerHTML=""; return; } const el=ovEl(); let h=""; const P=TP.pts, tool=TP.tool, W=el.clientWidth||map.getContainer().clientWidth, H=map.getContainer().clientHeight;
+  const line=(A,c)=>{ const d=A.map((p,i)=>(i?"L":"M")+n1(p.x)+" "+n1(p.y)).join(""); return `<path class="cs" d="${d}"/><path class="${c||"ln"}" d="${d}"/>`; };
+  if(EX.sp) EX.sp.forEach(s=>{ const p=PJ(s); if(p.x<0||p.y<0||p.x>W||p.y>H) return; h+=`<path class="sp" d="M${n1(p.x-3)} ${n1(p.y)}h6M${n1(p.x)} ${n1(p.y-3)}v6"/>`+txt(p.x,p.y-6,s[2].toFixed(1),"spt"); });
+  if(EX.fl) EX.fl.forEach(a=>{ const p=PJ(a), q2=PJ([a[2],a[3]]), dx=q2.x-p.x, dy=q2.y-p.y, L=Math.hypot(dx,dy)||1, u=dx/L, v=dy/L, s=Math.min(22,9+a[4]*3), x1=p.x+u*s, y1=p.y+v*s; if(p.x<-20||p.y<-20||p.x>W+20||p.y>H+20) return; const o=Math.min(1,.45+a[4]*.14).toFixed(2);
+    h+=`<path class="fl" style="opacity:${o}" d="M${n1(p.x)} ${n1(p.y)}L${n1(x1)} ${n1(y1)}M${n1(x1-u*5-v*3.5)} ${n1(y1-v*5+u*3.5)}L${n1(x1)} ${n1(y1)}L${n1(x1-u*5+v*3.5)} ${n1(y1-v*5-u*3.5)}"/>`; });
+  const S=P.map(PJ);
+  if(tool==="prof"&&P.length){ const pd=SC.fin&&profData;
+    if(pd){ const V=pd.V.map(v=>{ const p=PJ(v.c); p.h=v.h; p.d=v.d; return p; }); h+=`<path class="cs" d="${V.map((p,i)=>(i?"L":"M")+n1(p.x)+" "+n1(p.y)).join("")}"/>`; let cur=null,d=""; for(let i=1;i<V.length;i++){ const c=slpCol((V[i].h-V[i-1].h)/Math.max(1e-6,V[i].d-V[i-1].d)*100); if(c!==cur){ if(d) h+=`<path class="sl" style="stroke:${cur}" d="${d}"/>`; cur=c; d=`M${n1(V[i-1].x)} ${n1(V[i-1].y)}`; } d+=`L${n1(V[i].x)} ${n1(V[i].y)}`; } if(d) h+=`<path class="sl" style="stroke:${cur}" d="${d}"/>`; }
+    else if(S.length>1) h+=line(S);
+    if(!SC.fin&&OV.x&&OV.x.line){ const a=S[S.length-1], b=PJ(OV.x.c); h+=`<path class="cs" d="M${n1(a.x)} ${n1(a.y)}L${n1(b.x)} ${n1(b.y)}"/><path class="rb" d="M${n1(a.x)} ${n1(a.y)}L${n1(b.x)} ${n1(b.y)}"/>`+txt(b.x,b.y-14,OV.x.t||""); }
+    let cum=0; S.forEach((p,i)=>{ if(i){ const a=S[i-1], d=hav(P[i-1],P[i]); cum+=d; if(S.length>2&&Math.hypot(p.x-a.x,p.y-a.y)>70) h+=txt((p.x+a.x)/2,(p.y+a.y)/2-7,fmtD(d),"sm"); } });
+    cum=0; S.forEach((p,i)=>{ if(i) cum+=hav(P[i-1],P[i]); const last=i===S.length-1; h+=`<circle class="pt" data-h="${i}" cx="${n1(p.x)}" cy="${n1(p.y)}" r="7"/>`+txt(p.x,p.y-13,i===0?"A":(last&&SC.fin?"B · ":"")+fmtD(cum)); }); }
+  if(tool==="slope"&&S.length){ if(S.length>1){ h+=line(S); h+=txt((S[0].x+S[1].x)/2,(S[0].y+S[1].y)/2-8,(TP.res||"")); } S.forEach((p,i)=>{ h+=`<circle class="pt" data-h="${i}" cx="${n1(p.x)}" cy="${n1(p.y)}" r="7"/>`+txt(p.x,p.y-13,P[i][2]||(i?"B":"A")); }); }
+  if(tool==="pt") S.forEach((p,i)=>{ h+=`<circle class="pt" cx="${n1(p.x)}" cy="${n1(p.y)}" r="6"/>`+txt(p.x,p.y-12,P[i][2]||""); });
+  if(tool==="plat"&&S.length){ const d=S.map((p,i)=>(i?"L":"M")+n1(p.x)+" "+n1(p.y)).join(""); h+=`<path class="cs" d="${d}${PF.fin?"Z":""}"/><path class="${PF.fin?"pg":"ln"}" d="${d}${PF.fin?"Z":""}"/>`;
+    if(!PF.fin&&OV.x&&OV.x.line){ const a=S[S.length-1], b=PJ(OV.x.c), z=S[0]; h+=`<path class="rb" d="M${n1(a.x)} ${n1(a.y)}L${n1(b.x)} ${n1(b.y)}${S.length>1?`L${n1(z.x)} ${n1(z.y)}`:""}"/>`+txt(b.x,b.y-14,OV.x.t||""); }
+    S.forEach((p,i)=>{ const j=(i+1)%S.length; if((PF.fin||j)&&S.length>1&&S.length<=12&&Math.hypot(S[j].x-p.x,S[j].y-p.y)>60) h+=txt((S[j].x+p.x)/2,(S[j].y+p.y)/2-6,fmtD(hav(P[i],P[j])),"sm"); }); if(S.length<=40) S.forEach((p,i)=>{ h+=`<circle class="pt" data-h="${i}" cx="${n1(p.x)}" cy="${n1(p.y)}" r="6.5"/>`; }); }
+  if(tool==="cal"){ CAL.forEach(c=>{ const p=PJ([c.lon,c.lat]); h+=`<circle class="pt cal" cx="${n1(p.x)}" cy="${n1(p.y)}" r="7"/>`+txt(p.x,p.y-13,c.h.toFixed(2)+" m"); }); S.forEach(p=>{ h+=`<circle class="pt" cx="${n1(p.x)}" cy="${n1(p.y)}" r="7"/>`; }); }
+  if(OV.x&&!OV.x.line){ const p=PJ(OV.x.c); h+=`<circle class="pt hv" cx="${n1(p.x)}" cy="${n1(p.y)}" r="8"/>`+txt(p.x,p.y-15,OV.x.t||""); }
+  if(el._h!==h){ el._h=h; el.innerHTML=h; } }
+/* the same line goes into the map itself too, so it is in the Photo picture */
+function drawPts(extra){ OV.x=extra||null; ovSoon(); if(!hasS(ID.pts)) return; const F=[], C=TP.pts.map(p=>[p[0],p[1]]); if(C.length>1&&/^(prof|slope|plat)$/.test(TP.tool||"")) F.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:TP.tool==="plat"&&PF.fin?C.concat([C[0]]):C}}); C.forEach(c=>F.push({type:"Feature",properties:{t:"",hov:0},geometry:{type:"Point",coordinates:c}}));
+  const k=JSON.stringify(F); if(drawPts.k===k&&drawPts.s===map.getSource(ID.pts)) return; drawPts.k=k; drawPts.s=map.getSource(ID.pts); try{ drawPts.s.setData({type:"FeatureCollection",features:F}); }catch(e){} }
+
+/* ---------- the small bar over the map while a tool is on ---------- */
+let hud=null; const TNAME={pt:"Point height",prof:"Section",slope:"Slope A→B",plat:"Platform",cal:"Known level"};
+function hudUpd(){ const c=map.getContainer(); if(!hud){ hud=document.createElement("div"); hud.id="tpHud"; hud.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; e.stopPropagation(); const a=b.dataset.a; if(a==="undo") undoPt(); else if(a==="fin") finishTool(); else if(a==="new") newShape(); else if(a==="end") setTool(null); }); }
+  if(hud.parentNode!==c) c.appendChild(hud); const t=TP.tool; hud.hidden=!TP.on||!t; if(hud.hidden) return; const n=TP.pts.length, B=(a,l,on,k)=>`<button type="button" data-a="${a}"${on?"":" disabled"}${k?` class="${k}"`:""}>${l}</button>`; let m="", b="";
+  if(t==="prof"||t==="plat"){ const fin=t==="prof"?SC.fin:PF.fin, need=t==="prof"?2:3; let L=0; for(let i=1;i<n;i++) L+=hav(TP.pts[i-1],TP.pts[i]);
+    if(fin){ m=t==="prof"?fmtD(L)+" · drag a point to adjust":"drag a corner to adjust"; b=B("new","New",true); } else { m=n===0?(t==="prof"?"tap the start point":"tap the corners of the area"):n<need?n+(n>1?" points":" point")+" · tap the next one":n+" points"+(t==="prof"?" · "+fmtD(L):""); b=B("undo","Undo",n>0)+B("fin","Finish",n>=need,"go"); } }
+  else m={pt:"tap the map to read heights",slope:n===1?"tap point B":n===2?"drag A or B to adjust":"tap point A",cal:"tap the point whose level you know"}[t];
+  hud.innerHTML=`<b>${TNAME[t]}</b><span>${m}</span>${b}${B("end","Done",true)}`; hudPos(); }
+/* centred in the free part of the map, beside the panel */
+function hudPos(){ if(!hud||hud.hidden||innerWidth<=560) { if(hud) hud.style.left=""; return; } const c=map.getContainer().getBoundingClientRect(); let l=0; if(panel&&!panel.hidden&&!panel.closest("#wsBar")){ const r=panel.getBoundingClientRect(), h=hud.getBoundingClientRect(); if(r.left<c.left+c.width*.4&&r.top<h.bottom+10&&r.bottom>h.top-10) l=Math.max(0,r.right-c.left); } const w=c.width-l, hw=hud.offsetWidth; hud.style.left=Math.round(w>hw+16?l+w/2:c.width/2)+"px"; }
+
+/* ---------- tools ---------- */
+function syncTools(){ if(!panel) return; panel.querySelectorAll("[data-t]").forEach(b=>{ const on=b.dataset.t===TP.tool; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); }); document.body.classList.toggle("tp-pick",TP.on&&!!TP.tool); try{ if(TP.tool) map.doubleClickZoom.disable(); else if(TP.dz){ map.doubleClickZoom.enable(); } }catch(e){} hudUpd(); }
+function setTool(t){ t=t||null; if(t&&!TP.tool){ try{ TP.dz=map.doubleClickZoom.isEnabled(); }catch(e){} } if(t) openTools(); TP.tool=t; TP.pts=[]; TP.res=null; SC.fin=false; pfReset(); secHide(); if(q("#tpRes")) q("#tpRes").innerHTML=""; syncTools(); drawPts(); if(t) guideT(); }
+const GUIDE={pt:"Tap the map to read heights.",prof:"Tap points along the line. Double-tap, Enter or Finish cuts the section; then drag any point to adjust it.",slope:"Tap point A, then point B.",plat:"Tap the corners of the platform, then Finish. You get the balanced level and the cut and fill.",cal:"Tap a point whose real level you know (a surveyed point), then type its level. The model around it is shifted to match."};
+function guideT(){ const r=q("#tpRes"); if(!r||!TP.tool) return; let h=`<div class="tp-note" style="margin:0">${GUIDE[TP.tool]}</div>`; if(TP.tool==="plat"&&selRing()) h+=`<div class="tp-bts" style="margin-top:5px"><button class="tp-bt" id="tpSelPl">Use the selected plot</button></div>`; if(TP.tool==="cal") h+=calList(); r.innerHTML=h; }
+const guide=guideT;
+function newShape(){ SC.fin=false; pfReset(); TP.pts=[]; TP.res=null; secHide(); drawPts(); guideT(); hudUpd(); }
+function undoPt(){ if(TP.tool==="plat"){ if(PF.fin) return; TP.pts.pop(); if(!TP.pts.length) guideT(); } else if(TP.tool==="prof"){ if(SC.fin) return; TP.pts.pop(); toolUpd(); } drawPts(); hudUpd(); }
+function finishTool(){ if(TP.tool==="prof") finishProf(); else if(TP.tool==="plat") finishPlat(); }
+async function onPick(ll){ const t=TP.tool;
+  if(t==="pt"){ const p=[ll[0],ll[1],"…",null]; if(TP.pts.length>=8) TP.pts.shift(); TP.pts.push(p); drawPts(); const h=await elevAt(ll[0],ll[1]); if(TP.tool!=="pt") return; p[2]=h==null?"—":h.toFixed(1)+" m"; p[3]=h; drawPts();
+    q("#tpRes").innerHTML=TP.pts.slice().reverse().map(p=>`<div class="tp-card"><b>${p[3]==null?"—":p[3].toFixed(1)+" m"}</b>${badge(p[0],p[1])}<div class="tp-kv"><span>Position</span><span>${p[1].toFixed(5)}, ${p[0].toFixed(5)}</span></div></div>`).join(""); return; }
+  if(t==="slope"){ if(TP.pts.length>=2){ TP.pts=[]; TP.res=null; } TP.pts.push([ll[0],ll[1]]); drawPts(); hudUpd(); if(TP.pts.length===2) await slopeRes(); else q("#tpRes").innerHTML='<div class="tp-note" style="margin:0">Now tap point B.</div>'; return; }
+  if(t==="prof"){ if(SC.fin){ TP.pts=[]; SC.fin=false; secHide(); } TP.pts.push([ll[0],ll[1]]); toolUpd(); hudUpd(); return; }
+  if(t==="plat"){ if(PF.fin) return; TP.pts.push([ll[0],ll[1]]); drawPts(); hudUpd(); return; }
+  if(t==="cal"){ TP.pts=[[ll[0],ll[1]]]; drawPts(); calAsk(ll); } }
+function toolUpd(){ drawPts(); if(TP.tool==="prof"){ if(TP.pts.length>1) profDone(); else { SC.fin=false; secHide(); if(TP.pts.length) q("#tpRes").innerHTML=`<div class="tp-note" style="margin:0">Tap the next point.</div>`; else guideT(); } } }
+/* a dragged point */
+function movePt(i,ll,end){ const p=TP.pts[i]; if(!p) return; p[0]=ll[0]; p[1]=ll[1]; if(TP.tool==="slope") p[2]=""; drawPts(); const now=Date.now(); if(!end&&now-(movePt.t||0)<90) return; movePt.t=now;
+  if(TP.tool==="prof"&&TP.pts.length>1) profDone(); else if(TP.tool==="slope"&&TP.pts.length===2) slopeRes(); else if(TP.tool==="plat"&&PF.fin&&end) pfCalc(true); }
+/* free part of the map: right of the panel, above the section window */
+function freePad(){ const c=map.getContainer().getBoundingClientRect(), pad={left:50,right:50,top:120,bottom:60}; const d=dock(); if(d&&!d.hidden&&!d.classList.contains("min")){ const r=d.getBoundingClientRect(); if(r.top>c.top+c.height*.3) pad.bottom=Math.max(pad.bottom,c.bottom-r.top+40); } if(panel&&!panel.hidden&&!panel.closest("#wsBar")){ const r=panel.getBoundingClientRect(); if(r.width<c.width*.5&&r.left<c.left+c.width*.3&&r.height>200) pad.left=Math.max(pad.left,r.right-c.left+40); }
+  if(pad.top+pad.bottom>c.height-80){ pad.top=50; pad.bottom=Math.min(pad.bottom,c.height-130); } if(pad.left+pad.right>c.width-80) pad.left=50; return pad; }
+function fitPts(){ const P=TP.pts; if(P.length<2) return; const c=map.getContainer(), pad=freePad(); if(P.every(p=>{ const s=PJ(p); return s.x>=pad.left-30&&s.x<=c.clientWidth-pad.right+30&&s.y>=pad.top-40&&s.y<=c.clientHeight-pad.bottom+20; })) return;
+  const xs=P.map(p=>p[0]), ys=P.map(p=>p[1]); try{ const cam=map.cameraForBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:pad,bearing:map.getBearing(),maxZoom:map.getZoom()}); if(cam) map.easeTo({center:cam.center,zoom:cam.zoom,bearing:map.getBearing(),duration:600}); }catch(e){} }
+
+/* ---------- platform: cut and fill of a drawn area, seen on the map ---------- */
+const PF={fin:false,cells:null,L:null,fall:0,dir:180,area:0,tok:0,mean:0,a:0};
+function pfReset(){ PF.fin=false; PF.cells=null; PF.L=null; PF.tok++; cfData(null); }
+function selRing(){ try{ const it=typeof selRows==="function"?selRows():[]; if(it.length!==1) return null; const f=S.geo.features.find(f=>f.properties.k===it[0].k), g=f&&f.geometry; const r=!g?null:g.type==="Polygon"?g.coordinates[0]:g.type==="MultiPolygon"?g.coordinates[0][0]:null; return r&&r.length>3?r.slice(0,-1).map(p=>[p[0],p[1]]):null; }catch(e){ return null; } }
+function finishPlat(){ if(TP.tool!=="plat"||TP.pts.length<3||PF.fin) return; PF.fin=true; drawPts(); hudUpd(); pfCalc(); }
+async function pfCalc(keep){ const R=TP.pts.map(p=>[p[0],p[1]]), tok=++PF.tok, la0=R.reduce((t,p)=>t+p[1],0)/R.length, lo0=R.reduce((t,p)=>t+p[0],0)/R.length, kx=111320*Math.cos(rad(la0)), ky=110850;
+  const Q=R.map(p=>[(p[0]-lo0)*kx,(p[1]-la0)*ky]); let A=0; Q.forEach((a,i)=>{ const b=Q[(i+1)%Q.length]; A+=a[0]*b[1]-b[0]*a[1]; }); A=Math.abs(A)/2; if(A<20){ q("#tpRes").innerHTML='<div class="tp-card">The area is too small.</div>'; return; }
+  const inn=(x,y)=>{ let c=false; for(let i=0,j=Q.length-1;i<Q.length;j=i++) if(((Q[i][1]>y)!==(Q[j][1]>y))&&(x<(Q[j][0]-Q[i][0])*(y-Q[i][1])/(Q[j][1]-Q[i][1])+Q[i][0])) c=!c; return c; };
+  const st=Math.max(2,Math.sqrt(A/1600)), xs=Q.map(p=>p[0]), ys=Q.map(p=>p[1]), C=[]; for(let y=Math.min(...ys)+st/2;y<Math.max(...ys);y+=st) for(let x=Math.min(...xs)+st/2;x<Math.max(...xs);x+=st) if(inn(x,y)) C.push({x,y,lon:lo0+x/kx,lat:la0+y/ky});
+  const H=await Promise.all(C.map(c=>elevAt(c.lon,c.lat))); if(tok!==PF.tok||TP.tool!=="plat") return; const G=C.filter((c,i)=>{ c.h=H[i]; return c.h!=null; }); if(G.length<3){ q("#tpRes").innerHTML='<div class="tp-card">No height data here (—)</div>'; return; }
+  PF.cells=G; PF.area=A; PF.a=A/G.length; PF.st=st; PF.kx=kx; PF.ky=ky; PF.cx=G.reduce((t,c)=>t+c.x,0)/G.length; PF.cy=G.reduce((t,c)=>t+c.y,0)/G.length; PF.mean=G.reduce((t,c)=>t+c.h,0)/G.length; if(!keep||PF.L==null) PF.L=+PF.mean.toFixed(2); pfUi(); }
+const pfZ=c=>PF.L-PF.fall/100*((c.x-PF.cx)*Math.sin(rad(PF.dir))+(c.y-PF.cy)*Math.cos(rad(PF.dir)));
+function pfSum(){ let cut=0,fill=0,mc=0,mf=0; PF.cells.forEach(c=>{ const d=c.h-pfZ(c); if(d>0){ cut+=d; if(d>mc) mc=d; } else { fill-=d; if(-d>mf) mf=-d; } }); return {cut:cut*PF.a,fill:fill*PF.a,mc,mf}; }
+const nfm=v=>Math.round(v).toLocaleString("en-US");
+function pfUi(){ const G=PF.cells; let mn=1e9,mx=-1e9; G.forEach(c=>{ if(c.h<mn) mn=c.h; if(c.h>mx) mx=c.h; }); const c0=G[0], span=Math.max(2,mx-mn);
+  q("#tpRes").innerHTML=`<div class="tp-card"><b>Platform ${nfm(PF.area)} m²</b>${badge(c0.lon,c0.lat)}<div class="tp-kv"><span>Ground now</span><span>${mn.toFixed(1)} to ${mx.toFixed(1)} m (mean ${PF.mean.toFixed(1)})</span></div>
+   <div class="pf-l"><label for="pfL">Level</label><input type="number" id="pfL" step="0.1" value="${PF.L.toFixed(2)}"><span>m</span><button class="tp-bt sm" id="pfBal" title="The level where cut and fill are equal">Balance</button></div>
+   <input type="range" id="pfR" min="${(mn-span*.3).toFixed(2)}" max="${(mx+span*.3).toFixed(2)}" step="0.05" value="${PF.L}" aria-label="Platform level">
+   <div class="pf-l"><label for="pfF">Fall</label><input type="number" id="pfF" step="0.1" min="0" max="20" value="${PF.fall}"><span>% toward</span><select id="pfD" aria-label="Fall direction">${["N","NE","E","SE","S","SW","W","NW"].map((n,i)=>`<option value="${i*45}"${PF.dir===i*45?" selected":""}>${n}</option>`).join("")}</select></div>
+   <div id="pfO"></div><div class="tp-bts" style="margin-top:6px"><button class="tp-bt sm" id="pfCsv">CSV</button></div></div>`; pfOut(); }
+function pfOut(){ const s=pfSum(), o=q("#pfO"); if(!o) return; const src=sourceOf(PF.cells[0].lon,PF.cells[0].lat), t=Math.max(1,s.cut+s.fill), net=s.cut-s.fill;
+  o.innerHTML=`<div class="pf-bar"><i style="width:${(s.cut/t*100).toFixed(1)}%"></i></div><div class="tp-kv"><span><em class="k c"></em>Cut</span><span>${nfm(s.cut)} m³ · up to ${s.mc.toFixed(1)} m</span><span><em class="k f"></em>Fill</span><span>${nfm(s.fill)} m³ · up to ${s.mf.toFixed(1)} m</span><span>${net>=0?"Surplus":"To bring in"}</span><span>${nfm(Math.abs(net))} m³</span></div>
+   ${src.kind==="est"?`<div class="tp-note">Estimate from the 30 m satellite model, no bulking factor. Each 10 cm of level error changes the net by ${nfm(PF.area*.1)} m³: a survey is needed for earthworks.</div>`:`<div class="tp-note">From the uploaded survey, no bulking factor.</div>`}`; cfPaint(); }
+let cfT=0; function cfPaint(){ clearTimeout(cfT); cfT=setTimeout(()=>{ if(!PF.cells||TP.tool!=="plat") return; const hx=PF.st/2/PF.kx, hy=PF.st/2/PF.ky; cfData(PF.cells.map(c=>({type:"Feature",properties:{d:+(c.h-pfZ(c)).toFixed(2)},geometry:{type:"Polygon",coordinates:[[[c.lon-hx,c.lat-hy],[c.lon+hx,c.lat-hy],[c.lon+hx,c.lat+hy],[c.lon-hx,c.lat+hy],[c.lon-hx,c.lat-hy]]]}}))); },30); }
+function cfData(F){ if(hasS("sidtopo-cf")) try{ map.getSource("sidtopo-cf").setData({type:"FeatureCollection",features:F||[]}); }catch(e){} }
+function pfCsv(){ if(!PF.cells) return; const r=["lat,lon,ground_m,platform_m,cut_fill_m"]; PF.cells.forEach(c=>{ const z=pfZ(c); r.push([c.lat.toFixed(6),c.lon.toFixed(6),c.h.toFixed(2),z.toFixed(2),(z-c.h).toFixed(2)].join(",")); }); dl("platform-cut-fill.csv",new Blob(["\uFEFF"+r.join("\n")],{type:"text/csv;charset=utf-8"})); }
+
+/* ---------- known levels: shift the satellite model to surveyed points (kept in this browser, per user) ---------- */
+let CAL=[]; const CAL_IN=3000, CAL_OUT=5000;
+const calLoad=()=>{ CAL=(Array.isArray(PREF.cal)?PREF.cal:[]).filter(c=>c&&isFinite(c.lon)&&isFinite(c.lat)&&isFinite(c.d)&&isFinite(c.h)); };
+const calN=()=>CAL.length, calSig=()=>CAL.map(c=>[c.lon.toFixed(5),c.lat.toFixed(5),c.d.toFixed(2)].join(":")).join("|");
+/* full shift within 3 km, fading to nothing at 5 km; several points are weighted by distance */
+function calOff(lon,lat){ if(!CAL.length) return 0; let sw=0,s=0,near=1e18; const kx=111320*Math.cos(rad(lat)); for(const c of CAL){ const D=Math.hypot((c.lon-lon)*kx,(c.lat-lat)*110850); if(D>CAL_OUT) continue; if(D<near) near=D; const w=1/(D*D+400); sw+=w; s+=w*c.d; } if(!sw) return 0; return s/sw*Math.max(0,Math.min(1,(CAL_OUT-near)/(CAL_OUT-CAL_IN))); }
+function calTile(z,x,y,H){ if(!CAL.length) return; const n=Math.pow(2,z)*256, ll=(px,py)=>[(x*256+px)/n*360-180, Math.atan(Math.sinh(Math.PI*(1-2*(y*256+py)/n)))*180/Math.PI], M=33, g=new Float32Array(M*M); let any=false; for(let j=0;j<M;j++) for(let i=0;i<M;i++){ const p=ll(i*8,j*8), v=calOff(p[0],p[1]); g[j*M+i]=v; if(v) any=true; } if(!any) return;
+  for(let j=0;j<256;j++){ const v=(j+.5)/8, b=v|0, fv=v-b; for(let i=0;i<256;i++){ const u=(i+.5)/8, a=u|0, fu=u-a, k=b*M+a; H[j*256+i]+=(g[k]*(1-fu)+g[k+1]*fu)*(1-fv)+(g[k+M]*(1-fu)+g[k+M+1]*fu)*fv; } } }
+function calList(){ return CAL.length?`<div class="tp-vl">${CAL.map((c,i)=>`<div><span>${c.h.toFixed(2)} m · model shifted ${sgn(c.d)}</span><button class="tp-bt sm" data-calx="${i}">Remove</button></div>`).join("")}</div>`:""; }
+async function calAsk(ll){ const h=await elevAt(ll[0],ll[1]); if(TP.tool!=="cal"||!TP.pts.length) return; const r=q("#tpRes"), sv=sourceOf(ll[0],ll[1]).kind==="sv"; if(h==null){ r.innerHTML='<div class="tp-card">No height data here (—)</div>'; return; }
+  if(sv){ r.innerHTML='<div class="tp-card">A survey already covers this point: it does not need a known level.</div>'+calList(); return; }
+  TP.res={h}; r.innerHTML=`<div class="tp-card"><b>Known level</b><div class="tp-kv"><span>Model reads</span><span>${h.toFixed(1)} m</span></div><div class="pf-l"><label for="calH">Real level</label><input type="number" id="calH" step="0.01" placeholder="${h.toFixed(2)}"><span>m</span><button class="tp-bt sm" id="calOk">Save</button></div><div class="tp-note">Shifts the model within 3 km of this point (fading out by 5 km). Kept in this browser, for you only.</div></div>`+calList(); const i=q("#calH"); if(i) i.focus(); }
+async function calSave(){ const v=parseFloat((q("#calH")||{}).value), p=TP.pts[0]; if(!isFinite(v)||!p||!TP.res){ say("Type the real level in metres",true); return; } const d=v-(TP.res.h-calOff(p[0],p[1])); if(Math.abs(d)>40){ say("That is "+Math.abs(d).toFixed(0)+" m away from the model: check the level or the point",true); return; }
+  const near=CAL.findIndex(c=>hav([c.lon,c.lat],p)<5); const o={lon:p[0],lat:p[1],h:v,d:+d.toFixed(3)}; if(near>=0) CAL[near]=o; else CAL.push(o); await calDone("Model shifted "+sgn(d)+" around this point"); }
+async function calDone(m){ PREF.cal=CAL; savePref(); TP.pts=[]; TP.res=null; drawPts(); guideT(); say(m); try{ const t2=window.SID_TOPO2&&SID_TOPO2._t; if(t2){ t2.ST.clear(); t2.SUM.clear(); } }catch(e){} await refresh(); exRun(); }
+
+/* ---------- spot levels and water flow over the view ---------- */
+const EX={sp:null,fl:null,tok:0}; let exT=0; const exSoon=()=>{ clearTimeout(exT); exT=setTimeout(exRun,260); };
+async function exRun(){ if(!TP.on) return; const tok=++EX.tok, x=PREF.x||{}, c=map.getContainer(), W=c.clientWidth, H=c.clientHeight, z=map.getZoom(); if(!x.sp) EX.sp=null; if(!x.fl){ EX.fl=null; lowData(null); } note();
+  const grid=st=>{ const a=[]; for(let py=st*.6;py<H;py+=st) for(let px=st*.6;px<W;px+=st){ try{ const l=map.unproject([px,py]); a.push([l.lng,l.lat]); }catch(e){} } return a; };
+  if(x.sp){ const g=grid(Math.max(110,Math.min(150,W/8))), h=await Promise.all(g.map(p=>elevAt(p[0],p[1]))); if(tok!==EX.tok||!TP.on) return; EX.sp=g.map((p,i)=>[p[0],p[1],h[i]]).filter(p=>p[2]!=null); }
+  if(x.fl){ if(z<12){ EX.fl=null; lowData(null); } else { const g=grid(54), out=await Promise.all(g.map(async p=>{ const m=45, dx=m/(111320*Math.cos(rad(p[1]))), dy=m/110850; const [e,w,n,s]=await Promise.all([elevAt(p[0]+dx,p[1]),elevAt(p[0]-dx,p[1]),elevAt(p[0],p[1]+dy),elevAt(p[0],p[1]-dy)]); if([e,w,n,s].some(v=>v==null)) return null; const gx=(e-w)/(2*m), gy=(n-s)/(2*m), sl=Math.hypot(gx,gy)*100; if(sl<.25) return null; const u=-gx/(sl/100), v=-gy/(sl/100); return [p[0],p[1],p[0]+u*dx,p[1]+v*dy,sl]; })); if(tok!==EX.tok||!TP.on) return; EX.fl=out.filter(Boolean); ovSoon(); await lowSpots(tok); } }
+  ovSoon(); }
+async function lowSpots(tok){ const T2=window.SID_TOPO2&&SID_TOPO2._t; if(!T2||!T2.depressions) return; const b=map.getBounds(), D=await T2.depressions([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]).catch(()=>null); if(tok!==EX.tok||!TP.on||!D) return; const F=[], hx=D.cell/2/D.kx, hy=D.cell/2/D.ky;
+  for(let j=0;j<D.h&&F.length<4000;j++) for(let i=0;i<D.w;i++){ const lon=D.bx[0]+i*D.cell/D.kx, lat=D.bx[1]+j*D.cell/D.ky, d=D.depth(lon,lat); if(d>=.75) F.push({type:"Feature",properties:{d:+d.toFixed(1)},geometry:{type:"Polygon",coordinates:[[[lon-hx,lat-hy],[lon+hx,lat-hy],[lon+hx,lat+hy],[lon-hx,lat+hy],[lon-hx,lat-hy]]]}}); } EX.low=F.length; lowData(F); note(); }
+function lowData(F){ if(hasS("sidtopo-low")) try{ map.getSource("sidtopo-low").setData({type:"FeatureCollection",features:F||[]}); }catch(e){} }
+function note(){ const d=panel&&panel.querySelector("#tpXn"); if(!d) return; const x=PREF.x||{}; d.hidden=!x.fl; d.textContent=!x.fl?"":map.getZoom()<12?"Zoom in to see the water flow.":"Arrows point downhill. Blue = ground lower than everything around it by 0.75 m or more, where water may stand (indicative)."; }
+
+/* ---------- views: one tap, and the buttons always show what is really on ---------- */
+const VW={contours:{hs:1,ct:1,col:0,slp:0},slope:{hs:0,ct:1,col:0,slp:1},height:{hs:1,ct:1,col:1,slp:0},clean:{hs:0,ct:0,col:0,slp:0}};
+const viewNow=()=>Object.keys(VW).find(k=>Object.entries(VW[k]).every(([l,on])=>lv(l).on===!!on))||"";
+function setView(k){ const v=VW[k]; if(!v) return; Object.entries(v).forEach(([l,on])=>setLv(l,!!on)); if(v.col) colOn(); applyAll(); legend(); }
+const LSRC={hs:ID.dem,col:ID.col,slp:ID.slp,ct:ID.ct,img:"e"};
+let stT=0; const stSoon=()=>{ if(!stT) stT=setTimeout(()=>{ stT=0; syncX(); },180); };
+function syncX(){ if(!panel||!TP.on) return; const v=viewNow(); panel.querySelectorAll("[data-v2]").forEach(b=>{ const on=b.dataset.v2===v; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); }); const x=PREF.x||{}; panel.querySelectorAll("[data-x]").forEach(i=>{ i.checked=!!x[i.dataset.x]; });
+  Object.entries(LSRC).forEach(([k,s])=>{ const r=panel.querySelector(`.tp-row[data-k="${k}"]`); if(!r) return; let ld=false; if(lv(k).on&&!r.classList.contains("off")){ if(!hasS(s)) ld=k!=="img"; else try{ ld=!map.isSourceLoaded(s); }catch(e){} } r.classList.toggle("ld",ld); }); }
+/* keep my line and cells above the 3D plan layer */
+function raise(){ try{ const O=map.style._order, i=O.indexOf("sid-plan3d"); if(i<0) return; ["sidtopo-low","sidtopo-cf","sidtopo-pl","sidtopo-pp"].forEach(id=>{ const k=map.style._order.indexOf(id); if(k>=0&&k<map.style._order.indexOf("sid-plan3d")) map.moveLayer(id); }); }catch(e){} }
+let vw0=null; const onViewEnd=()=>{ if(!TP.on) return; exSoon(); ovSoon(); hudPos(); if(lv("col").on&&TP.range){ const c=map.getCenter(), z=map.getZoom(); if(vw0){ const p=map.project(vw0.c), W=map.getContainer().clientWidth, H=map.getContainer().clientHeight; if(Math.abs(z-vw0.z)<1.2&&Math.abs(p.x-W/2)<W*.6&&Math.abs(p.y-H/2)<H*.6) return; } vw0={c:[c.lng,c.lat],z}; colRefit(); } };
+/* keys while a levels tool is on (the drawing workspace asks here first, so Esc never closes the workspace) */
+function toolKey(e){ if(!TP.on||!TP.tool) return false; const k=e.key, stop=()=>{ e.preventDefault(); e.stopImmediatePropagation(); return true; }; if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||"")) return false;
+  const draft=(TP.tool==="prof"&&!SC.fin||TP.tool==="plat"&&!PF.fin)&&TP.pts.length;
+  if(k==="Escape"){ if(draft) newShape(); else setTool(null); return stop(); } if(k==="Enter"){ finishTool(); return stop(); } if(draft&&(k==="Backspace"||k==="Delete"||((e.metaKey||e.ctrlKey)&&k.toLowerCase()==="z"))){ undoPt(); return stop(); } return false; }
+
 /* ---------- section: a drawn line with distances, a profile and a 3D block, linked to the map ---------- */
 const SC={v:"2d",hov:null,src:"",yaw:-.38,pitch:.5,ex:3,grid:null,fin:false,tok:0,pts3:[],drag:null};
 let profData=null;
@@ -22861,7 +23014,6 @@ const nice=(lo,hi,n)=>{ const r=Math.max(1e-9,hi-lo), raw=r/n, p=Math.pow(10,Mat
 const slpCol=s=>{ s=Math.abs(s); for(const c of SLP) if(s<c[0]) return c[1]; return SLP[SLP.length-1][1]; };
 const rampAt=t=>{ t=Math.max(0,Math.min(1,t))*(RAMP.length-1); const i=Math.min(RAMP.length-2,Math.floor(t)), f=t-i, a=hexRGB(RAMP[i]), b=hexRGB(RAMP[i+1]); return [0,1,2].map(k=>a[k]+(b[k]-a[k])*f); };
 const dock=()=>q("#tpSec");
-const guide=()=>{ q("#tpRes").innerHTML='<div class="tp-note" style="margin:0">Tap points along the line (distances show on the map). Double-tap, Enter or Finish to cut the section.</div>'; };
 function secHide(){ SC.tok++; SC.hov=null; SC.grid=null; profData=null; const d=dock(); if(d) d.hidden=true; }
 function hovPt(d){ const pd=profData; if(!pd||d==null) return null; const V=pd.V; let i=0; while(i<V.length-2&&V[i+1].d<d) i++; const a=V[i], b=V[i+1], f=b.d>a.d?Math.max(0,Math.min(1,(d-a.d)/(b.d-a.d))):0;
   return {d:a.d+(b.d-a.d)*f,h:a.h+(b.h-a.h)*f,c:[a.c[0]+(b.c[0]-a.c[0])*f,a.c[1]+(b.c[1]-a.c[1])*f],sl:b.d>a.d?(b.h-a.h)/(b.d-a.d)*100:0}; }
@@ -22869,14 +23021,17 @@ function secRead(b){ const el=q("#scRd"); if(!el||!profData) return; const V=pro
   if(!b){ el.innerHTML='<span class="mut">Slide along the chart or the line on the map</span>'; return; }
   const dv=b.h-V[0].h; el.innerHTML=`<span>Distance <b>${fmtD(b.d)}</b></span><span>Level <b>${b.h.toFixed(1)} m</b></span><span>Slope <b style="color:${slpCol(b.sl)}">${b.sl>0?"+":b.sl<0?"−":""}${Math.abs(b.sl).toFixed(1)} %</b></span><span>vs start <b>${sgn(dv)}</b></span>`; }
 function setHov(d,src){ SC.hov=d; SC.src=src||""; secDraw(); const b=hovPt(d); secRead(b); if(b) drawPts({c:b.c,t:b.h.toFixed(1)+" m"}); else drawPts(); }
-function secShow(){ const d=dock(), pd=profData; if(!d||!pd) return; d.hidden=false; if(innerWidth<=900) panel.classList.add("min");
+function secShow(){ const d=dock(), pd=profData; if(!d||!pd) return; d.hidden=false; if(innerWidth<=900&&!panel.closest("#wsBar")) panel.classList.add("min");
   q("#scLen").textContent=fmtD(pd.L); const s=sourceOf(pd.P[0][0],pd.P[0][1]), sp=q("#scSrc"); sp.textContent=s.txt; sp.classList.toggle("sv",s.kind==="sv");
   q("#scSt").innerHTML=[["Start",pd.V[0].h.toFixed(1)+" m"],["End",pd.V[pd.V.length-1].h.toFixed(1)+" m"],["Net",sgn(pd.net)],["Lowest",pd.mn.h.toFixed(1)+" m"],["Highest",pd.mx.h.toFixed(1)+" m"],["Rise",pd.rise.toFixed(1)+" m"],["Fall",pd.fall.toFixed(1)+" m"],["Avg slope",pd.avgS.toFixed(1)+" %"],["Max slope",pd.maxS.toFixed(1)+" %"]].map(a=>`<div><small>${a[0]}</small><b>${a[1]}</b></div>`).join("");
-  q("#scEx").value=SC.ex; q("#scExV").textContent=SC.ex; q("#scExW").hidden=SC.v!=="3d"; secRead(hovPt(SC.hov)); secDraw(); }
+  q("#scEx").value=SC.ex; q("#scExV").textContent=SC.ex; q("#scExW").hidden=SC.v!=="3d"; secRead(hovPt(SC.hov)); grUpd(); secDraw(); }
 function sizeCv(){ const c=q("#scCv"); if(!c) return null; const dpr=Math.min(2,window.devicePixelRatio||1), W=c.clientWidth, H=c.clientHeight; if(W<10||H<10) return null; if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); } const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); return {c,g,W,H}; }
+function grUpd(set){ const pd=profData, c=q("#scGr"); if(!pd||!c) return; const V=pd.V; if(!SC.gr||SC.gr.key!==pd.key) SC.gr={on:!!(SC.gr&&SC.gr.on),a:+V[0].h.toFixed(1),b:+V[V.length-1].h.toFixed(1),key:pd.key}; const G=SC.gr; if(set){ G.on=c.checked; const a=parseFloat(q("#scGa").value), b=parseFloat(q("#scGb").value); if(set!=="on"){ if(isFinite(a)) G.a=a; if(isFinite(b)) G.b=b; } }
+  c.checked=G.on; q("#scGrI").hidden=!G.on; if(!set||set==="on"){ q("#scGa").value=G.a; q("#scGb").value=G.b; } let cu=0,fi=0,mc=0,mf=0; for(let i=1;i<V.length;i++){ const w=V[i].d-V[i-1].d, z=(V[i].h+V[i-1].h)/2-(G.a+(G.b-G.a)*(V[i].d+V[i-1].d)/2/pd.L); if(z>0){ cu+=z*w; mc=Math.max(mc,z); } else { fi-=z*w; mf=Math.max(mf,-z); } }
+  q("#scGo").textContent=`${((G.b-G.a)/pd.L*100).toFixed(2)} % · cut ${Math.round(cu)} m³ and fill ${Math.round(fi)} m³ per metre of width · deepest ${mc.toFixed(1)} m, highest ${mf.toFixed(1)} m`; }
 function secDraw(){ const d=dock(); if(!d||d.hidden||!profData) return; if(SC.v==="3d") sec3D(); else sec2D(); }
 function sec2D(){ const z=sizeCv(); if(!z) return; const {c,g,W,H}=z, {V,mn,mx,L,seg}=profData, padL=44, padR=14, padT=24, padB=24;
-  let lo=mn.h, hi=mx.h; if(hi-lo<2){ lo-=1; hi+=1; } const m=(hi-lo)*.12; lo-=m; hi+=m*1.4;
+  const gr0=SC.gr&&SC.gr.on?SC.gr:null; let lo=mn.h, hi=mx.h; if(gr0){ lo=Math.min(lo,gr0.a,gr0.b); hi=Math.max(hi,gr0.a,gr0.b); } if(hi-lo<2){ lo-=1; hi+=1; } const m=(hi-lo)*.12; lo-=m; hi+=m*1.4;
   const X=d=>padL+(d/L)*(W-padL-padR), Y=h=>padT+(1-(h-lo)/(hi-lo))*(H-padT-padB); c._g={padL,padR,W};
   g.font="10px -apple-system,Inter,sans-serif"; g.lineWidth=1; g.textBaseline="alphabetic";
   nice(lo,hi,4).forEach(h=>{ const y=Y(h); g.strokeStyle="rgba(255,255,255,.1)"; g.beginPath(); g.moveTo(padL,y); g.lineTo(W-padR,y); g.stroke(); g.fillStyle="rgba(255,255,255,.65)"; g.textAlign="right"; g.fillText(h%1?h.toFixed(1):h+" m",padL-5,y+3); });
@@ -22884,6 +23039,7 @@ function sec2D(){ const z=sizeCv(); if(!z) return; const {c,g,W,H}=z, {V,mn,mx,L
   const gr=g.createLinearGradient(0,padT,0,H-padB); gr.addColorStop(0,"rgba(255,210,90,.38)"); gr.addColorStop(1,"rgba(255,210,90,.03)");
   g.beginPath(); V.forEach((s,i)=>{ i?g.lineTo(X(s.d),Y(s.h)):g.moveTo(X(s.d),Y(s.h)); }); g.lineTo(X(V[V.length-1].d),H-padB); g.lineTo(X(V[0].d),H-padB); g.closePath(); g.fillStyle=gr; g.fill();
   for(let i=1;i<seg.length-1;i++){ const x=X(seg[i]); g.setLineDash([3,3]); g.strokeStyle="rgba(255,255,255,.35)"; g.beginPath(); g.moveTo(x,padT); g.lineTo(x,H-padB); g.stroke(); g.setLineDash([]); g.fillStyle="rgba(255,255,255,.8)"; g.fillText(String(i),x,padT-8); }
+  if(gr0){ const Z=d=>gr0.a+(gr0.b-gr0.a)*d/L; for(let i=1;i<V.length;i++){ const p=V[i-1], s=V[i], up=(p.h+s.h)/2>(Z(p.d)+Z(s.d))/2; g.beginPath(); g.moveTo(X(p.d),Y(p.h)); g.lineTo(X(s.d),Y(s.h)); g.lineTo(X(s.d),Y(Z(s.d))); g.lineTo(X(p.d),Y(Z(p.d))); g.closePath(); g.fillStyle=up?"rgba(224,83,47,.6)":"rgba(47,127,224,.6)"; g.fill(); } g.strokeStyle="#fff"; g.lineWidth=1.8; g.setLineDash([7,4]); g.beginPath(); g.moveTo(X(0),Y(gr0.a)); g.lineTo(X(L),Y(gr0.b)); g.stroke(); g.setLineDash([]); }
   g.lineWidth=2.6; g.lineJoin="round"; g.lineCap="round"; for(let i=1;i<V.length;i++){ g.strokeStyle=slpCol((V[i].h-V[i-1].h)/Math.max(1e-6,V[i].d-V[i-1].d)*100); g.beginPath(); g.moveTo(X(V[i-1].d),Y(V[i-1].h)); g.lineTo(X(V[i].d),Y(V[i].h)); g.stroke(); }
   const lab=(p,col,up)=>{ const x=X(p.d), y=Y(p.h); g.beginPath(); g.arc(x,y,4,0,7); g.fillStyle=col; g.fill(); g.strokeStyle="#fff"; g.lineWidth=1.5; g.stroke(); g.fillStyle="#fff"; g.font="700 10px -apple-system,Inter,sans-serif"; g.textAlign=x>W-70?"right":x<padL+40?"left":"center"; g.fillText((up?"▲ ":"▼ ")+p.h.toFixed(1)+" m",x+(g.textAlign==="right"?6:g.textAlign==="left"?-6:0),y+(up?-9:16)); g.font="10px -apple-system,Inter,sans-serif"; };
   lab(mx,"#ff453a",true); if(mn!==mx) lab(mn,"#5ac8fa",false);
@@ -22925,12 +23081,13 @@ function sec3D(){ const z=sizeCv(); if(!z) return; const {g,W,H}=z, G=SC.grid, p
   g.font="10px -apple-system,Inter,sans-serif"; g.fillStyle="rgba(255,255,255,.55)"; g.textAlign="left"; g.fillText("Front face = your line · drag to rotate · double-tap resets",8,12); g.fillText("terrain "+Math.round(Wd)+" m deep · height ×"+ex,8,H-8);
   const gx=W-120, gy=H-14; const gr=g.createLinearGradient(gx,0,gx+100,0); RAMP.forEach((c,i)=>gr.addColorStop(i/(RAMP.length-1),c)); g.fillStyle=gr; g.fillRect(gx,gy-6,100,6); g.fillStyle="rgba(255,255,255,.7)"; g.textAlign="left"; g.fillText(G.hmin.toFixed(0),gx,gy+8); g.textAlign="right"; g.fillText(G.hmax.toFixed(0)+" m",gx+100,gy+8); }
 function dl(name,blob){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },600); }
-function secCsv(){ const pd=profData; if(!pd) return; const rows=["distance_m,level_m,slope_pct,lat,lon,source"]; pd.V.forEach((s,i)=>{ const a=pd.V[Math.max(0,i-1)], b=pd.V[Math.min(pd.V.length-1,i+1)], sl=b.d>a.d?(b.h-a.h)/(b.d-a.d)*100:0; rows.push([s.d.toFixed(1),s.h.toFixed(2),sl.toFixed(2),s.c[1].toFixed(6),s.c[0].toFixed(6),sourceOf(s.c[0],s.c[1]).txt].join(",")); }); dl("land-section-"+Math.round(pd.L)+"m.csv",new Blob([rows.join("\n")],{type:"text/csv"})); }
+function secCsv(){ const pd=profData; if(!pd) return; const rows=["distance_m,level_m,slope_pct,lat,lon,source"]; pd.V.forEach((s,i)=>{ const a=pd.V[Math.max(0,i-1)], b=pd.V[Math.min(pd.V.length-1,i+1)], sl=b.d>a.d?(b.h-a.h)/(b.d-a.d)*100:0; rows.push([s.d.toFixed(1),s.h.toFixed(2),sl.toFixed(2),s.c[1].toFixed(6),s.c[0].toFixed(6),sourceOf(s.c[0],s.c[1]).txt].join(",")); }); dl("land-section-"+Math.round(pd.L)+"m.csv",new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8"})); }
 function secPng(){ const c=q("#scCv"); if(c) c.toBlob(b=>{ if(b) dl("land-section-"+SC.v+".png",b); }); }
 function secPick3(x,y){ let best=null,bd=40; SC.pts3.forEach(p=>{ const d=Math.hypot(p.x-x,p.y-y); if(d<bd){ bd=d; best=p; } }); setHov(best?best.d:null,"chart"); }
 function secEvents(){ const d=dock(), cv=q("#scCv"); if(!d||d._b) return; d._b=1; boxDrag(d,d.querySelector(".sc-hd"),"d"); boxResize(d,"d",300,170,()=>secDraw()); restoreBox(d,"d");
   d.addEventListener("pointerdown",e=>e.stopPropagation()); d.addEventListener("wheel",e=>e.stopPropagation(),{passive:true}); d.addEventListener("dblclick",e=>e.stopPropagation());
-  d.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id==="scMn"){ d.classList.toggle("min"); b.textContent=d.classList.contains("min")?"+":"–"; if(!d.classList.contains("min")) secDraw(); } else if(b.id==="scX"){ SC.fin=false; TP.pts=[]; secHide(); drawPts(); guide(); } else if(b.id==="scCsv") secCsv(); else if(b.id==="scPng") secPng(); else if(b.dataset.v){ SC.v=b.dataset.v; d.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===b)); q("#scExW").hidden=SC.v!=="3d"; if(SC.v==="3d") secGrid().then(()=>secDraw()); secDraw(); } });
+  d.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id==="scMn"){ d.classList.toggle("min"); b.textContent=d.classList.contains("min")?"+":"–"; if(!d.classList.contains("min")) secDraw(); } else if(b.id==="scX"){ newShape(); } else if(b.id==="scCsv") secCsv(); else if(b.id==="scPng") secPng(); else if(b.dataset.v){ SC.v=b.dataset.v; d.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===b)); q("#scExW").hidden=SC.v!=="3d"; if(SC.v==="3d") secGrid().then(()=>secDraw()); secDraw(); } });
+  ["scGr","scGa","scGb"].forEach(id=>q("#"+id).addEventListener("input",()=>{ grUpd(id==="scGr"?"on":"v"); if(id==="scGr"&&SC.v!=="2d") d.querySelector('[data-v="2d"]').click(); secDraw(); })); d.addEventListener("keydown",e=>{ if(e.target.matches("input")) e.stopPropagation(); });
   q("#scEx").addEventListener("input",e=>{ SC.ex=+e.target.value; q("#scExV").textContent=SC.ex; secDraw(); });
   const pos=e=>{ const r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
   cv.addEventListener("pointerdown",e=>{ if(!profData) return; try{ cv.setPointerCapture(e.pointerId); }catch(x){} const p=pos(e); if(SC.v==="3d") SC.drag={x:e.clientX,y:e.clientY,moved:false,p}; else setHov(Math.max(0,Math.min(profData.L,(p[0]-cv._g.padL)/(cv._g.W-cv._g.padL-cv._g.padR)*profData.L)),"chart"); });
@@ -22957,36 +23114,36 @@ async function profDone(){ const P=TP.pts; if(P.length<2){ secHide(); guide(); r
   const net=V[V.length-1].h-V[0].h, avgS=(rise+fall)/L*100; const key=P.map(p=>p[0].toFixed(6)+","+p[1].toFixed(6)).join(";");
   const nk=profData&&profData.key===key; profData={S,V,mn,mx,L,seg,P:P.map(p=>[p[0],p[1]]),rise,fall,maxS,avgS,net,key,step}; if(!nk){ SC.grid=null; SC.hov=null; SC.ex=Math.max(1,Math.min(10,Math.round(L*.12/Math.max(2,mx.h-mn.h)*2)/2)); }
   q("#tpRes").innerHTML=`<div class="tp-card"><b>Section ${fmtD(L)}</b>${badge(P[0][0],P[0][1])}<div class="tp-kv"><span>Start → end</span><span>${V[0].h.toFixed(1)} → ${V[V.length-1].h.toFixed(1)} m (${sgn(net)})</span><span>Lowest</span><span>${mn.h.toFixed(1)} m at ${fmtD(mn.d)}</span><span>Highest</span><span>${mx.h.toFixed(1)} m at ${fmtD(mx.d)}</span></div>
-   <div class="tp-bts" style="margin-top:6px">${SC.fin?'':'<button class="tp-bt sm" id="tpDone">Finish line</button>'}<button class="tp-bt sm" id="tpUndo">Undo last point</button><button class="tp-bt sm" id="tpNew">New line</button></div><div class="tp-note">Chart, 3D block and CSV are in the section window. Sampled every ${Math.round(step)} m. Rise and fall add up small model noise: read them as an indication.</div></div>`;
-  secEvents(); secShow(); avoidSoon(); if(SC.v==="3d") secGrid().then(()=>secDraw()); drawPts(); }
-function finishProf(){ if(TP.tool!=="prof"||TP.pts.length<2) return; SC.fin=true; profDone(); }
+   <div class="tp-bts" style="margin-top:6px"></div><div class="tp-note">Chart, 3D block and CSV are in the section window. Sampled every ${Math.round(step)} m. Rise and fall add up small model noise: read them as an indication.</div></div>`;
+  hudUpd(); if(!SC.fin){ drawPts(); return; } secEvents(); const first=dock().hidden; secShow(); avoidSoon(); if(SC.v==="3d") secGrid().then(()=>secDraw()); drawPts(); if(first) setTimeout(fitPts,60); }
+function finishProf(){ if(TP.tool!=="prof"||TP.pts.length<2) return; SC.fin=true; drawPts(); profDone(); }
 
 /* picking: a tap that did not move picks a point; a drag pans (in sketch mode the sketch canvas is blocked while a tool is on) */
 let dn=null;
 const sk=()=>document.body.classList.contains("sk-on");
-const inMap=e=>{ const c=map.getContainer(); return c&&c.contains(e.target)&&!(e.target.closest&&e.target.closest("#tpPanel,#tpSec,#skUI .sk-tools,#skUI .sk-top,.maplibregl-ctrl")); };
-const onDown=e=>{ if(!TP.on||!TP.tool||!inMap(e)||e.button>0) return; dn={x:e.clientX,y:e.clientY,t:Date.now(),px:e.clientX,py:e.clientY,moved:false}; if(sk()){ e.stopPropagation(); e.preventDefault(); } };
-const onMoveP=e=>{ if(!dn) return; const dx=e.clientX-dn.px, dy=e.clientY-dn.py; if(!dn.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6) dn.moved=true;
+const inMap=e=>{ const c=map.getContainer(); return c&&c.contains(e.target)&&!(e.target.closest&&e.target.closest("#tpPanel,#tpSec,#tpHud,#wsBar,#skUI .sk-tools,#skUI .sk-top,.maplibregl-ctrl")); };
+let hdl=null;
+const onDown=e=>{ if(!TP.on||!TP.tool||!inMap(e)||e.button>0) return; const hp=e.target.closest&&e.target.closest("#tpOv [data-h]"); if(hp&&((TP.tool==="prof"&&SC.fin)||(TP.tool==="plat"&&PF.fin)||(TP.tool==="slope"&&TP.pts.length===2))){ hdl={i:+hp.dataset.h,moved:false,x:e.clientX,y:e.clientY}; e.stopPropagation(); e.preventDefault(); return; } dn={x:e.clientX,y:e.clientY,t:Date.now(),px:e.clientX,py:e.clientY,moved:false}; if(sk()){ e.stopPropagation(); e.preventDefault(); } };
+const onMoveP=e=>{ if(hdl){ if(!hdl.moved&&Math.hypot(e.clientX-hdl.x,e.clientY-hdl.y)<4) return; hdl.moved=true; e.stopPropagation(); e.preventDefault(); movePt(hdl.i,pointLL(e)); return; } if(!dn) return; const dx=e.clientX-dn.px, dy=e.clientY-dn.py; if(!dn.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6) dn.moved=true;
   if(dn.moved&&sk()){ e.stopPropagation(); map.panBy([-dx,-dy],{animate:false}); } dn.px=e.clientX; dn.py=e.clientY; };
-const onUp=e=>{ if(!dn){ return; } const d=dn; dn=null; if(sk()){ e.stopPropagation(); } if(!d.moved&&TP.on&&TP.tool){ try{ const now=Date.now(); const ll=pointLL(e); if(TP.tool==="prof"&&d.t-(onUp.last||0)<350&&TP.pts.length>1){ onUp.last=0; finishProf(); return; } onUp.last=d.t; onPick(ll); }catch(x){} } };
+const onUp=e=>{ if(hdl){ const h=hdl; hdl=null; e.stopPropagation(); if(h.moved) movePt(h.i,pointLL(e),true); return; } if(!dn){ return; } const d=dn; dn=null; if(sk()){ e.stopPropagation(); } if(!d.moved&&TP.on&&TP.tool){ try{ const now=Date.now(); const ll=pointLL(e); const near=onUp.xy&&Math.hypot(e.clientX-onUp.xy[0],e.clientY-onUp.xy[1])<14; if(near&&d.t-(onUp.last||0)<450&&((TP.tool==="prof"&&TP.pts.length>1&&!SC.fin)||(TP.tool==="plat"&&TP.pts.length>2&&!PF.fin))){ onUp.last=0; onUp.xy=null; finishTool(); return; } if(near&&d.t-(onUp.last||0)<450&&(TP.tool==="prof"||TP.tool==="plat")) return; if((TP.tool==="prof"&&TP.pts.length>1&&!SC.fin)||(TP.tool==="plat"&&TP.pts.length>2&&!PF.fin)){ const pl=PJ(TP.pts[TP.pts.length-1]), rl=map.getContainer().getBoundingClientRect(); if(Math.hypot(pl.x-(e.clientX-rl.left),pl.y-(e.clientY-rl.top))<9){ finishTool(); return; } } if(TP.tool==="plat"&&!PF.fin&&TP.pts.length>2){ const p0=PJ(TP.pts[0]), r0=map.getContainer().getBoundingClientRect(); if(Math.hypot(p0.x-(e.clientX-r0.left),p0.y-(e.clientY-r0.top))<12){ finishTool(); return; } } onUp.last=d.t; onUp.xy=[e.clientX,e.clientY]; onPick(ll); }catch(x){} } };
 const onClickCap=e=>{ if(TP.on&&TP.tool&&inMap(e)){ e.stopPropagation(); e.stopImmediatePropagation(); } };
-const onKey=e=>{ if(!TP.on) return; if(e.key==="Escape"&&TP.tool){ if(TP.tool==="prof"&&!SC.fin&&TP.pts.length>1) finishProf(); else setTool(null); } else if(e.key==="Enter"&&TP.tool==="prof") finishProf(); };
+const onKey=e=>{ toolKey(e); };
 
 function bind(on){ if(on===TP.bound) return; TP.bound=on; const f=on?"addEventListener":"removeEventListener";
   document[f]("pointermove",onMove,true); document[f]("pointerdown",onDown,true); document[f]("pointermove",onMoveP,true); document[f]("pointerup",onUp,true); document[f]("click",onClickCap,true); document[f]("keydown",onKey,true);
-  const m=on?"on":"off"; map[m]("zoomend",onZoomEnd); map[m]("moveend",onCentre); map[m]("styledata",onStyle); }
+  const m=on?"on":"off"; map[m]("zoomend",onZoomEnd); map[m]("moveend",onCentre); map[m]("styledata",onStyle); map[m]("render",ovSoon); map[m]("moveend",onViewEnd); map[m]("sourcedata",stSoon); map[m]("idle",stSoon); }
 
 /* ---------- switch the mode on / off ---------- */
 function loadScript(src,sri){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.integrity=sri; s.crossOrigin="anonymous"; s.onload=res; s.onerror=()=>rej(new Error("could not load "+src)); document.head.appendChild(s); }); }
 async function loadLib(){ if(TP.lib) return true; try{ if(typeof mlcontour==="undefined") await loadScript(CT_JS,CT_SRI);
-    TP.lib=new mlcontour.DemSource({url:DEM_URL,encoding:"terrarium",maxzoom:DEM_MAXZ,worker:!(HK.has&&HK.has()),cacheSize:80,timeoutMs:15000}); TP.lib.setupMaplibre(maplibregl);
-    TP.lib.manager.getTile=async(url,ac)=>{ const m=/\/(\d+)\/(\d+)\/(\d+)\.png/.exec(url); if(m&&HK.has&&HK.has()) return {data:new Blob([await mergedPng(+m[1],+m[2],+m[3])],{type:"image/png"})};
-      const r=await fetch(url,{signal:ac&&ac.signal}); if(!r.ok) throw new Error("tile "+r.status); return {data:await r.blob()}; }; return true; }
+    TP.lib=new mlcontour.DemSource({url:DEM_URL,encoding:"terrarium",maxzoom:DEM_MAXZ,worker:false,cacheSize:80,timeoutMs:15000}); TP.lib.setupMaplibre(maplibregl);
+    TP.lib.manager.getTile=async(url,ac)=>{ const m=/\/(\d+)\/(\d+)\/(\d+)\.(?:png|webp)/.exec(url); if(!m) throw new Error("tile"); return {data:new Blob([await mergedPng(+m[1],+m[2],+m[3],true)],{type:"image/png"})}; }; return true; }
   catch(e){ console.error("contour library",e); say("Contours are not available (the contour library did not load); the other layers work",true); return false; } }
 async function setOn(v){ if(v===TP.on) return; if(!ok()){ say("The map is still loading",true); return; }
   if(v){ loadPref(); TP.on=true; ui(); syncUi(); panel.hidden=false; btnState(); bind(true); if(typeof SID_PLAN!=="undefined"&&SID_PLAN&&SID_PLAN.on&&map.getTerrain&&PREF.ter[0]) PREF.ter[0]=0;
     if(HK.ready){ try{ await HK.ready(); }catch(e){ console.error(e); } } if(!TP.on) return; await loadLib(); if(!TP.on) return; if(lv("col").on&&!TP.range){ TP.range=await fitRange(); } build(); onCentre(); legend(); avoidSoon(); }
-  else { TP.on=false; setTool(null); secHide(); bind(false); teardown(); TP.range=null; if(panel) panel.hidden=true; if(tag) tag.hidden=true; document.body.classList.remove("tp-pick"); btnState(); } }
+  else { TP.on=false; setTool(null); secHide(); bind(false); teardown(); TP.range=null; vw0=null; EX.tok++; EX.sp=EX.fl=null; ovDraw(); hudUpd(); if(panel) panel.hidden=true; if(tag) tag.hidden=true; document.body.classList.remove("tp-pick"); btnState(); } }
 /* keep the panel and the section window off the drawing-mode boxes (plot card, plan options, hint ...): when the default spot is taken, slide to the nearest free spot; if the screen is full, fold the panel to its title bar and try again */
 let avT=0, avT2=0; const avoidRun=()=>{ try{ avoid(panel); avoid(dock()); }catch(e){ console.error("avoid",e); } }; const avoidSoon=()=>{ clearTimeout(avT); clearTimeout(avT2); avT=setTimeout(avoidRun,120); avT2=setTimeout(avoidRun,520); };
 function avoid(el){ if(!el||el.hidden||el.dataset.pin||!TP.on||!el.getClientRects().length) return;
@@ -23009,9 +23166,9 @@ setInterval(()=>{ try{ cardWatch(); if(ok()&&map.addControl&&!map.getContainer()
       b.innerHTML=TOPO_ICON.replace("<svg","<svg width='19' height='19'")+"<span>Land Levels</span>"; b.addEventListener("click",e=>{ e.stopPropagation(); setOn(!TP.on); }); const done=document.getElementById("skDone"); top.insertBefore(b,done||null); btnState(); } }catch(e){} },1500);
 /* the survey changed: forget decoded tiles, rebuild the layers that read heights */
 async function refresh(){ imageWorkerStop(); imageCache.clear(); TC.clear(); TR.clear(); if(!TP.on){ TP.lib=null; return; } teardown(); TP.lib=null; TP.range=null; await loadLib(); if(lv("col").on) TP.range=await fitRange(); build(); legend(); }
-window.SID_TOPO={get on(){ return TP.on; },setOn,elevAt,elevSync,sourceOf,refresh,
+window.SID_TOPO={toolKey,calSig,endTool:()=>{ if(TP.on&&TP.tool) setTool(null); },get on(){ return TP.on; },setOn,elevAt,elevSync,sourceOf,refresh,
   api:{demTile,elevSync,elevAt,gpx,hav,MAXZ,ERR,TP,HK,loadScript,sourceOf,fmtD,esc,say,ok:ok},
-  _t:{TP,fitRange,tileImage,demTile,lv,PREF,ctStep}};
+  _t:{SC,PF,EX,CAL:()=>CAL,OV,dequant,srcTile,fitPts,viewNow,TP,fitRange,tileImage,demTile,lv,PREF,ctStep}};
 })();
 </script>
 
@@ -23157,8 +23314,8 @@ const LVCOLS=["lvMin","lvMax","lvMean","lvSlope","lvFall","lvSrc"];
 let ROWKEY=null; function rowKey(){ if(ROWKEY) return ROWKEY; ROWKEY=new Map(); if(typeof S!=="undefined"&&S.plots) S.plots.forEach((info,k)=>{ (info.rows||[]).forEach(r=>{ ROWKEY.set(r.park+"|"+String(r.unit),k); }); }); return ROWKEY; }
 const SUM=new Map();          /* plot key -> slim stats (all parks computed so far) */
 const PARKDONE=new Set();
-const sigOf=park=>{ const r=activeRow(park); return r?("sv"+r.id):"est"; };
-async function parkStats(park,prog){ const sig=sigOf(park), ck="topo.stats.v1."+park+"."+sig; const hit=await kvGet(ck); if(hit&&hit.o){ Object.keys(hit.o).forEach(k=>SUM.set(k,hit.o[k])); PARKDONE.add(park+"|"+sig); return; }
+const sigOf=park=>{ const r=activeRow(park), c=T.calSig?T.calSig():""; return (r?("sv"+r.id):"est")+(c?"."+c:""); };
+async function parkStats(park,prog){ const sig=sigOf(park), ck="topo.stats.v2."+park+"."+sig; const hit=await kvGet(ck); if(hit&&hit.o){ Object.keys(hit.o).forEach(k=>SUM.set(k,hit.o[k])); PARKDONE.add(park+"|"+sig); return; }
   const feats=[]; featOf("x"); FEAT.forEach(f=>{ if(f.properties.park===park) feats.push(f); }); if(!feats.length){ PARKDONE.add(park+"|"+sig); return; }
   let w=1e9,s=1e9,e=-1e9,n=-1e9; feats.forEach(f=>ringsOf(f.geometry).forEach(r=>r.forEach(p=>{ if(p[0]<w)w=p[0]; if(p[0]>e)e=p[0]; if(p[1]<s)s=p[1]; if(p[1]>n)n=p[1]; }))); const box=[w,s,e,n];
   await svEnsure(box).catch(()=>{}); await preload(box); const o={};
@@ -23307,7 +23464,7 @@ function svUi(){ if(!svSec||!svSec.isConnected) return; const c=SBC(), box=svSec
   if(vers.length){ h+=`<div class="tp-vl">${vers.map(r=>`<div class="${r.status==="archived"?"arch":""}"><span>v${r.version} · ${esc(fmtDate(r.survey_date))} · ${esc(r.name||"")} · ${sizeTxt(r.grid_bytes)} · ${r.status}</span>${CAN_EDIT()?(r.status==="active"?`<button class="tp-bt sm" data-svarch="${r.id}">Archive</button>`:`<button class="tp-bt sm" data-svact="${r.id}">Make active</button>`):""}</div>`).join("")}</div>`; }
   h+=`<div class="tp-note" id="tpSvMeter">Storage …</div>`; box.innerHTML=h; if(UP) renderUp();
   usage().then(u=>{ SV.usage=u; const m=q("#tpSvMeter"); if(!m) return; if(!u){ m.textContent="Storage use: —"; return; } const pct=Math.min(100,u.bucket_bytes/GB*100); m.innerHTML=`Storage: surveys ${sizeTxt(u.topo_bytes)} · all files ${sizeTxt(u.bucket_bytes)} of 1,024 MB (Supabase Free)<div class="tp-meter"><i style="width:${pct.toFixed(1)}%"></i></div>`; }); }
-HK.ui=panel=>{ const secs=[...panel.querySelectorAll(".tp-sec")], tools=secs.find(s=>/tools/i.test(s.textContent)); const hd=document.createElement("div"); hd.className="tp-sec"; hd.textContent="Survey (per park)"; const bx=document.createElement("div"); bx.className="tp-sv"; bx.id="tpSv"; svSec=bx;
+HK.ui=panel=>{ const secs=[...panel.querySelectorAll(".tp-sec")], tools=secs.find(s=>/about/i.test(s.textContent)); const hd=document.createElement("div"); hd.className="tp-sec"; hd.textContent="Survey (per park)"; const bx=document.createElement("div"); bx.className="tp-sv"; bx.id="tpSv"; svSec=bx;
   tools.parentNode.insertBefore(hd,tools); tools.parentNode.insertBefore(bx,tools);
   const opt=document.createElement("div"); opt.className="tp-row"; opt.style.gridTemplateColumns="18px 1fr"; opt.innerHTML=`<input type="checkbox" id="tpOffer" aria-label="Levels in printed offers"><span>Add the plot levels to printed offers (when known)</span>`; tools.parentNode.insertBefore(opt,tools); const ck=opt.querySelector("input"); ck.checked=OFFER_ON; ck.onchange=()=>{ OFFER_ON=ck.checked; try{ localStorage.setItem("sid.topo.offer."+emailKey(),OFFER_ON?"1":"0"); }catch(e){} };
   bx.addEventListener("change",e=>{ if(e.target.id==="tpSvPark"){ svPark=e.target.value; UP=null; svUi(); } else if(UP) upChange(e); });
@@ -27327,13 +27484,13 @@ const SECS=[
    tb:()=>""},
   {id:"levels",t:"Land Levels",ic:"levels",panels:["tpPanel"],sub:()=>{ const t=topo(); return t&&t.on?"On · heights, contours, slope, sections":"Off · open to switch on"; },
    on:()=>{ const t=topo(); return !!(t&&t.on); }, set:v=>{ const t=topo(); if(t&&t.setOn) t.setOn(v); },
-   tb:()=>{ const t=topo(), on=!!(t&&t.on); if(!on) return `<button type="button" class="ws-pill go" data-ws="lvon" title="Switch Land Levels on">Switch on</button>`; const cur=quickNow(), tool=(t._t&&t._t.TP&&t._t.TP.tool)||"";
-     return `<button type="button" class="ws-pill on" data-ws="lvon" title="Switch Land Levels off">On</button><div class="ws-qv"><b>Quick view</b>${QV.map(([k,l,tip])=>`<button type="button" class="ws-pill${cur===k?" on":""}" data-ws="qv:${k}" title="${esc(tip)}">${l}</button>`).join("")}</div>`; }},
+   tb:()=>{ const t=topo(), on=!!(t&&t.on); if(!on) return `<button type="button" class="ws-pill go" data-ws="lvon" title="Switch Land Levels on">Switch on</button>`; 
+     return `<button type="button" class="ws-pill" data-ws="lvon" title="Switch Land Levels off">Turn levels off</button>`; }},
   {id:"files",t:"Drawings",ic:"files",panels:["plPlans"],sub:()=>"Open, save, share your drawings"}];
 let bar=null, mo=null, rmo=null;
 const TABS=[["plan","Master plan","plan"],["draw","Draw","draw"],["levels","Levels","levels"],["files","Drawings","files"]];
 function tabOf(){ return TABS.some(t=>t[0]===ST.tab)?ST.tab:"plan"; }
-function goTab(id){ ST.tab=id; ST.mini=false; save(); const L=SECS.find(x=>x.id==="levels"); if(id==="levels"&&L.on&&!L.on()) L.set(true); const R=SECS.find(x=>x.id==="plan"); if(R.on&&R.on()!==(id==="plan")) R.set(id==="plan"); paint(); relayout(); const s=bar&&bar.querySelector(".ws-sc"); if(s) s.scrollTop=0; }
+function goTab(id){ if(id!=="levels") endSection(); ST.tab=id; ST.mini=false; save(); const L=SECS.find(x=>x.id==="levels"); if(id==="levels"&&L.on&&!L.on()) L.set(true); const R=SECS.find(x=>x.id==="plan"); if(R.on&&R.on()!==(id==="plan")) R.set(id==="plan"); paint(); relayout(); const s=bar&&bar.querySelector(".ws-sc"); if(s) s.scrollTop=0; }
 
 /* Land Levels quick views: set the four analysis layers in one tap */
 const QV=[["contours","Contours","Hillshade and contour lines"],["slope","Slope","Slope colours (measured over ~60 m) with contours"],["height","Height colours","Colour by height with contours"],["clean","Clean","Only the plan and the map"]];
@@ -27432,10 +27589,7 @@ function paint(){ if(!bar) return; bar.classList.toggle("mini",!!ST.mini); const
     const bd=el.querySelector(".ws-bd"); let em=bd.querySelector(".ws-empty"); const has=[...bd.children].some(c=>!c.classList.contains("ws-empty")&&!c.hidden);
     if(!has&&open){ if(!em){ em=document.createElement("div"); em.className="ws-empty"; bd.appendChild(em); } em.textContent=S.id==="levels"?"Land Levels is off — press On.":"Nothing to show yet."; } else if(em) em.remove(); }); }
 /* keep everything in step: mode changes, the planner rebuilding its panels, Land Levels opening late */
-function endSection(){ try{ const TP=window.SID_TOPO&&SID_TOPO._t&&SID_TOPO._t.TP; if(!TP||!TP.tool) return;
-    if(TP.tool==="prof"&&TP.pts&&TP.pts.length>=2){ const d=document.getElementById("tpDone"); if(d) d.click(); }
-    else if(TP.pts&&TP.pts.length){ const c=document.getElementById("tpClr"); if(c) c.click(); }
-    const on=document.querySelector("#tpPanel [data-t].on"); if(on) on.click(); }catch(e){ console.error("end section",e); } }
+function endSection(){ try{ if(window.SID_TOPO&&SID_TOPO.endTool) SID_TOPO.endTool(); }catch(e){ console.error("end section",e); } }
 /* the top bar: the old panel code pins it with !important inline styles (and squeezes it to 8 px when it thinks it does not fit) */
 function unpinTop(t){ ["left","top","right","bottom","inset","width","height","max-height","overflow-y","transform","animation"].forEach(k=>t.style.removeProperty(k)); delete t.dataset.moved; delete t.dataset.fw; delete t.dataset.mh; delete t.dataset.auto; }
 function topOnScreen(){ try{ const t=document.querySelector("#skUI .sk-top"); if(!t) return;
@@ -29841,5 +29995,54 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
   if(i&&!i.disabled){ i.checked=true; i.dispatchEvent(new Event("change",{bubbles:true})); const d=document.querySelector("#wfDlg input[name=shdays]"); if(d) d.focus(); } });
 })();
 </script>
+
+<style id="tpCss4">
+/* ---- V167 Land Levels ---- */
+#tpOv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:hidden}
+#tpOv path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#tpOv .cs{stroke:rgba(255,255,255,.95);stroke-width:7}
+#tpOv .ln{stroke:#e11d48;stroke-width:3.6}
+#tpOv .sl{stroke-width:4}
+#tpOv .rb{stroke:#e11d48;stroke-width:3;stroke-dasharray:7 6}
+#tpOv .pg{stroke:#e11d48;stroke-width:3}
+#tpOv .fl{stroke:#7dd3fc;stroke-width:2;filter:drop-shadow(0 0 1px #000)}
+#tpOv .sp{stroke:#fff;stroke-width:1.4;opacity:.9}
+#tpOv .pt{fill:#e11d48;stroke:#fff;stroke-width:2.5}
+#tpOv .pt[data-h]{pointer-events:auto;cursor:grab;touch-action:none}
+#tpOv .pt.hv{fill:#ffd60a}#tpOv .pt.cal{fill:#0a84ff}
+#tpOv text{font:700 12px -apple-system,BlinkMacSystemFont,Inter,sans-serif;fill:#fff;stroke:rgba(15,15,18,.88);stroke-width:3.5px;paint-order:stroke;text-anchor:middle}
+#tpOv text.sm,#tpOv text.spt{font-size:11px;font-weight:600}#tpOv text.spt{fill:#fff4cf}
+body:not(.sk-on) #tpOv{z-index:1}
+body.tp-pick #tip{display:none!important}
+#tpPanel .tp-hd b{white-space:nowrap}#tpPanel .tp-hd .tp-src{display:none}#tpPanel .tp-hd .tp-ib:first-of-type{margin-left:auto}#wsBar #tpPanel .tp-hd{display:none}
+#tpPanel .tp-card>b{display:block}#tpPanel .tp-card>.tp-src{display:inline-block;margin:3px 0 2px!important}
+@media (min-width:561px){ #tpSec .sc-hd{flex-wrap:nowrap}#tpSec .sc-hd>b,#tpSec .sc-len{white-space:nowrap}#tpSec .sc-hd .tp-src{min-width:0;overflow:hidden;text-overflow:ellipsis}#tpSec .sc-hd>:not(.tp-src){flex:none} }
+#tpSec{height:min(330px,46vh)}#tpSec .sc-gr #scGrI{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#tpSec .sc-gr #scGrI[hidden]{display:none}
+#tpHud{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:6px 6px 6px 14px;border-radius:14px;color:#fff;background:rgba(28,28,30,.88);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 26px rgba(0,0,0,.35);font:12.5px -apple-system,BlinkMacSystemFont,Inter,sans-serif;white-space:nowrap}
+body.sk-on #tpHud{top:66px}
+#tpHud[hidden]{display:none!important}
+#tpHud span{opacity:.85;overflow:hidden;text-overflow:ellipsis}
+#tpHud button{height:30px;padding:0 12px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;font:600 12px inherit;font-family:inherit;cursor:pointer}
+#tpHud button:hover{background:rgba(255,255,255,.26)}#tpHud button.go{background:#d23a55}#tpHud button:disabled{opacity:.35;cursor:default}
+body.sk-on #tpSec,body.sk-on #tpPanel{z-index:2147482550}
+@media (min-width:821px){ body:not(.sk-on) #tpPanel{left:84px;top:124px;bottom:auto;max-height:calc(100dvh - 240px)} body:not(.sk-on) #tpSec{left:390px} }
+#tpPanel .tp-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:2px;margin:2px 0 6px;border-radius:10px;background:rgba(255,255,255,.1)}
+#tpPanel .tp-seg button{height:28px;border:0;border-radius:8px;background:none;color:#fff;font-weight:600;font-size:11px;cursor:pointer}
+#tpPanel .tp-seg button:hover{background:rgba(255,255,255,.1)}#tpPanel .tp-seg button.on{background:#fff;color:#111}
+#tpPanel .tp-tl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#tpPanel .tp-tl .tp-bt{height:52px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;white-space:normal;line-height:1.1}
+#tpPanel .tp-tl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tpPanel .tp-row.ld>span:after{content:"loading…";margin-left:6px;font-size:10px;opacity:.7;font-weight:400}
+#tpPanel .tp-row.x{grid-template-columns:16px 1fr}
+#tpPanel button:focus-visible,#tpHud button:focus-visible,#tpSec button:focus-visible{outline:2px solid #ffd60a;outline-offset:1px}
+#tpPanel .pf-l{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}#tpPanel .pf-l label{min-width:34px;opacity:.75}
+#tpPanel .pf-l input,#tpPanel select{height:26px;box-sizing:border-box;border-radius:7px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font:600 12px inherit;font-family:inherit;padding:0 6px}
+#tpPanel .pf-l input{width:78px}#tpPanel #pfF{width:56px}#tpPanel #pfR{width:100%;accent-color:#d23a55;margin:6px 0 0}
+#tpPanel .pf-bar{height:9px;border-radius:5px;background:#2f7fe0;overflow:hidden;margin-top:8px}#tpPanel .pf-bar i{display:block;height:100%;background:#e0532f}
+#tpPanel em.k{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}#tpPanel em.k.c{background:#e0532f}#tpPanel em.k.f{background:#2f7fe0}
+#tpSec .sc-gr{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;font-size:11.5px;padding-top:4px}#tpSec .sc-gr input[type=number]{width:74px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font:600 12px inherit;padding:0 6px}
+#tpSec .sc-gr label{display:inline-flex;align-items:center;gap:5px}#tpSec.min .sc-gr{display:none}#tpSec .sc-gr input[type=checkbox]{accent-color:#d23a55}
+@media (max-width:560px){ #tpHud{top:70px;flex-wrap:wrap;white-space:normal;justify-content:center;width:max-content} body.sk-on #tpHud{top:60px} #tpHud button{height:36px} body.tp-pick #tpPanel:not(:hover){max-height:30dvh} }
+</style>
 </body>
 </html>
