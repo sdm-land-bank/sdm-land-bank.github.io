@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://ihjlvxmttvjcciafruya.supabase.co wss://ihjlvxmttvjcciafruya.supabase.co https://iyubegbevtjcvtuubpaq.supabase.co https://*.cartocdn.com https://*.arcgisonline.com https://router.project-osrm.org https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com https://s3.amazonaws.com https://tiles.mapterhorn.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' blob: data: https://www.teleport.eco https://teleport.eco; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script id="pfHead">
+/* V168: small page timers measure themselves; one that is slow on this PC runs less often, and none runs in the middle of a map move */
+(function(){ var si=window.setInterval, L=[], P=window.SID_PERF={moving:false,level:0,lite:false,timers:function(){ return L.map(function(o){ return {ms:o.ms,runs:o.n,skipped:o.k,avg:+(o.c).toFixed(2),src:o.s}; }).sort(function(a,b){ return b.avg*b.runs-a.avg*a.runs; }); },terrain:function(){}};
+  window.setInterval=function(f,ms){ if(typeof f!=="function"||!(ms>=200&&ms<=6000)) return si.apply(window,arguments); var a=Array.prototype.slice.call(arguments,2), o={ms:ms,n:0,k:0,c:0,s:String(f).slice(0,70),t:0}; if(L.length<200) L.push(o);
+    return si.call(window,function(){ var t=performance.now(); if(o.n>2&&((P.moving&&o.c>.4)||t-o.t<Math.min(4000,o.c*50))){ if(!(P.moving&&t-o.t>3000)){ o.k++; return; } } o.t=t; try{ return f.apply(this,a); } finally{ var d=performance.now()-t; o.n++; o.c=o.n<4?Math.max(o.c,d):o.c*.8+d*.2; } },ms); }; })();
+</script>
 <script>/* V164.1: map zoom gate - only the projects on screen, nothing below zoom 9.5 */
 (function(){ "use strict";
 var ZON=9.5, EMPTY={type:"FeatureCollection",features:[]}, ST={}, VERN=0, KEYS=null, AC={src:null,v:-1,out:null};
@@ -184,7 +190,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V167.1", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V168", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -296,7 +302,7 @@ if(window.top!==window.self){document.documentElement.style.display="none";try{w
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SDM-Land-Bank</title><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAAAAXNSR0IArs4c6QAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAYKADAAQAAAABAAAAYAAAAACK+310AAAJjElEQVR4Ae2be2wcxR3H93kvv86+JI59wZDzIzbGSYhb5UVKCkgtSWkpCEjSNEkVtapEKlSpr7QKEmppVcQfrSqhoqpA1Qha/kCBJCW0SuykINomLaVETonj2CWOz4/YCWff2Xe3j3737nxec7s3d7trbKxZr+S5+c3M/uazv5n5zWNZVVUZepkT4MxFVKIRoIAIdkABUUAEAgQxtSAKiECAIKYWRAERCBDE1IIoIAIBgphaEAVEIEAQUwuigAgECGJqQRQQgQBBTC2IAiIQIIgFgtxEjIVaRVFMhB9TNMdxLMumHwZtGG3tOPNztgbamjLLccx04tlSwi+LgE51dP7kyScFns+qSHiO0+JkQnr22WeamppQMOicf+75kZOdimhUHbxLWV594NHlmzZY0MKoxAKKGRoa6jx1iuOF+QIkS4kPI5G0prCQaHfP2F/fVFyige4AJEnxRx4yEBUQZRGQxoXjcSEwL/siMjPTvtCuVJaTeV7heX2VMy8PgBDLWhyOLALS6yGkLmstXF9OUWGe49EHZbMIAu92uxSXKxvDqIwkS/Y7SruAJCm5ZcsdO3fsBKUZ5eY+pCjyzXV1meewbN2DX65qX6fyM520JCvhV14Nv/UWDN2OOnZrhf6vpaV5//6v2VHCZl40perb1+LWlyMzTPzd8wNnzjD2AM1Yqb70osKyLCcSiaKyfAyJ5WRSlUHJ7uUAILsqLOz8FBDh/SxmQPA/4EOm75SfTWBhKLbbSRsWukAiRbfbXVbGiyJGEk408iELUHTRAsI0KPjF7WVtrZiFwZKqVrcVQMMgyaIFBDeycs1q3AaVLiZqMfdBxXAwTUsBmaJJCxZtE4vH47/45a86Ozq0GTXHHjz4g00bNxJgGIkXLSBMU8+ePXvixJ/Std63b69R9clxixYQqo5RnmF5zKLRYcOOyDCMUtA+yIiKLo4C0sEwClJARlR0cRSQDoZRkAIyoqKLo4B0MIyCFJARFV0cBaSDYRScQ0dxcnQ0crF78J13Y4ODcixGXLJq++Y3yhsbGEn651NPT41cY3S7OnrNsbIjVvr9odCS21p9K4JY8dFLHQ/PCSAsUF058eeLz/x6pKsr9YCZ3RjTCqhq8wP3q40N2IccfuMv4719bF7fF2uFqtsd3LA+tG/v8q1bMN0yLdmeYE4Adf/2hXeeelqRJbxt7GqqqT+CnljUyhwuYBVBwC57GhCiDTOyrACT/KDz9PDfz9388IPrDn6P83oNU9qMdB7Q+MBA94t/UBNxzuOBctgXd4kiX+Jj+bwvWVWx059bGcHnFXw+EJ65cJAjPhWPTKjYXXW7k8n4pcMvukrL2r777cxe80xSB0IGOtksdfy/70cuX+YwUYTtyLIfG6B791S33y6Wlc6qZ85jSpcvB0I9Cl5RVu54ZO23HgXlbPLE5OSN3r4rrx0bOHY8GY9jX1CVpN4/vhzYvD64eXM2mVMBhwEpKjPR3YOzOjhawCgKKwhrHz9U+9k7LauLhiOUluqzu/z+0pqaFZs29qxZ/Y/Hn0D3hqeMDw/97+VXajasNzRDffZiw3nNvtjC0KBUJRmJZExdlr2BQEl9qPhidDlM+iCkuOlL91Xe2sKmtk/RYUW6umJDI7qczgQdBoQzHpxr2io5Tp6cxO2MpjmliF7vsjs2qUmt9XGCEOnvjw8P56SyGzFdGbvlZPLjvJC3tlaVU6fzeH7q+o3LvzvM7NlVsqya0TppfQ+TWssqKbH8ZNhpxS11sFmUi72d+ER06tqo5dLMMjoMCD1CeWurN1CVjIwzosC5xO6XXhro7EDHoZ0SnNVeWLQL9OXeuptq77m77p67sMNnpqVZvC+wRFKZ9KEgXlWjcC+dvhwGBPX8zatW3Pv5nt8fRjeN7pMVxYmhYSY8aKA5nByV4c+dCx89Prh9W/sTh1zl5QbJ8kRpY2XGKvE4ORbNk9aayOk+CN0Bx6157EDjnq9iEiBFY3I8rh1Bzb3QW8E/crsYUZQYtffIke7nXtC3wNwcuTHs7JLhXeemsRnjvAVBIU9NTfvPfly/a+eN985HLlyIj43K6Er1yrNMciI6ChGGvNSUguX43iOvhfbu8ZYXMbdKRqNZ5xD+Ou/VXFNnrzkBBBVxKrmqrRV3AgeZJCl3xoDhOXp14OzBH4395z2NEctIkcj1Sz3eT7cXXsPYyEh2s0JWmZIlgcLzFphyrgBlH495BhpR9qc+4G5eVf+FbTe6LgAfencM2FPXx/QJ8ocVWRm78D52dJAMrRgt2lNdnT+LBanzfVDhSqBn4jDMTy9raD7xrGEuX0lor7FwOHyyg0mdjVaSycpQyBcM5stjSTZvgFBDLBKFz7yppM434ifGO3fgo23EcIoLi4sND5//6c+nro1kjh8rqv9T67xLl1iCkC+T800Me76Dp89E+/sxxps9GTWc+nA8fPr02L/+rflHuFRV8PsDjY2M7uSlwrITFy+FT57KTlaREZPVCCarx16P9vVxgta+NPOpD4V2PJztsM2eayHetA4WykpnwWrZxd883//GCQ7LFOYXKoP5AYMbDgzMR1YbHnrAVVGenjqk82GF6Mrx1/uOvAqPKlsSksNfZ0QXk6LDSpK3qnLNoR8GWlqyaRwMOA8IyrEuES5yesXDTFe0Kc07Sg1wmPqvuP++lbt3ZRLDu8GdAqcdqOc/OngjLyxOTSaRpiIUuu373wnefZfZg2zGzwkgQRREt4dzaUtCplfKURRKfJ6lS+u2fa5+91e0hTFUnFEE0SW63Gn/yCB7yvR4LKT5K7C+0fT1/SW1tQbJHIpyHhAOUtyye1dg61bW8OOkab3R9Yilpb5gzdJVTbNQ8sKqxw4kxifwtcp02ln/kVHwejzVy6oaGjx+v2ZNc3nNASCOC975Gcs6o/4rt99beHZjioXnJ6Wct2GepNhCkTsACIsWLv13SAujalBJ/72UZaXsNjFMMvv6Pjh69Bi28zCwWNbD2YzwIXBG8erVq/Y9I7uAwKWjo/Ptt//mbA0dKW1ychLq2fymzi4g1ATfQuF1OVIlZwuB+cybBWmtCa8GGzspd87ZijlVGpTElbYgBKwVa9GCKioqmm9tEebvq+fCaws0eIvlxS7mTj/A4jfLKesxWkidLneh/U9/oG1BK4uALDzpE5rFAT/oE1rzAtWmgAigKCAKiECAIKYWRAERCBDE1IIoIAIBgphaEAVEIEAQUwuigAgECGJqQRQQgQBBTC2IAiIQIIipBVFABAIE8f8BFTjoN5gQaXYAAAAASUVORK5CYII=">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://ihjlvxmttvjcciafruya.supabase.co" crossorigin><link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;800&family=Poppins:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
@@ -2891,7 +2897,7 @@ const k=setInterval(()=>{ if(typeof map==="undefined"||!map||!map.fitBounds||!ma
 
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <style id="sid-newlook-tokens">
 /* V105 new look - design tokens. Only active under html[data-skin]; Classic never sets it. */
 html[data-skin]{--sg-font:Inter,-apple-system,"SF Pro Text",system-ui,sans-serif;--sg-r-sm:10px;--sg-r:16px;--sg-r-lg:22px;
@@ -14199,7 +14205,7 @@ async function sbGate(){
   SB=window.supabase.createClient(SBC.url,SBC.key,{auth:{persistSession:true,autoRefreshToken:true}});
   let session=(await SB.auth.getSession()).data.session;
   if(!session) session=await sbLoginUI();
-  SBU=session.user; gateMsg("Checking your access…");
+  SBU=session.user; gateMsg("Checking your access…"); try{ maplibregl.prewarm(); }catch(e){}
   const __pre={me:Promise.resolve(SB.rpc("sid_me")),tier:Promise.resolve(SB.rpc("sid_tier")),L:Promise.resolve(SB.storage.from("sid").list("base")),ver:Promise.resolve(SB.from("sid_mds_versions").select("*").order("created_at",{ascending:false}).limit(3)),kv:Promise.resolve(SB.from("sid_kv").select("key,value,updated_at"))};
   Object.values(__pre).forEach(p=>p.catch(()=>{}));
   const r=await SB.rpc("sid_role");
@@ -20673,7 +20679,7 @@ let addTry=0;
 function addLayer(){ if(!PL.on||!T) return; try{ if(!map.getLayer("sid-plan3d")){ const L=mkLayer(); MAT=null; CC.clear(); SH=null; map.addLayer(L); layer=L; } addTry=0; map.triggerRepaint(); }
   catch(e){ if(++addTry<40){ setTimeout(addLayer,250); return; } addTry=0;   // the style may still be loading: try again, then wait for the map to settle
     if(/not done loading/i.test(String(e&&e.message||e))){ map.once("idle",addLayer); return; } console.error("plan layer",e); A.flash("3D could not start: "+esc(e.message||e)); } }
-function planTop(){ try{ const O=map.style&&map.style._order; if(!O) return; const i=O.indexOf("sid-plan3d"); if(i<0) return; let last=-1; for(let k=O.length-1;k>i;k--) if(!/^(lb-|sidtopo-(low|cf|pl|pp)$)/.test(O[k])){ last=k; break; } if(last<0) return; map.moveLayer("sid-plan3d",O[last+1]); }catch(e){} }
+function planTop(){ try{ const O=map.style&&map.style._order; if(!O) return; const i=O.indexOf("sid-plan3d"); if(i<0) return; let last=-1; for(let k=O.length-1;k>i;k--) if(!/^(lb-|sidtopo-(low|fl|sp|cf|pl|pp)$)/.test(O[k])){ last=k; break; } if(last<0) return; map.moveLayer("sid-plan3d",O[last+1]); }catch(e){} }
 let topT=0; const onStyle=()=>{ if(!PL.on||!T) return; if(!map.getLayer("sid-plan3d")){ setTimeout(addLayer,50); return; } clearTimeout(topT); topT=setTimeout(planTop,120); };
 
 /* ---------- planning checks and numbers ---------- */
@@ -22570,14 +22576,75 @@ function dequant(R,n,q,rad,its){ rad=rad||3; its=its||8; const h=q/2, w=2*rad+1;
     for(let j=0;j<n;j++){ const o=j*n, a=Math.min(n-1,j+rad+1)*n, b=Math.max(0,j-rad)*n; for(let i=0;i<n;i++){ O[o+i]=C[i]/w; C[i]+=T[a+i]-T[b+i]; } } };
   for(let k=0;k<its;k++){ blur(A,B); blur(B,D); for(let p=0;p<n*n;p++){ let v=2*B[p]-D[p]; const r=R[p]; A[p]=v>r+h?r+h:v<r-h?r-h:v; } }
   return A; }
+/* ============ V168: the heights engine. One background worker downloads, decodes, un-rounds, colours, contours and searches the heights,
+   so the page itself only draws. Surveys and known levels stay on the page: the worker asks for them tile by tile (only while there are any).
+   If a browser cannot run it, the old way on the page is used. ============ */
+function engBody(){
+  const T=new Map(), WAIT=new Map(); let OVR=false, gen=0, rid=0, CM=null, libOK=null;
+  const quarter=async(z,x,y)=>{ const sz=z-1, N=Math.pow(2,sz), PD=26, n=256+2*PD, gx=x*256-PD, gy=y*256-PD; if(z<1||sz>DEM_MAXZ) return null; const T0=x>>1, U0=y>>1, main=await srcTile(sz,T0,U0); if(!main) return null;
+    const cut=()=>{ const H=new Float32Array(65536), ox=(x&1)*256, oy=(y&1)*256; for(let j=0;j<256;j++) H.set(main.subarray((oy+j)*DEM_SZ+ox,(oy+j)*DEM_SZ+ox+256),j*256); return H; };
+    if(sz<9) return cut();                                  /* far out: the rounding cannot be seen */
+    const G={}, job=[]; for(let u=Math.floor(gy/DEM_SZ);u<=Math.floor((gy+n-1)/DEM_SZ);u++) for(let t=Math.floor(gx/DEM_SZ);t<=Math.floor((gx+n-1)/DEM_SZ);t++){ if(u<0||u>=N) continue; job.push(srcTile(sz,((t%N)+N)%N,u).then(S=>{ G[t+"/"+u]=S; })); } await Promise.all(job);
+    const R=new Float32Array(n*n); let bad=false; for(let j=0;j<n;j++){ const Y=gy+j, u=Math.floor(Y/DEM_SZ), my=Math.max(0,Math.min(DEM_SZ-1,Y-U0*DEM_SZ))*DEM_SZ; let i=0; while(i<n){ const X=gx+i, t=Math.floor(X/DEM_SZ), S=G[t+"/"+u], end=Math.min(n,(t+1)*DEM_SZ-gx); for(;i<end;i++){ const v=S?S[(Y-u*DEM_SZ)*DEM_SZ+gx+i-t*DEM_SZ]:main[my+Math.max(0,Math.min(DEM_SZ-1,gx+i-T0*DEM_SZ))]; if(v!==v) bad=true; R[j*n+i]=v; } } }
+    const D=bad?R:dequant(R,n,sz>=12?.5:1), H=new Float32Array(65536); for(let j=0;j<256;j++) H.set(D.subarray((j+PD)*n+PD,(j+PD)*n+PD+256),j*256); return H; };
+  function tile(z,x,y){ const k=z+"/"+x+"/"+y; let p=T.get(k); if(p){ T.delete(k); T.set(k,p); return p; } const g=gen;
+    p=quarter(z,x,y).then(H=>H?{H,fb:0}:get(OLD_URL.replace("{z}",Math.min(z,14)).replace("{x}",x).replace("{y}",y)).then(b=>decode(b,256)).then(H=>({H,fb:1})))
+     .then(r=>OVR?new Promise(ok=>{ const id=++rid; WAIT.set(id,H=>ok({H,fb:r.fb})); postMessage({ask:id,k:[z,x,y],H:r.H},[r.H.buffer]); }):r)
+     .catch(()=>{ if(g===gen) T.delete(k); return null; });
+    T.set(k,p); if(T.size>150) T.delete(T.keys().next().value); return p; }
+  const lookup=async(lon0,lat0,lon1,lat1,z)=>{ const a=gpx(lon0,lat1,z), b=gpx(lon1,lat0,z), n=Math.pow(2,z), M=new Map(), J=[]; for(let tx=Math.floor((a[0]-1)/256);tx<=Math.floor((b[0]+1)/256);tx++) for(let ty=Math.floor((a[1]-1)/256);ty<=Math.floor((b[1]+1)/256);ty++) if(ty>=0&&ty<n) J.push(tile(z,((tx%n)+n)%n,ty).then(r=>{ if(r) M.set(tx*4194304+ty,r.H); })); await Promise.all(J);
+    let lk=-1,lH=null; const px=(gx,gy)=>{ const tx=Math.floor(gx/256), ty=Math.floor(gy/256), k=tx*4194304+ty; if(k!==lk){ lk=k; lH=M.get(k); } return lH?lH[(gy-ty*256)*256+gx-tx*256]:NaN; };
+    return (gx,gy)=>{ gx-=.5; gy-=.5; const x0=Math.floor(gx), y0=Math.floor(gy), fx=gx-x0, fy=gy-y0; return (px(x0,y0)*(1-fx)+px(x0+1,y0)*fx)*(1-fy)+(px(x0,y0+1)*(1-fx)+px(x0+1,y0+1)*fx)*fy; }; };
+  const unY=(v,n)=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;
+  const OP={
+    clear(o){ gen++; T.clear(); CM=null; OVR=!!o; return 1; },
+    async tile(z,x,y){ const r=await tile(z,x,y); if(!r) return null; const H=r.H.slice(); return {H,fb:r.fb,_t:[H.buffer]}; },
+    /* heights as a ready picture for the map: no PNG packing and unpacking */
+    async dem(z,x,y){ const r=await tile(z,x,y); if(!r) throw new Error("no heights"); const H=r.H, im=new ImageData(256,256), d=new Uint32Array(im.data.buffer); for(let i=0;i<65536;i++){ const v=H[i]===H[i]?H[i]:0, w=Math.round(Math.max(0,Math.min(65535.99,v+32768))*256); d[i]=(255<<24|(w&255)<<16|(w>>8&255)<<8|(w>>16&255))>>>0; } const b=await createImageBitmap(im,{premultiplyAlpha:"none",colorSpaceConversion:"none"}); return {b,_t:[b]}; },
+    async img(k,z,x,y,lo,hi){ const r=await tile(z,x,y); if(!r) throw new Error("no heights"); const b=await paintImage(k,z,x,y,lo,hi,r.H); return {b,_t:[b]}; },
+    async lib(txt){ if(libOK==null){ try{ const u=URL.createObjectURL(new Blob([txt],{type:"text/javascript"})); importScripts(u); URL.revokeObjectURL(u); libOK=typeof mlcontour!=="undefined"; }catch(e){ libOK=false; } } return libOK; },
+    async ct(z,x,y,a,b){ if(!libOK) throw new Error("no contour library"); if(!CM) CM=new mlcontour.LocalDemManager({demUrlPattern:"{z}/{x}/{y}",cacheSize:90,encoding:"terrarium",maxzoom:13,timeoutMs:20000,getTile:async u=>{ const m=u.split("/"), r=await tile(+m[0],+m[1],+m[2]); if(!r) throw new Error("no heights"); return {data:r.H}; },decodeImage:async H=>({width:256,height:256,data:H})});
+      const r=await CM.fetchContourTile(z,x,y,{levels:[a,b],buffer:1,extent:4096,contourLayer:"contours",elevationKey:"ele",levelKey:"level"},new AbortController()); const c=trimPbf(r.arrayBuffer); return {b:c,_t:[c]}; },
+    /* arrows and spot levels on a grid that is fixed to the ground, so they stay in place while the map moves */
+    async grid(o){ const n=Math.pow(2,o.z)*256, a=gpx(o.box[0],o.box[3],o.z), b=gpx(o.box[2],o.box[1],o.z), at=await lookup(...o.box,o.z), F=[], S=[], cx=(a[0]+b[0])/2, cy=(a[1]+b[1])/2;
+      const walk=(st,max,f)=>{ const P=[]; for(let j=Math.ceil(a[1]/st);j*st<b[1];j++) for(let i=Math.ceil(a[0]/st);i*st<b[0];i++) P.push([(i+.5*(j&1))*st,j*st]); if(P.length>max){ P.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy)); P.length=max; } P.forEach(p=>f(p[0],p[1])); };
+      if(o.fl) walk(o.fl,o.max,(x,y)=>{ const lat=unY(y,n), cell=40075016.686*Math.cos(lat*Math.PI/180)/n, r=45/cell, gx=(at(x+r,y)-at(x-r,y))/90, gy=(at(x,y-r)-at(x,y+r))/90, s=Math.hypot(gx,gy)*100; if(!(s>=.25)) return; F.push(x/n*360-180,lat,Math.atan2(-gx,-gy)*180/Math.PI,s); });
+      if(o.sp) walk(o.sp,Math.min(o.max,260),(x,y)=>{ const h=at(x,y); if(h===h) S.push(x/n*360-180,unY(y,n),h); });
+      return {fl:F,sp:S}; },
+    /* ground lower than everything around it: water fills up to the lowest way out (priority flood) */
+    async low(o){ const B=o.box, lat0=(B[1]+B[3])/2, kx=111320*Math.cos(lat0*Math.PI/180), ky=110574, cell=Math.max(10,Math.sqrt((B[2]-B[0])*kx*(B[3]-B[1])*ky/o.cells)), w=Math.ceil((B[2]-B[0])*kx/cell)+1, h=Math.ceil((B[3]-B[1])*ky/cell)+1, at=await lookup(B[0],B[1],B[2]+cell/kx,B[3]+cell/ky,13), z=new Float32Array(w*h); let miss=0;
+      for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const g=gpx(B[0]+i*cell/kx,B[1]+j*cell/ky,13), v=at(g[0],g[1]); if(v!==v) miss++; z[j*w+i]=v===v?v:Infinity; } if(miss>w*h*.2) return null;
+      const f=new Float32Array(z), done=new Uint8Array(w*h), hp=[]; const push=c=>{ hp.push(c); let i=hp.length-1; while(i>0){ const p=(i-1)>>1; if(f[hp[p]]<=f[hp[i]]) break; const t=hp[p]; hp[p]=hp[i]; hp[i]=t; i=p; } };
+      const pop=()=>{ const t=hp[0], l=hp.pop(); if(hp.length){ hp[0]=l; let i=0; for(;;){ const a=2*i+1,b=a+1; let m=i; if(a<hp.length&&f[hp[a]]<f[hp[m]]) m=a; if(b<hp.length&&f[hp[b]]<f[hp[m]]) m=b; if(m===i) break; const q=hp[m]; hp[m]=hp[i]; hp[i]=q; i=m; } } return t; };
+      for(let j=0;j<h;j++) for(let i=0;i<w;i++) if(!i||!j||i===w-1||j===h-1){ done[j*w+i]=1; push(j*w+i); }
+      const visit=(n,c)=>{ if(done[n]) return; done[n]=1; if(f[n]<f[c]) f[n]=f[c]; push(n); }; while(hp.length){ const c=pop(), i=c%w; if(i<w-1) visit(c+1,c); if(i>0) visit(c-1,c); if(c+w<w*h) visit(c+w,c); if(c>=w) visit(c-w,c); }
+      /* neighbouring cells of the same depth step become one box: a few hundred shapes in place of thousands */
+      const F=[], hx=cell/2/kx, hy=cell/2/ky, q=c=>{ const d=isFinite(z[c])?f[c]-z[c]:0; return d<.75?0:Math.min(3,Math.floor(d/.375)*.375); }; for(let j=0;j<h;j++) for(let i=0;i<w;){ const d=q(j*w+i); let e=i+1; if(!d){ i=e; continue; } while(e<w&&q(j*w+e)===d) e++; const x0=B[0]+i*cell/kx-hx, x1=B[0]+(e-1)*cell/kx+hx, y0=B[1]+j*cell/ky-hy, y1=y0+2*hy; F.push({type:"Feature",properties:{d},geometry:{type:"Polygon",coordinates:[[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]]}}); i=e; }
+      return {F}; } };
+  onmessage=async e=>{ const m=e.data; if(m.ans){ const f=WAIT.get(m.ans); WAIT.delete(m.ans); if(f) f(m.H); return; }
+    try{ const r=await OP[m.op](...m.a); postMessage({id:m.id,r},(r&&r._t)||[]); }catch(x){ postMessage({id:m.id,err:String(x&&x.message||x)}); } };
+}
+const ENG={w:null,bad:false,seq:0,J:new Map(),ovr:false,n:0};
+function engFail(m){ ENG.bad=true; try{ ENG.w&&ENG.w.terminate(); }catch(e){} ENG.w=null; const J=[...ENG.J.values()]; ENG.J.clear(); J.forEach(j=>j.no(new Error(m||"heights engine"))); }
+function engUp(){ if(ENG.w) return true; if(ENG.bad) return false; if(typeof Worker==="undefined"||typeof OffscreenCanvas==="undefined"||typeof createImageBitmap==="undefined"){ ENG.bad=true; return false; }
+  try{ const c=(n,v)=>`const ${n}=${JSON.stringify(v)};`; const src='"use strict";'+c("SENTINEL",SENTINEL)+c("DEM_URL",DEM_URL)+c("OLD_URL",OLD_URL)+c("DEM_SZ",DEM_SZ)+c("DEM_MAXZ",DEM_MAXZ)+c("SLP",SLP)+c("SLC",SLC)+'const LUT=new Uint8Array('+JSON.stringify(Array.from(LUT))+'),SRC=new Map();'
+      +'const cvs=(w,h)=>{const k=new OffscreenCanvas(w,h);k.convertToBlob=async()=>({arrayBuffer:()=>k.transferToImageBitmap()});return k;};'
+      +'const decode='+decode.toString()+';const get='+get.toString()+';const gpx='+gpx.toString()+';'+srcTile.toString()+dequant.toString()+paintImage.toString()+trimPbf.toString()+';('+engBody.toString()+')();';
+    const u=URL.createObjectURL(new Blob([src],{type:"text/javascript"})); ENG.w=new Worker(u); setTimeout(()=>URL.revokeObjectURL(u),5000);
+    ENG.w.onmessage=e=>{ const m=e.data; if(m.ask){ const H=m.H; try{ calTile(m.k[0],m.k[1],m.k[2],H); if(HK.merge) HK.merge(m.k[0],m.k[1],m.k[2],H); }catch(x){ console.error("survey merge",x); } if(ENG.w) ENG.w.postMessage({ans:m.ask,H},[H.buffer]); return; }
+      const j=ENG.J.get(m.id); if(!j) return; ENG.J.delete(m.id); m.err?j.no(new Error(m.err)):j.ok(m.r); };
+    ENG.w.onerror=e=>{ console.warn("heights engine stopped, using the page instead",e&&e.message); engFail(); }; ENG.ovr=false; return true; }catch(e){ ENG.bad=true; return false; } }
+const engOvr=()=>!!((HK.has&&HK.has())||calN());
+function eng(op,...a){ if(!engUp()) return Promise.reject(new Error("heights engine")); const o=engOvr(); if(o!==ENG.ovr&&op!=="clear"){ ENG.ovr=o; ENG.w.postMessage({id:0,op:"clear",a:[o]}); } const id=++ENG.seq; ENG.n++; return new Promise((ok,no)=>{ ENG.J.set(id,{ok,no}); ENG.w.postMessage({id,op,a}); }); }
+function engClear(){ if(ENG.w){ ENG.ovr=engOvr(); eng("clear",ENG.ovr).catch(()=>{}); } }
 function demTile(z,x,y){ calInit(); const k=z+"/"+x+"/"+y; let p=TC.get(k); if(p){ TC.delete(k); TC.set(k,p); return p; }
   /* a quarter of the tile above, with a margin from its neighbours, so un-rounding leaves no seams */
   const quarter=async()=>{ const sz=z-1, N=Math.pow(2,sz), PD=26, n=256+2*PD, gx=x*256-PD, gy=y*256-PD; if(z<1||sz>DEM_MAXZ) return null; const T0=x>>1, U0=y>>1, main=await srcTile(sz,T0,U0); if(!main) return null;
     const G={}, job=[]; for(let u=Math.floor(gy/DEM_SZ);u<=Math.floor((gy+n-1)/DEM_SZ);u++) for(let t=Math.floor(gx/DEM_SZ);t<=Math.floor((gx+n-1)/DEM_SZ);t++){ if(u<0||u>=N) continue; job.push(srcTile(sz,((t%N)+N)%N,u).then(S=>{ G[t+"/"+u]=S; })); } await Promise.all(job);
     const R=new Float32Array(n*n); let bad=false; for(let j=0;j<n;j++){ const Y=gy+j, u=Math.floor(Y/DEM_SZ); for(let i=0;i<n;i++){ const X=gx+i, t=Math.floor(X/DEM_SZ), S=G[t+"/"+u]; const v=S?S[(Y-u*DEM_SZ)*DEM_SZ+X-t*DEM_SZ]:main[Math.max(0,Math.min(DEM_SZ-1,Y-U0*DEM_SZ))*DEM_SZ+Math.max(0,Math.min(DEM_SZ-1,X-T0*DEM_SZ))]; if(v!==v) bad=true; R[j*n+i]=v; } }
     const D=bad?R:dequant(R,n,sz>=12?.5:1), H=new Float32Array(65536); for(let j=0;j<256;j++) H.set(D.subarray((j+PD)*n+PD,(j+PD)*n+PD+256),j*256); return H; };
-  p=quarter().then(H=>{ if(H){ DEM_FB.delete(k); return H; } DEM_FB.add(k); return get(OLD_URL.replace("{z}",Math.min(z,14)).replace("{x}",x).replace("{y}",y)).then(b=>decode(b,256)); })
-   .then(H=>{ calTile(z,x,y,H); if(HK.merge){ try{ HK.merge(z,x,y,H); }catch(e){ console.error("survey merge",e); } } TR.set(k,H); return H; })
+  let made=false; p=(engUp()?eng("tile",z,x,y).catch(()=>null):Promise.resolve(null)).then(q=>{ if(!q) return quarter(); made=true; q.fb?DEM_FB.add(k):DEM_FB.delete(k); return q.H; }).then(H=>{ if(made) return H; if(H){ DEM_FB.delete(k); return H; } DEM_FB.add(k); return get(OLD_URL.replace("{z}",Math.min(z,14)).replace("{x}",x).replace("{y}",y)).then(b=>decode(b,256)); })
+   .then(H=>{ if(made){ TR.set(k,H); return H; } calTile(z,x,y,H); if(HK.merge){ try{ HK.merge(z,x,y,H); }catch(e){ console.error("survey merge",e); } } TR.set(k,H); return H; })
    .catch(()=>{ TC.delete(k); return null; });
   TC.set(k,p); if(TC.size>110){ const o=TC.keys().next().value; TC.delete(o); TR.delete(o); } return p; }
 let calKey=null; function calInit(){ const k=prefKey(); if(calKey===k) return; calKey=k; loadPref(); }
@@ -22658,16 +22725,16 @@ async function mergedPng(z,x,y,big){ const n=big?512:256, H=new Float32Array(n*n
 function trimPbf(buf){ const u=new Uint8Array(buf); let p=0; while(p<u.length&&u[p]===26){ p++; let l=0,sh=0,b; do{ b=u[p++]; l+=(b&127)*Math.pow(2,sh); sh+=7; }while(b&128); p+=l; } return buf.slice(0,p>0&&p<=u.length?p:0); }
 let protoOn=false;
 function addProto(){ if(protoOn) return; protoOn=true; maplibregl.addProtocol("sidtopo",async(p,ac)=>{ const m=/sidtopo:\/\/([hs])\/(\d+)\/(\d+)\/(\d+)(?:\?r=(-?[\d.]+),(-?[\d.]+))?/.exec(p.url); if(!m) throw new Error("bad tile url");
-  return {data:await tileImage(m[1],+m[2],+m[3],+m[4],+m[5],+m[6],ac&&ac.signal)}; });
-  maplibregl.addProtocol("sidtopodem",async(p)=>{ const m=/sidtopodem:\/\/(\d+)\/(\d+)\/(\d+)/.exec(p.url); if(!m) throw new Error("bad tile url"); return {data:await mergedPng(+m[1],+m[2],+m[3])}; });
-  maplibregl.addProtocol("sidct",async(p,ac)=>{ const r=await TP.lib.contourProtocolV4({url:p.url.replace(/^sidct:/,"dem-contour:")},ac); return {data:trimPbf(r.data)}; }); }
+  if(engUp()) try{ const o=await eng("img",m[1],+m[2],+m[3],+m[4],+m[5],+m[6]); return {data:o.b}; }catch(e){ if(!ENG.bad) throw new Error("tile: "+e.message); } return {data:await tileImage(m[1],+m[2],+m[3],+m[4],+m[5],+m[6],ac&&ac.signal)}; });
+  maplibregl.addProtocol("sidtopodem",async(p)=>{ const m=/sidtopodem:\/\/(\d+)\/(\d+)\/(\d+)/.exec(p.url); if(!m) throw new Error("bad tile url"); if(engUp()) try{ const o=await eng("dem",+m[1],+m[2],+m[3]); return {data:o.b}; }catch(e){ if(!ENG.bad) throw new Error("tile: "+e.message); } return {data:await mergedPng(+m[1],+m[2],+m[3])}; });
+  maplibregl.addProtocol("sidct",async(p,ac)=>{ if(TP.lib&&TP.lib.eng){ const m=/sidct:\/\/(\d+)\/(\d+)\/(\d+)/.exec(p.url), v=cth()[Math.max(9,Math.min(17,+m[1]))]; try{ const o=await eng("ct",+m[1],+m[2],+m[3],v[0],v[1]); return {data:o.b}; }catch(e){ throw new Error("tile: "+e.message); } } const r=await TP.lib.contourProtocolV4({url:p.url.replace(/^sidct:/,"dem-contour:")},ac); return {data:trimPbf(r.data)}; }); }
 
 /* ---------- height range for the colour ramp: fitted to what is on the screen ---------- */
 async function fitRange(){ const b=map.getBounds(); let z=MAXZ; const tl=gpx(b.getWest(),b.getNorth(),z), br=gpx(b.getEast(),b.getSouth(),z);
   while(z>8&&(Math.floor(br[0]/256)-Math.floor(tl[0]/256)+1)*(Math.floor(br[1]/256)-Math.floor(tl[1]/256)+1)>6){ z--; const a=gpx(b.getWest(),b.getNorth(),z), c=gpx(b.getEast(),b.getSouth(),z); tl[0]=a[0]; tl[1]=a[1]; br[0]=c[0]; br[1]=c[1]; }
   const n=Math.pow(2,z), vals=[], P=[];
-  for(let tx=Math.floor(tl[0]/256);tx<=Math.floor(br[0]/256);tx++) for(let ty=Math.floor(tl[1]/256);ty<=Math.floor(br[1]/256);ty++) if(ty>=0&&ty<n) P.push(demTile(z,((tx%n)+n)%n,ty).then(H=>{ if(!H) return; for(let i=0;i<65536;i+=3){ const v=H[i]; if(v===v) vals.push(v); } }));
-  await Promise.all(P); if(vals.length<50) return null; vals.sort((a,c)=>a-c); let lo=Math.floor(vals[Math.floor(vals.length*.02)]), hi=Math.ceil(vals[Math.floor(vals.length*.98)]);
+  for(let tx=Math.floor(tl[0]/256);tx<=Math.floor(br[0]/256);tx++) for(let ty=Math.floor(tl[1]/256);ty<=Math.floor(br[1]/256);ty++) if(ty>=0&&ty<n) P.push(demTile(z,((tx%n)+n)%n,ty).then(H=>{ if(!H) return; for(let i=0;i<65536;i+=11){ const v=H[i]; if(v===v) vals.push(v); } }));
+  await Promise.all(P); if(vals.length<50) return null; const vs=Float32Array.from(vals).sort(); for(let i=0;i<vs.length;i++) vals[i]=vs[i]; let lo=Math.floor(vals[Math.floor(vals.length*.02)]), hi=Math.ceil(vals[Math.floor(vals.length*.98)]);
   if(hi-lo<4){ const m=(lo+hi)/2; lo=Math.floor(m-2); hi=lo+4; } return [lo,hi]; }
 
 /* ---------- map layers (each added only while the mode is on; hidden layers load no tiles) ---------- */
@@ -22690,7 +22757,7 @@ function build(){ if(!TP.on||!ok()) return; if(!styleUp()){ clearTimeout(bldT); 
    if(!hasS(ID.slp)) map.addSource(ID.slp,{type:"raster",tiles:["sidtopo://s/{z}/{x}/{y}"],tileSize:256,minzoom:6,maxzoom:MAXZ,attribution:ATTR});
    if(!hasL(ID.slp)) map.addLayer({id:ID.slp,type:"raster",source:ID.slp,layout:{visibility:"none"},paint:{"raster-fade-duration":0,"raster-resampling":"linear"}},below);
    const vc=lv("ct").on?"visible":"none";
-   if(TP.lib){ if(!hasS(ID.ct)){ map.addSource(ID.ct,{type:"vector",tiles:[TP.lib.contourProtocolUrl({thresholds:cth(),contourLayer:"contours",elevationKey:"ele",levelKey:"level",extent:4096,buffer:1}).replace(/^dem\d*-contour:/,"sidct:")],maxzoom:17,attribution:ATTR}); }
+   if(TP.lib){ if(!hasS(ID.ct)){ map.addSource(ID.ct,{type:"vector",tiles:[TP.lib.eng?"sidct://{z}/{x}/{y}?c="+(+PREF.ci||0):TP.lib.contourProtocolUrl({thresholds:cth(),contourLayer:"contours",elevationKey:"ele",levelKey:"level",extent:4096,buffer:1}).replace(/^dem\d*-contour:/,"sidct:")],maxzoom:17,attribution:ATTR}); }
      if(!hasL("sidtopo-ct-minor")) map.addLayer({id:"sidtopo-ct-minor",type:"line",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],0],layout:{visibility:vc},paint:{"line-color":"#ffe9b0","line-width":1.1,"line-opacity":.8}},above);
      if(!hasL("sidtopo-ct-major")) map.addLayer({id:"sidtopo-ct-major",type:"line",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],1],layout:{visibility:vc},paint:{"line-color":"#ffd25a","line-width":2,"line-opacity":.95}},above);
      if(!hasL("sidtopo-ct-lbl")) map.addLayer({id:"sidtopo-ct-lbl",type:"symbol",source:ID.ct,"source-layer":"contours",filter:["==",["get","level"],1],layout:{visibility:vc,"symbol-placement":"line","text-field":["concat",["to-string",["get","ele"]]," m"],"text-font":FONT,"text-size":11,"text-max-angle":35},paint:{"text-color":"#fff4cf","text-halo-color":"rgba(20,16,0,.85)","text-halo-width":1.6}},above); }
@@ -22702,7 +22769,7 @@ function build(){ if(!TP.on||!ok()) return; if(!styleUp()){ clearTimeout(bldT); 
    if(!hasL("sidtopo-pl")) map.addLayer({id:"sidtopo-pl",type:"line",source:ID.pts,filter:["==",["geometry-type"],"LineString"],paint:{"line-color":"#ff2d55","line-width":3,"line-dasharray":[2,1]}});
    if(!hasL("sidtopo-pp")) map.addLayer({id:"sidtopo-pp",type:"circle",source:ID.pts,filter:["==",["geometry-type"],"Point"],paint:{"circle-radius":["case",["==",["get","hov"],1],8,["==",["get","hov"],2],0,5.5],"circle-color":["case",["==",["get","hov"],1],"#ffd60a","#ff2d55"],"circle-stroke-color":"#fff","circle-stroke-width":["case",["==",["get","hov"],2],0,2]}});
   }catch(e){ console.error("land levels build",e); say("Land Levels: "+(e&&e.message||e),true); }
-  drawPts.k=null; applyAll(); drawPts(OV.x); raise(); if(PF.cells) cfPaint(); terrain(); legend(); exSoon(); }
+  exLayers(); drawPts.k=null; applyAll(); drawPts(OV.x); raise(); if(PF.cells) cfPaint(); terrain(); legend(); exSoon(); }
 function applyAll(){ if(!TP.on) return;
   const L=k=>lv(k);
   setVis("sidtopo-hs",L("hs").on); if(hasL("sidtopo-hs")) map.setPaintProperty("sidtopo-hs","hillshade-exaggeration",L("hs").op);
@@ -22737,8 +22804,8 @@ function baseLayers(){ const sat=hasL("e"), ls=layersAll(), I=lv("img"), S1=lv("
 function restoreBase(){ try{ unwrapAll(); if(hasL("e")){ setVis("e",true); map.setPaintProperty("e","raster-opacity",1); }
   layersAll().filter(l=>isLb(l)||isPlot(l)||roadLike(l)).forEach(l=>{ if(isLb(l)) setVis(l.id,typeof LBL_ON==="undefined"||LBL_ON); else setVis(l.id,true); }); }catch(e){} }
 function teardown(){ guardMarkers(false); imageWorkerStop(); cancelAnimationFrame(hovRaf); hovRaf=0; hovE=null; clearTimeout(hovDelay); clearTimeout(hovRetry); restoreBase(); try{ if(map.getTerrain&&map.getTerrain()) map.setTerrain(null); if(TP.pixel0!=null&&map.setPixelRatio){ map.setPixelRatio(TP.pixel0); TP.pixel0=null; } }catch(e){} pitchBack();
-  ["sidtopo-pp","sidtopo-pl","sidtopo-cf","sidtopo-low","sidtopo-ct-lbl","sidtopo-ct-major","sidtopo-ct-minor",ID.slp,ID.col,"sidtopo-hs"].forEach(id=>{ try{ if(hasL(id)) map.removeLayer(id); }catch(e){} });
-  ["sidtopo-cf","sidtopo-low",ID.pts,ID.ct,ID.slp,ID.col,ID.dem,ID.terrain].forEach(id=>{ try{ if(hasS(id)) map.removeSource(id); }catch(e){} }); }
+  ["sidtopo-pp","sidtopo-pl","sidtopo-cf","sidtopo-sp","sidtopo-fl","sidtopo-low","sidtopo-ct-lbl","sidtopo-ct-major","sidtopo-ct-minor",ID.slp,ID.col,"sidtopo-hs"].forEach(id=>{ try{ if(hasL(id)) map.removeLayer(id); }catch(e){} });
+  ["sidtopo-cf","sidtopo-sp","sidtopo-fl","sidtopo-low",ID.pts,ID.ct,ID.slp,ID.col,ID.dem,ID.terrain].forEach(id=>{ try{ if(hasS(id)) map.removeSource(id); }catch(e){} }); }
 
 /* MapLibre 4.7.1 checks DOM-marker occlusion with synchronous GPU depth reads.
    During camera movement retain the last opacity; moveend performs the exact check.
@@ -22763,7 +22830,7 @@ function guardMarkers(on){ const proto=maplibregl.Marker&&maplibregl.Marker.prot
 
 /* ---------- 3D terrain (preview) ---------- */
 function pitchBack(){ if(TP.pitch0!=null){ try{ map.easeTo({pitch:TP.pitch0,duration:500}); }catch(e){} TP.pitch0=null; } }
-function terrain(){ if(!TP.on||!hasS(ID.dem)) return; try{ if(PREF.ter[0]){ guardMarkers(true); if(!hasS(ID.terrain)) map.addSource(ID.terrain,{type:"raster-dem",...((HK.has&&HK.has())||calN()?{tiles:["sidtopodem://{z}/{x}/{y}"],tileSize:256,maxzoom:MAXZ}:{tiles:[DEM_URL],tileSize:DEM_SZ,maxzoom:DEM_MAXZ}),encoding:"terrarium",attribution:ATTR}); const ex=+PREF.ter[1]||1, cur=map.getTerrain(); if(!cur||cur.source!==ID.terrain||cur.exaggeration!==ex) map.setTerrain({source:ID.terrain,exaggeration:ex}); if(map.getPixelRatio&&map.setPixelRatio){ if(TP.pixel0==null) TP.pixel0=map.getPixelRatio(); if(map.getPixelRatio()>1.25) map.setPixelRatio(1.25); } if(map.getPitch()<20&&TP.pitch0==null){ TP.pitch0=map.getPitch(); map.easeTo({pitch:40,duration:500}); } } else { guardMarkers(false); if(map.getTerrain()) map.setTerrain(null); if(TP.pixel0!=null&&map.setPixelRatio){ map.setPixelRatio(TP.pixel0); TP.pixel0=null; } pitchBack(); } }catch(e){ console.error("terrain",e); } }
+function terrain(){ if(!TP.on||!hasS(ID.dem)) return; try{ if(PREF.ter[0]){ guardMarkers(true); if(!hasS(ID.terrain)) map.addSource(ID.terrain,{type:"raster-dem",tiles:["sidtopodem://{z}/{x}/{y}"],tileSize:256,maxzoom:MAXZ,encoding:"terrarium",attribution:ATTR}); const ex=+PREF.ter[1]||1, cur=map.getTerrain(); if(!cur||cur.source!==ID.terrain||cur.exaggeration!==ex) { map.setTerrain({source:ID.terrain,exaggeration:ex}); if(window.SID_PERF) SID_PERF.terrain(); } if(map.getPixelRatio&&map.setPixelRatio){ if(TP.pixel0==null) TP.pixel0=map.getPixelRatio(); if(map.getPixelRatio()>1.25) map.setPixelRatio(1.25); } if(map.getPitch()<20&&TP.pitch0==null){ TP.pitch0=map.getPitch(); map.easeTo({pitch:40,duration:500}); } } else { guardMarkers(false); if(map.getTerrain()) map.setTerrain(null); if(TP.pixel0!=null&&map.setPixelRatio){ map.setPixelRatio(TP.pixel0); TP.pixel0=null; } pitchBack(); } }catch(e){ console.error("terrain",e); } }
 
 /* ---------- move / resize / fold helpers shared by the panel and the section window ---------- */
 function pinEl(el){ if(el.dataset.pin) return; const r=el.getBoundingClientRect(); el.style.left=r.left+"px"; el.style.top=r.top+"px"; el.style.width=r.width+"px"; el.style.right="auto"; el.style.bottom="auto"; el.style.boxSizing="border-box"; el.dataset.pin="1"; }
@@ -22875,14 +22942,14 @@ const ovSoon=()=>{ if(!OV.raf) OV.raf=requestAnimationFrame(()=>{ OV.raf=0; ovDr
 const PJ=p=>map.project([p[0],p[1]]);
 const n1=v=>(Math.round(v*10)/10).toFixed(1);
 function txt(x,y,t,c){ return `<text x="${n1(x)}" y="${n1(y)}"${c?` class="${c}"`:""}>${esc(t)}</text>`; }
-function ovDraw(){ if(!TP.on){ if(OV.el) OV.el.innerHTML=""; return; } const el=ovEl(); let h=""; const P=TP.pts, tool=TP.tool, W=el.clientWidth||map.getContainer().clientWidth, H=map.getContainer().clientHeight;
+const tool0=()=>TP.tool;
+/* only the drawn line needs the page while the map moves; drawn in the same frame as the map, so it does not trail behind */
+const ovFrame=()=>{ if(TP.pts.length||OV.x||TP.tool==="cal") ovDraw(); };
+function ovDraw(){ if(!TP.on||(!TP.pts.length&&!OV.x&&tool0()!=="cal")){ if(OV.el&&OV.el._h){ OV.el._h=""; OV.el.innerHTML=""; } return; } const el=ovEl(); let h=""; const P=TP.pts, tool=TP.tool, W=el.clientWidth||map.getContainer().clientWidth, H=map.getContainer().clientHeight;
   const line=(A,c)=>{ const d=A.map((p,i)=>(i?"L":"M")+n1(p.x)+" "+n1(p.y)).join(""); return `<path class="cs" d="${d}"/><path class="${c||"ln"}" d="${d}"/>`; };
-  if(EX.sp) EX.sp.forEach(s=>{ const p=PJ(s); if(p.x<0||p.y<0||p.x>W||p.y>H) return; h+=`<path class="sp" d="M${n1(p.x-3)} ${n1(p.y)}h6M${n1(p.x)} ${n1(p.y-3)}v6"/>`+txt(p.x,p.y-6,s[2].toFixed(1),"spt"); });
-  if(EX.fl) EX.fl.forEach(a=>{ const p=PJ(a), q2=PJ([a[2],a[3]]), dx=q2.x-p.x, dy=q2.y-p.y, L=Math.hypot(dx,dy)||1, u=dx/L, v=dy/L, s=Math.min(22,9+a[4]*3), x1=p.x+u*s, y1=p.y+v*s; if(p.x<-20||p.y<-20||p.x>W+20||p.y>H+20) return; const o=Math.min(1,.45+a[4]*.14).toFixed(2);
-    h+=`<path class="fl" style="opacity:${o}" d="M${n1(p.x)} ${n1(p.y)}L${n1(x1)} ${n1(y1)}M${n1(x1-u*5-v*3.5)} ${n1(y1-v*5+u*3.5)}L${n1(x1)} ${n1(y1)}L${n1(x1-u*5+v*3.5)} ${n1(y1-v*5-u*3.5)}"/>`; });
   const S=P.map(PJ);
   if(tool==="prof"&&P.length){ const pd=SC.fin&&profData;
-    if(pd){ const V=pd.V.map(v=>{ const p=PJ(v.c); p.h=v.h; p.d=v.d; return p; }); h+=`<path class="cs" d="${V.map((p,i)=>(i?"L":"M")+n1(p.x)+" "+n1(p.y)).join("")}"/>`; let cur=null,d=""; for(let i=1;i<V.length;i++){ const c=slpCol((V[i].h-V[i-1].h)/Math.max(1e-6,V[i].d-V[i-1].d)*100); if(c!==cur){ if(d) h+=`<path class="sl" style="stroke:${cur}" d="${d}"/>`; cur=c; d=`M${n1(V[i-1].x)} ${n1(V[i-1].y)}`; } d+=`L${n1(V[i].x)} ${n1(V[i].y)}`; } if(d) h+=`<path class="sl" style="stroke:${cur}" d="${d}"/>`; }
+    if(pd){ const st=Math.max(1,Math.ceil(pd.V.length/160)), V=(st>1?pd.V.filter((v,i)=>i%st===0||i===pd.V.length-1):pd.V).map(v=>{ const p=PJ(v.c); p.h=v.h; p.d=v.d; return p; }); h+=`<path class="cs" d="${V.map((p,i)=>(i?"L":"M")+n1(p.x)+" "+n1(p.y)).join("")}"/>`; let cur=null,d=""; for(let i=1;i<V.length;i++){ const c=slpCol((V[i].h-V[i-1].h)/Math.max(1e-6,V[i].d-V[i-1].d)*100); if(c!==cur){ if(d) h+=`<path class="sl" style="stroke:${cur}" d="${d}"/>`; cur=c; d=`M${n1(V[i-1].x)} ${n1(V[i-1].y)}`; } d+=`L${n1(V[i].x)} ${n1(V[i].y)}`; } if(d) h+=`<path class="sl" style="stroke:${cur}" d="${d}"/>`; }
     else if(S.length>1) h+=line(S);
     if(!SC.fin&&OV.x&&OV.x.line){ const a=S[S.length-1], b=PJ(OV.x.c); h+=`<path class="cs" d="M${n1(a.x)} ${n1(a.y)}L${n1(b.x)} ${n1(b.y)}"/><path class="rb" d="M${n1(a.x)} ${n1(a.y)}L${n1(b.x)} ${n1(b.y)}"/>`+txt(b.x,b.y-14,OV.x.t||""); }
     let cum=0; S.forEach((p,i)=>{ if(i){ const a=S[i-1], d=hav(P[i-1],P[i]); cum+=d; if(S.length>2&&Math.hypot(p.x-a.x,p.y-a.y)>70) h+=txt((p.x+a.x)/2,(p.y+a.y)/2-7,fmtD(d),"sm"); } });
@@ -22979,17 +23046,39 @@ async function calSave(){ const v=parseFloat((q("#calH")||{}).value), p=TP.pts[0
   const near=CAL.findIndex(c=>hav([c.lon,c.lat],p)<5); const o={lon:p[0],lat:p[1],h:v,d:+d.toFixed(3)}; if(near>=0) CAL[near]=o; else CAL.push(o); await calDone("Model shifted "+sgn(d)+" around this point"); }
 async function calDone(m){ PREF.cal=CAL; savePref(); TP.pts=[]; TP.res=null; drawPts(); guideT(); say(m); try{ const t2=window.SID_TOPO2&&SID_TOPO2._t; if(t2){ t2.ST.clear(); t2.SUM.clear(); } }catch(e){} await refresh(); exRun(); }
 
-/* ---------- spot levels and water flow over the view ---------- */
-const EX={sp:null,fl:null,tok:0}; let exT=0; const exSoon=()=>{ clearTimeout(exT); exT=setTimeout(exRun,260); };
-async function exRun(){ if(!TP.on) return; const tok=++EX.tok, x=PREF.x||{}, c=map.getContainer(), W=c.clientWidth, H=c.clientHeight, z=map.getZoom(); if(!x.sp) EX.sp=null; if(!x.fl){ EX.fl=null; lowData(null); } note();
-  const grid=st=>{ const a=[]; for(let py=st*.6;py<H;py+=st) for(let px=st*.6;px<W;px+=st){ try{ const l=map.unproject([px,py]); a.push([l.lng,l.lat]); }catch(e){} } return a; };
-  if(x.sp){ const g=grid(Math.max(110,Math.min(150,W/8))), h=await Promise.all(g.map(p=>elevAt(p[0],p[1]))); if(tok!==EX.tok||!TP.on) return; EX.sp=g.map((p,i)=>[p[0],p[1],h[i]]).filter(p=>p[2]!=null); }
-  if(x.fl){ if(z<12){ EX.fl=null; lowData(null); } else { const g=grid(54), out=await Promise.all(g.map(async p=>{ const m=45, dx=m/(111320*Math.cos(rad(p[1]))), dy=m/110850; const [e,w,n,s]=await Promise.all([elevAt(p[0]+dx,p[1]),elevAt(p[0]-dx,p[1]),elevAt(p[0],p[1]+dy),elevAt(p[0],p[1]-dy)]); if([e,w,n,s].some(v=>v==null)) return null; const gx=(e-w)/(2*m), gy=(n-s)/(2*m), sl=Math.hypot(gx,gy)*100; if(sl<.25) return null; const u=-gx/(sl/100), v=-gy/(sl/100); return [p[0],p[1],p[0]+u*dx,p[1]+v*dy,sl]; })); if(tok!==EX.tok||!TP.on) return; EX.fl=out.filter(Boolean); ovSoon(); await lowSpots(tok); } }
-  ovSoon(); }
-async function lowSpots(tok){ const T2=window.SID_TOPO2&&SID_TOPO2._t; if(!T2||!T2.depressions) return; const b=map.getBounds(), D=await T2.depressions([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]).catch(()=>null); if(tok!==EX.tok||!TP.on||!D) return; const F=[], hx=D.cell/2/D.kx, hy=D.cell/2/D.ky;
-  for(let j=0;j<D.h&&F.length<4000;j++) for(let i=0;i<D.w;i++){ const lon=D.bx[0]+i*D.cell/D.kx, lat=D.bx[1]+j*D.cell/D.ky, d=D.depth(lon,lat); if(d>=.75) F.push({type:"Feature",properties:{d:+d.toFixed(1)},geometry:{type:"Polygon",coordinates:[[[lon-hx,lat-hy],[lon+hx,lat-hy],[lon+hx,lat+hy],[lon-hx,lat+hy],[lon-hx,lat-hy]]]}}); } EX.low=F.length; lowData(F); note(); }
-function lowData(F){ if(hasS("sidtopo-low")) try{ map.getSource("sidtopo-low").setData({type:"FeatureCollection",features:F||[]}); }catch(e){} }
-function note(){ const d=panel&&panel.querySelector("#tpXn"); if(!d) return; const x=PREF.x||{}; d.hidden=!x.fl; d.textContent=!x.fl?"":map.getZoom()<12?"Zoom in to see the water flow.":"Arrows point downhill. Blue = ground lower than everything around it by 0.75 m or more, where water may stand (indicative)."; }
+/* ---------- spot levels and water flow: real map layers, drawn by the graphics card (V168). Nothing is computed while the map moves;
+   the grid is fixed to the ground and a margin around the view is ready, so small moves need no new work at all ---------- */
+const EX={box:null,key:"",lbox:null,lkey:"",tok:0,low:0,dv:0,nf:0,ns:0}; let exT=0, exL=0; const exSoon=ms=>{ clearTimeout(exT); exT=setTimeout(exRun,ms||140); };
+const LITE=()=>!!(window.SID_PERF&&SID_PERF.lite);
+const setD=(id,F)=>{ if(hasS(id)) try{ map.getSource(id).setData({type:"FeatureCollection",features:F||[]}); }catch(e){} };
+function viewBox(m){ const c=map.getCenter(), z=map.getZoom(), C=map.getContainer(), n=512*Math.pow(2,z), g=gpx(c.lng,c.lat,z+1); let hw=C.clientWidth/2, hh=C.clientHeight/2; const p=map.getPitch(); if(p>15||Math.abs(map.getBearing())>2) hw=hh=Math.hypot(hw,hh)*(p>15?1.1:1); hw*=m; hh*=m; const la=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI; return [(g[0]-hw)/n*360-180,la(g[1]+hh),(g[0]+hw)/n*360-180,la(g[1]-hh)]; }
+const inBox=(a,b)=>!!b&&a[0]>=b[0]&&a[1]>=b[1]&&a[2]<=b[2]&&a[3]<=b[3];
+function exLayers(){ try{
+  if(!map.hasImage("sidtopo-arw")){ const c=document.createElement("canvas"); c.width=c.height=56; const g=c.getContext("2d"); g.lineCap=g.lineJoin="round"; const p=()=>{ g.beginPath(); g.moveTo(28,48); g.lineTo(28,12); g.moveTo(18,22); g.lineTo(28,10); g.lineTo(38,22); }; p(); g.strokeStyle="rgba(6,24,44,.85)"; g.lineWidth=9; g.stroke(); p(); g.strokeStyle="#7dd3fc"; g.lineWidth=4.6; g.stroke(); map.addImage("sidtopo-arw",g.getImageData(0,0,56,56),{pixelRatio:2}); }
+  if(!map.hasImage("sidtopo-pls")){ const c=document.createElement("canvas"); c.width=c.height=20; const g=c.getContext("2d"); g.lineCap="round"; const p=()=>{ g.beginPath(); g.moveTo(4,10); g.lineTo(16,10); g.moveTo(10,4); g.lineTo(10,16); }; p(); g.strokeStyle="rgba(0,0,0,.8)"; g.lineWidth=6; g.stroke(); p(); g.strokeStyle="#fff"; g.lineWidth=2.6; g.stroke(); map.addImage("sidtopo-pls",g.getImageData(0,0,20,20),{pixelRatio:2}); }
+  let fresh=false; ["sidtopo-fl","sidtopo-sp"].forEach(id=>{ if(!hasS(id)){ map.addSource(id,{type:"geojson",data:{type:"FeatureCollection",features:[]},tolerance:0,buffer:32}); fresh=true; } });
+  if(!hasL("sidtopo-fl")) map.addLayer({id:"sidtopo-fl",type:"symbol",source:"sidtopo-fl",layout:{"icon-image":"sidtopo-arw","icon-rotate":["get","b"],"icon-rotation-alignment":"map","icon-pitch-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["get","s"],.25,.6,3,.9,10,1.15]},paint:{"icon-opacity":["interpolate",["linear"],["get","s"],.25,.6,3,.95]}},hasL("sidtopo-cf")?"sidtopo-cf":undefined);
+  if(!hasL("sidtopo-sp")) map.addLayer({id:"sidtopo-sp",type:"symbol",source:"sidtopo-sp",layout:{"icon-image":"sidtopo-pls","icon-allow-overlap":true,"icon-ignore-placement":true,"text-field":["get","t"],"text-font":FONT,"text-size":12.5,"text-anchor":"bottom","text-offset":[0,-.35],"text-allow-overlap":true,"text-ignore-placement":true},paint:{"text-color":"#fff8dc","text-halo-color":"rgba(12,12,12,.9)","text-halo-width":1.7}},hasL("sidtopo-cf")?"sidtopo-cf":undefined);
+  if(fresh){ EX.box=EX.lbox=null; } }catch(e){ console.error("ground layers",e); } }
+/* without the worker: the same grid on the page, in a few steps */
+async function gridPage(o){ const a=gpx(o.box[0],o.box[3],o.z), b=gpx(o.box[2],o.box[1],o.z), n=Math.pow(2,o.z)*256, F=[], S=[], ll=(x,y)=>[x/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI];
+  const walk=async(st,max,f)=>{ let c=0; for(let j=Math.ceil(a[1]/st);j*st<b[1];j++) for(let i=Math.ceil(a[0]/st);i*st<b[0];i++){ if(++c>max) return; await f((i+.5*(j&1))*st,j*st); } }; const E=p=>elevAt(p[0],p[1]);
+  if(o.fl) await walk(o.fl,300,async(x,y)=>{ const p=ll(x,y), dx=45/(111320*Math.cos(rad(p[1]))), dy=45/110850, [e,w,u,s]=await Promise.all([E([p[0]+dx,p[1]]),E([p[0]-dx,p[1]]),E([p[0],p[1]+dy]),E([p[0],p[1]-dy])]); if([e,w,u,s].some(v=>v==null)) return; const gx=(e-w)/90, gy=(u-s)/90, sl=Math.hypot(gx,gy)*100; if(sl>=.25) F.push(p[0],p[1],Math.atan2(-gx,-gy)*180/Math.PI,sl); });
+  if(o.sp) await walk(o.sp,120,async(x,y)=>{ const p=ll(x,y), h=await E(p); if(h!=null) S.push(p[0],p[1],h); }); return {fl:F,sp:S}; }
+async function exRun(){ if(!TP.on) return; const x=PREF.x||{}, z=map.getZoom(), sp=!!x.sp&&z>=11, fl=!!x.fl&&z>=12; note();
+  if(!sp&&!fl){ EX.tok++; if(EX.box){ setD("sidtopo-fl"); setD("sidtopo-sp"); } EX.box=null; EX.key=""; EX.nf=EX.ns=0; lowRun(); return; }
+  exLayers(); if(map.isMoving()) return; const zq=Math.round(z*2)/2, key=[zq,sp,fl,EX.dv,LITE()].join(); if(key===EX.key&&inBox(viewBox(1),EX.box)){ lowRun(); return; }
+  const tok=++EX.tok, box=viewBox(LITE()?1.25:1.45), u=Math.pow(2,12-zq), o={box,z:MAXZ,fl:fl?(LITE()?72:58)*u:0,sp:sp?128*u:0,max:LITE()?420:900};
+  let r=null; try{ r=await eng("grid",o); }catch(e){ try{ r=await gridPage(o); }catch(x){} } if(tok!==EX.tok||!TP.on||!r) return; EX.box=box; EX.key=key;
+  const F=[], S=[], P=(lon,lat,properties)=>({type:"Feature",properties,geometry:{type:"Point",coordinates:[lon,lat]}}); for(let i=0;i<r.fl.length;i+=4) F.push(P(r.fl[i],r.fl[i+1],{b:Math.round(r.fl[i+2]),s:+r.fl[i+3].toFixed(2)}));
+  for(let i=0;i<r.sp.length;i+=3){ const s=HK.at?HK.at(r.sp[i],r.sp[i+1]):null; S.push(P(r.sp[i],r.sp[i+1],{t:(s?s.h:r.sp[i+2]).toFixed(1)})); } EX.nf=F.length; EX.ns=S.length; setD("sidtopo-fl",F); setD("sidtopo-sp",S); lowRun(); }
+function lowRun(){ clearTimeout(exL); const on=(PREF.x||{}).fl&&map.getZoom()>=12; if(!on){ if(EX.lbox) lowData(null); EX.lbox=null; EX.low=0; return; } exL=setTimeout(lowSpots,220); }
+async function lowSpots(){ if(!TP.on||map.isMoving()||!(PREF.x||{}).fl||map.getZoom()<12) return; const key=[Math.round(map.getZoom()),EX.dv,LITE()].join(); if(EX.lkey===key&&inBox(viewBox(1),EX.lbox)) return; const box=viewBox(1.35); let F=null;
+  try{ const r=await eng("low",{box,cells:LITE()?11000:22000}); F=r&&r.F; }catch(e){ F=await lowPage(box); } if(!TP.on||!(PREF.x||{}).fl) return; EX.lbox=box; EX.lkey=key; EX.low=F?F.length:0; lowData(F); note(); }
+async function lowPage(box){ const T2=window.SID_TOPO2&&SID_TOPO2._t, D=T2&&T2.depressions?await T2.depressions(box).catch(()=>null):null; if(!D) return null; const F=[], hx=D.cell/2/D.kx, hy=D.cell/2/D.ky;
+  for(let j=0;j<D.h&&F.length<2500;j++) for(let i=0;i<D.w;i++){ const lon=D.bx[0]+i*D.cell/D.kx, lat=D.bx[1]+j*D.cell/D.ky, d=D.depth(lon,lat); if(d>=.75) F.push({type:"Feature",properties:{d:+d.toFixed(1)},geometry:{type:"Polygon",coordinates:[[[lon-hx,lat-hy],[lon+hx,lat-hy],[lon+hx,lat+hy],[lon-hx,lat+hy],[lon-hx,lat-hy]]]}}); } return F; }
+function lowData(F){ setD("sidtopo-low",F); }
+function note(){ const d=panel&&panel.querySelector("#tpXn"); if(!d) return; const x=PREF.x||{}, z=map.getZoom(), t=[]; if(x.sp&&z<11) t.push("Zoom in to see the spot levels."); if(x.fl) t.push(z<12?"Zoom in to see the water flow.":"Arrows point downhill. Blue = ground lower than everything around it by 0.75 m or more, where water may stand (indicative)."); d.hidden=!t.length; const s=t.join(" "); if(d.textContent!==s) d.textContent=s; }
 
 /* ---------- views: one tap, and the buttons always show what is really on ---------- */
 const VW={contours:{hs:1,ct:1,col:0,slp:0},slope:{hs:0,ct:1,col:0,slp:1},height:{hs:1,ct:1,col:1,slp:0},clean:{hs:0,ct:0,col:0,slp:0}};
@@ -23000,7 +23089,7 @@ let stT=0; const stSoon=()=>{ if(!stT) stT=setTimeout(()=>{ stT=0; syncX(); },18
 function syncX(){ if(!panel||!TP.on) return; const v=viewNow(); panel.querySelectorAll("[data-v2]").forEach(b=>{ const on=b.dataset.v2===v; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); }); const x=PREF.x||{}; panel.querySelectorAll("[data-x]").forEach(i=>{ i.checked=!!x[i.dataset.x]; });
   Object.entries(LSRC).forEach(([k,s])=>{ const r=panel.querySelector(`.tp-row[data-k="${k}"]`); if(!r) return; let ld=false; if(lv(k).on&&!r.classList.contains("off")){ if(!hasS(s)) ld=k!=="img"; else try{ ld=!map.isSourceLoaded(s); }catch(e){} } r.classList.toggle("ld",ld); }); }
 /* keep my line and cells above the 3D plan layer */
-function raise(){ try{ const O=map.style._order, i=O.indexOf("sid-plan3d"); if(i<0) return; ["sidtopo-low","sidtopo-cf","sidtopo-pl","sidtopo-pp"].forEach(id=>{ const k=map.style._order.indexOf(id); if(k>=0&&k<map.style._order.indexOf("sid-plan3d")) map.moveLayer(id); }); }catch(e){} }
+function raise(){ try{ const O=map.style._order, i=O.indexOf("sid-plan3d"); if(i<0) return; ["sidtopo-low","sidtopo-fl","sidtopo-sp","sidtopo-cf","sidtopo-pl","sidtopo-pp"].forEach(id=>{ const k=map.style._order.indexOf(id); if(k>=0&&k<map.style._order.indexOf("sid-plan3d")) map.moveLayer(id); }); }catch(e){} }
 let vw0=null; const onViewEnd=()=>{ if(!TP.on) return; exSoon(); ovSoon(); hudPos(); if(lv("col").on&&TP.range){ const c=map.getCenter(), z=map.getZoom(); if(vw0){ const p=map.project(vw0.c), W=map.getContainer().clientWidth, H=map.getContainer().clientHeight; if(Math.abs(z-vw0.z)<1.2&&Math.abs(p.x-W/2)<W*.6&&Math.abs(p.y-H/2)<H*.6) return; } vw0={c:[c.lng,c.lat],z}; colRefit(); } };
 /* keys while a levels tool is on (the drawing workspace asks here first, so Esc never closes the workspace) */
 function toolKey(e){ if(!TP.on||!TP.tool) return false; const k=e.key, stop=()=>{ e.preventDefault(); e.stopImmediatePropagation(); return true; }; if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||"")) return false;
@@ -23135,18 +23224,20 @@ const onKey=e=>{ toolKey(e); };
 
 function bind(on){ if(on===TP.bound) return; TP.bound=on; const f=on?"addEventListener":"removeEventListener";
   document[f]("pointermove",onMove,true); document[f]("pointerdown",onDown,true); document[f]("pointermove",onMoveP,true); document[f]("pointerup",onUp,true); document[f]("pointercancel",onCancel,true); if(!on){ hdl=null; dn=null; } document[f]("click",onClickCap,true); document[f]("keydown",onKey,true);
-  const m=on?"on":"off"; map[m]("zoomend",onZoomEnd); map[m]("moveend",onCentre); map[m]("styledata",onStyle); map[m]("render",ovSoon); map[m]("moveend",onViewEnd); map[m]("sourcedata",stSoon); map[m]("idle",stSoon); }
+  const m=on?"on":"off"; map[m]("zoomend",onZoomEnd); map[m]("moveend",onCentre); map[m]("styledata",onStyle); map[m]("render",ovFrame); map[m]("moveend",onViewEnd); map[m]("sourcedata",stSoon); map[m]("idle",stSoon); }
 
 /* ---------- switch the mode on / off ---------- */
 function loadScript(src,sri){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.integrity=sri; s.crossOrigin="anonymous"; s.onload=res; s.onerror=()=>rej(new Error("could not load "+src)); document.head.appendChild(s); }); }
-async function loadLib(){ if(TP.lib) return true; try{ if(typeof mlcontour==="undefined") await loadScript(CT_JS,CT_SRI);
+async function loadLib(){ if(TP.lib) return true;
+  if(engUp()) try{ const x=await fetch(CT_JS,{integrity:CT_SRI}); if(x.ok&&await eng("lib",await x.text())){ TP.lib={eng:true}; return true; } }catch(e){ console.warn("contours on the page",e&&e.message); }
+  try{ if(typeof mlcontour==="undefined") await loadScript(CT_JS,CT_SRI);
     TP.lib=new mlcontour.DemSource({url:DEM_URL,encoding:"terrarium",maxzoom:DEM_MAXZ,worker:false,cacheSize:80,timeoutMs:15000}); TP.lib.setupMaplibre(maplibregl);
     TP.lib.manager.getTile=async(url,ac)=>{ const m=/\/(\d+)\/(\d+)\/(\d+)\.(?:png|webp)/.exec(url); if(!m) throw new Error("tile"); return {data:new Blob([await mergedPng(+m[1],+m[2],+m[3],true)],{type:"image/png"})}; }; return true; }
   catch(e){ console.error("contour library",e); say("Contours are not available (the contour library did not load); the other layers work",true); return false; } }
 async function setOn(v){ if(v===TP.on) return; if(!ok()){ say("The map is still loading",true); return; }
   if(v){ loadPref(); TP.on=true; ui(); syncUi(); panel.hidden=false; btnState(); bind(true); if(typeof SID_PLAN!=="undefined"&&SID_PLAN&&SID_PLAN.on&&map.getTerrain&&PREF.ter[0]) PREF.ter[0]=0;
     if(HK.ready){ try{ await HK.ready(); }catch(e){ console.error(e); } } if(!TP.on) return; await loadLib(); if(!TP.on) return; if(lv("col").on&&!TP.range){ TP.range=await fitRange(); } build(); onCentre(); legend(); avoidSoon(); }
-  else { TP.on=false; setTool(null); secHide(); bind(false); teardown(); TP.range=null; vw0=null; EX.tok++; EX.sp=EX.fl=null; ovDraw(); hudUpd(); if(panel) panel.hidden=true; if(tag) tag.hidden=true; document.body.classList.remove("tp-pick"); btnState(); } }
+  else { TP.on=false; setTool(null); secHide(); bind(false); teardown(); TP.range=null; vw0=null; EX.tok++; EX.box=EX.lbox=null; EX.key=EX.lkey=""; ovDraw(); hudUpd(); if(panel) panel.hidden=true; if(tag) tag.hidden=true; document.body.classList.remove("tp-pick"); btnState(); } }
 /* keep the panel and the section window off the drawing-mode boxes (plot card, plan options, hint ...): when the default spot is taken, slide to the nearest free spot; if the screen is full, fold the panel to its title bar and try again */
 let avT=0, avT2=0; const avoidRun=()=>{ try{ avoid(panel); avoid(dock()); }catch(e){ console.error("avoid",e); } }; const avoidSoon=()=>{ clearTimeout(avT); clearTimeout(avT2); avT=setTimeout(avoidRun,120); avT2=setTimeout(avoidRun,520); };
 function avoid(el){ if(!el||el.hidden||el.dataset.pin||!TP.on||!el.getClientRects().length) return;
@@ -23168,10 +23259,10 @@ setInterval(()=>{ try{ cardWatch(); if(ok()&&map.addControl&&!map.getContainer()
     const top=document.querySelector("#skUI .sk-top"); if(top&&!document.getElementById("tpSkBtn")){ const b=document.createElement("button"); b.type="button"; b.id="tpSkBtn"; b.className="sk-tb"; b.title="Land Levels — heights, hillshade, contours, slope and profile";
       b.innerHTML=TOPO_ICON.replace("<svg","<svg width='19' height='19'")+"<span>Land Levels</span>"; b.addEventListener("click",e=>{ e.stopPropagation(); setOn(!TP.on); }); const done=document.getElementById("skDone"); top.insertBefore(b,done||null); btnState(); } }catch(e){} },1500);
 /* the survey changed: forget decoded tiles, rebuild the layers that read heights */
-async function refresh(){ imageWorkerStop(); imageCache.clear(); TC.clear(); TR.clear(); if(!TP.on){ TP.lib=null; return; } teardown(); TP.lib=null; TP.range=null; await loadLib(); if(lv("col").on) TP.range=await fitRange(); build(); legend(); }
+async function refresh(){ engClear(); EX.dv++; imageWorkerStop(); imageCache.clear(); TC.clear(); TR.clear(); if(!TP.on){ TP.lib=null; return; } teardown(); TP.lib=null; TP.range=null; await loadLib(); if(lv("col").on) TP.range=await fitRange(); build(); legend(); }
 window.SID_TOPO={toolKey,calSig,endTool:()=>{ if(TP.on&&TP.tool) setTool(null); },get on(){ return TP.on; },setOn,elevAt,elevSync,sourceOf,refresh,
   api:{demTile,elevSync,elevAt,gpx,hav,MAXZ,ERR,TP,HK,loadScript,sourceOf,fmtD,esc,say,ok:ok},
-  _t:{SC,PF,EX,CAL:()=>CAL,OV,dequant,srcTile,fitPts,viewNow,TP,fitRange,tileImage,demTile,lv,PREF,ctStep}};
+  _t:{SC,PF,EX,ENG,eng,viewBox,exRun,CAL:()=>CAL,OV,dequant,srcTile,fitPts,viewNow,TP,fitRange,tileImage,demTile,lv,PREF,ctStep}};
 })();
 </script>
 
@@ -30047,5 +30138,31 @@ body.sk-on #tpSec,body.sk-on #tpPanel{z-index:2147482550}
 #tpSec .sc-gr label{display:inline-flex;align-items:center;gap:5px}#tpSec.min .sc-gr{display:none}#tpSec .sc-gr input[type=checkbox]{accent-color:#d23a55}
 @media (max-width:560px){ #tpHud{top:70px;flex-wrap:wrap;white-space:normal;justify-content:center;width:max-content} body.sk-on #tpHud{top:60px} #tpHud button{height:36px} body.tp-pick #tpPanel:not(:hover){max-height:30dvh} }
 </style>
-</body>
+<style id="pfCss">
+html.pf-move .pp-pulse,html.pf-move .tpin-c,html.pf-move .tpin-dot::after,html.pf-move .tpin-i::after,html.pf-move .tpin-i::before,html.pf-move #laraEdge::after{animation-play-state:paused!important}
+html.pf-l1.pf-move *,html.pf-l1.pf-move *::before,html.pf-l1.pf-move *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.pf-l2 .pp-pulse,html.pf-l2 .tpin-c,html.pf-l2 .tpin-dot::after,html.pf-l2 .tpin-i::after,html.pf-l2 .tpin-i::before{animation:none!important}
+</style><script id="pfJs">
+(function(){ "use strict"; const P=window.SID_PERF, R=document.documentElement; let M=null, low=false, base=1, fr=[], last=0, good=0, tRest=0, forced=false;
+const weak=()=>{ let g=""; try{ const c=document.createElement("canvas").getContext("webgl"), e=c&&c.getExtension("WEBGL_debug_renderer_info"); g=String(e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):""); const x=c&&c.getExtension("WEBGL_lose_context"); if(x) x.loseContext(); }catch(e){} P.gpu=g;
+  if(/swiftshader|basic render|llvmpipe|softpipe/i.test(g)) return 3; const w=/intel|mesa|mali|adreno|powervr/i.test(g)&&!/apple/i.test(g), co=navigator.hardwareConcurrency||8, me=navigator.deviceMemory||8; return w||co<=4||me<=4?2:0; };
+function set(n,why){ n=Math.max(0,Math.min(3,n|0)); if(n===P.level&&why!=="start") return; P.level=n; P.lite=n>=2; P.why=why; [1,2,3].forEach(i=>R.classList.toggle("pf-l"+i,n>=i)); try{ sessionStorage.setItem("sid.pf",n); }catch(e){} terrain(); }
+/* 3D ground on level 3: half the picture size per ground tile and a coarser mesh */
+function terrain(){ try{ const t=M&&M.terrain, p=M&&M.painter; if(!t||!p) return; const q=P.level>=3?1:2, me=P.level>=2?64:128; if(t.qualityFactor===q&&t.meshSize===me) return; const newQ=t.qualityFactor!==q; t.qualityFactor=q; if(t.meshSize!==me){ t.meshSize=me; if(t._mesh){ try{ t._mesh.vertexBuffer.destroy(); t._mesh.indexBuffer.destroy(); }catch(e){} t._mesh=null; } } if(newQ&&p.renderToTexture){ const C=p.renderToTexture.constructor; p.renderToTexture.destruct(); p.renderToTexture=new C(p,t); } M.triggerRepaint(); }catch(e){ console.warn("3D ground level",e&&e.message); } }
+P.terrain=terrain;
+/* change only the size of the picture, without the map's own resize events */
+function ratio(r){ try{ const c=M.getContainer(), w=c.clientWidth, h=c.clientHeight; if(!w||!h) return; M._resizeCanvas(w,h,r); M.painter.resize(w,h,r); M.redraw(); }catch(e){ P.noRatio=true; } }
+function lower(){ if(low||P.level<2||P.noRatio||!M._resizeCanvas||!M.painter) return; const cv=M.getCanvas(), w=M.getContainer().clientWidth; if(!w) return; base=cv.width/w; const r=Math.max(.6,base*(P.level>=3?.65:.8)); low=true; ratio(r); }
+function sharp(){ if(!low) return; low=false; ratio(base); }
+P.sharp=sharp;
+function tick(t){ if(!P.moving) return; if(last) fr.push(t-last); last=t; if(fr.length===2) lower(); requestAnimationFrame(tick); }
+function start(){ clearTimeout(tRest); if(P.moving) return; P.moving=true; fr=[]; last=0; R.classList.add("pf-move"); requestAnimationFrame(tick); }
+function end(){ if(!P.moving) return; clearTimeout(tRest); tRest=setTimeout(()=>{ if(M.isMoving()){ return; } P.moving=false; R.classList.remove("pf-move"); sharp(); judge(); },130); }
+function judge(){ if(forced||fr.length<14||document.hidden||/Claude\//.test(navigator.userAgent)&&!P.test) return; const s=fr.slice(3).sort((a,b)=>a-b), p=s[s.length*.7|0]; P.p70=Math.round(p); if(p>50) set(P.level+2,"slow moves"); else if(p>27) set(P.level+1,"slow moves"); good=p<18?good+1:0; }
+P.set=n=>{ forced=n!=null; set(n==null?weak():n,"set"); };
+let n0=null; try{ const v=sessionStorage.getItem("sid.pf"); if(v!=null) n0=+v; }catch(e){} set(Math.max(n0||0,weak()),"start");
+const k=setInterval(()=>{ try{ if(typeof map==="undefined"||!map||!map.on) return; clearInterval(k); M=map; map.on("movestart",start); map.on("moveend",end); }catch(e){} },300);
+/* an exported picture is always the sharp one */
+})();
+</script></body>
 </html>
