@@ -184,7 +184,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V167", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V167.1", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -23123,15 +23123,18 @@ let dn=null;
 const sk=()=>document.body.classList.contains("sk-on");
 const inMap=e=>{ const c=map.getContainer(); return c&&c.contains(e.target)&&!(e.target.closest&&e.target.closest("#tpPanel,#tpSec,#tpHud,#wsBar,#skUI .sk-tools,#skUI .sk-top,.maplibregl-ctrl")); };
 let hdl=null;
-const onDown=e=>{ if(!TP.on||!TP.tool||!inMap(e)||e.button>0) return; const hp=e.target.closest&&e.target.closest("#tpOv [data-h]"); if(hp&&((TP.tool==="prof"&&SC.fin)||(TP.tool==="plat"&&PF.fin)||(TP.tool==="slope"&&TP.pts.length===2))){ hdl={i:+hp.dataset.h,moved:false,x:e.clientX,y:e.clientY}; e.stopPropagation(); e.preventDefault(); return; } dn={x:e.clientX,y:e.clientY,t:Date.now(),px:e.clientX,py:e.clientY,moved:false}; if(sk()){ e.stopPropagation(); e.preventDefault(); } };
-const onMoveP=e=>{ if(hdl){ if(!hdl.moved&&Math.hypot(e.clientX-hdl.x,e.clientY-hdl.y)<4) return; hdl.moved=true; e.stopPropagation(); e.preventDefault(); movePt(hdl.i,pointLL(e)); return; } if(!dn) return; const dx=e.clientX-dn.px, dy=e.clientY-dn.py; if(!dn.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6) dn.moved=true;
+/* a drag that ends without a release here (let go outside the window, touch cancelled) must not stay stuck and eat the next tap */
+const endHdl=()=>{ const h=hdl; hdl=null; if(h&&h.moved){ const p=TP.pts[h.i]; if(p) movePt(h.i,[p[0],p[1]],true); } };
+const onCancel=()=>{ dn=null; endHdl(); };
+const onDown=e=>{ if(hdl) endHdl(); if(!TP.on||!TP.tool||!inMap(e)||e.button>0) return; const hp=e.target.closest&&e.target.closest("#tpOv [data-h]"); if(hp&&((TP.tool==="prof"&&SC.fin)||(TP.tool==="plat"&&PF.fin)||(TP.tool==="slope"&&TP.pts.length===2))){ hdl={i:+hp.dataset.h,moved:false,x:e.clientX,y:e.clientY}; e.stopPropagation(); e.preventDefault(); return; } dn={x:e.clientX,y:e.clientY,t:Date.now(),px:e.clientX,py:e.clientY,moved:false}; if(sk()){ e.stopPropagation(); e.preventDefault(); } };
+const onMoveP=e=>{ if(hdl&&e.pointerType==="mouse"&&e.buttons===0) endHdl(); if(hdl){ if(!hdl.moved&&Math.hypot(e.clientX-hdl.x,e.clientY-hdl.y)<4) return; hdl.moved=true; e.stopPropagation(); e.preventDefault(); movePt(hdl.i,pointLL(e)); return; } if(!dn) return; const dx=e.clientX-dn.px, dy=e.clientY-dn.py; if(!dn.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6) dn.moved=true;
   if(dn.moved&&sk()){ e.stopPropagation(); map.panBy([-dx,-dy],{animate:false}); } dn.px=e.clientX; dn.py=e.clientY; };
 const onUp=e=>{ if(hdl){ const h=hdl; hdl=null; e.stopPropagation(); if(h.moved) movePt(h.i,pointLL(e),true); return; } if(!dn){ return; } const d=dn; dn=null; if(sk()){ e.stopPropagation(); } if(!d.moved&&TP.on&&TP.tool){ try{ const now=Date.now(); const ll=pointLL(e); const near=onUp.xy&&Math.hypot(e.clientX-onUp.xy[0],e.clientY-onUp.xy[1])<14; if(near&&d.t-(onUp.last||0)<450&&((TP.tool==="prof"&&TP.pts.length>1&&!SC.fin)||(TP.tool==="plat"&&TP.pts.length>2&&!PF.fin))){ onUp.last=0; onUp.xy=null; finishTool(); return; } if(near&&d.t-(onUp.last||0)<450&&(TP.tool==="prof"||TP.tool==="plat")) return; if((TP.tool==="prof"&&TP.pts.length>1&&!SC.fin)||(TP.tool==="plat"&&TP.pts.length>2&&!PF.fin)){ const pl=PJ(TP.pts[TP.pts.length-1]), rl=map.getContainer().getBoundingClientRect(); if(Math.hypot(pl.x-(e.clientX-rl.left),pl.y-(e.clientY-rl.top))<9){ finishTool(); return; } } if(TP.tool==="plat"&&!PF.fin&&TP.pts.length>2){ const p0=PJ(TP.pts[0]), r0=map.getContainer().getBoundingClientRect(); if(Math.hypot(p0.x-(e.clientX-r0.left),p0.y-(e.clientY-r0.top))<12){ finishTool(); return; } } onUp.last=d.t; onUp.xy=[e.clientX,e.clientY]; onPick(ll); }catch(x){} } };
 const onClickCap=e=>{ if(TP.on&&TP.tool&&inMap(e)){ e.stopPropagation(); e.stopImmediatePropagation(); } };
 const onKey=e=>{ toolKey(e); };
 
 function bind(on){ if(on===TP.bound) return; TP.bound=on; const f=on?"addEventListener":"removeEventListener";
-  document[f]("pointermove",onMove,true); document[f]("pointerdown",onDown,true); document[f]("pointermove",onMoveP,true); document[f]("pointerup",onUp,true); document[f]("click",onClickCap,true); document[f]("keydown",onKey,true);
+  document[f]("pointermove",onMove,true); document[f]("pointerdown",onDown,true); document[f]("pointermove",onMoveP,true); document[f]("pointerup",onUp,true); document[f]("pointercancel",onCancel,true); if(!on){ hdl=null; dn=null; } document[f]("click",onClickCap,true); document[f]("keydown",onKey,true);
   const m=on?"on":"off"; map[m]("zoomend",onZoomEnd); map[m]("moveend",onCentre); map[m]("styledata",onStyle); map[m]("render",ovSoon); map[m]("moveend",onViewEnd); map[m]("sourcedata",stSoon); map[m]("idle",stSoon); }
 
 /* ---------- switch the mode on / off ---------- */
