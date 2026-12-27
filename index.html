@@ -190,7 +190,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V172", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V172.1", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -13791,7 +13791,7 @@ async function edRevert(){
   S.leaving=true; location.reload();
 }
 function edExport(rows){
-  const list=Array.isArray(rows)?rows:(ED.rows||S.rows).filter(r=>!ED.deleted.has(r._id));
+  const list=Array.isArray(rows)?rows:(ED.rows||S.rows).filter(r=>!ED.deleted.has(r._id)).map(r=>window.SID_REGHOLDS?SID_REGHOLDS.liveRow(r):r);
   const XL_OUT={sold:"SOLD",reserved:"RESERVED",rus:"RESERVATION UNDER SIGNATURE",eoi:"EOI",ats:"ATS",hold:"ON HOLD",nfs:"NFS"};
   const D=v=>{ if(!v) return null; const [y,m,dd]=v.split("-").map(Number); return new Date(y,m-1,dd,12); };
   // Headers are the MDS's own, so the file can be dropped back into Data health.
@@ -30282,12 +30282,13 @@ const rh0=edRowHtml; edRowHtml=function(r,i){ return withLive([r],()=>rh0.call(t
 const ef0=edFilter; edFilter=function(){ const a=arguments; return withLive(ED.rows,()=>ef0.apply(this,a)); };
 const af0=edAFOpen; edAFOpen=function(){ const a=arguments; return withLive(ED.rows,()=>af0.apply(this,a)); };
 const ms0=edMarkSel; edMarkSel=function(){ const a=arguments; return withLive(ED.cur?[ED.byId.get(ED.cur.id)]:[],()=>ms0.apply(this,a)); };
-const ex0=edExport; edExport=function(rows){ const a=arguments; return Array.isArray(rows)?ex0.apply(this,a):withLive(ED.rows,()=>ex0.apply(this,a)); };
+/* the Excel export can finish later (it first loads the level data), so it takes live COPIES of the rows when it builds the sheet */
+function liveRow(e){ const s=liveOf(e._id), o=s&&ED.orig&&ED.orig.get(e._id); if(!o) return e; const c={...e}; F.forEach(f=>{ if(edEq(e[f],o[f])) c[f]=s[f]; }); return c; }
 const se0=edStartEdit; edStartEdit=function(){
   const c=ED.cur&&EDCOLS[ED.cur.c], s=c&&c.k==="status"&&liveOf(ED.cur.id);
   if(s&&(s.status==="hold"||s.status==="rus")){ toast(`${s.unit} is ${s.status==="hold"?"on hold":"under signature"} — change it with Change status, not by typing in the cell`,true); return; }
   return se0.apply(this,arguments); };
-window.SID_REGHOLDS={withLive};
+window.SID_REGHOLDS={withLive,liveRow};
 })();
 </script></body>
 </html>
