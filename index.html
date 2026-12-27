@@ -12404,7 +12404,7 @@ function buildProposal0(opt={}){
   const {jsPDF}=window.jspdf, doc=plDoc(new jsPDF({unit:"mm",format:"a4"}));
   const W=210,H=297,M=18, RED=[166,25,46], INK=[21,23,27], MUTE=[134,139,149], RULE=[229,231,235], SOFT=[247,248,249];
   const f=MM.form, company=pdfSafe(f.company)||"our investor", today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-  if(!PL.on&&/[\u0600-\u06FF]/.test(f.company+f.contact)) toast("Arabic names are shown in Latin letters only in the PDF",false);
+  const arName=!PL.on&&/[\u0600-\u06FF]/.test(String(f.company||"")+String(f.contact||""));
   let page=1;
   const T=(txt,x,y,o={})=>{ doc.setFont("helvetica",o.b?"bold":"normal"); doc.setFontSize(o.s||10); doc.setTextColor(...(o.c||INK));
     doc.text(txt,x,y,{align:o.a||"left",maxWidth:o.w,lineHeightFactor:1.35}); };
@@ -12414,7 +12414,7 @@ function buildProposal0(opt={}){
     T("INITIAL PROPOSAL ONLY — DOES NOT HOLD OR RESERVE ANY PLOT. AREAS, PLOTS AND FINANCIAL DATA ARE SUBJECT TO CHANGE.",W/2,sy+4.2,{s:6.6,b:true,c:RED,a:"center",w:W-2*M-8}); }
   doc.setFont("helvetica","italic"); doc.setFontSize(6.2); doc.setTextColor(...MUTE); doc.text(PDF_NOTE,W/2,H-16.4,{align:"center",maxWidth:W-2*M});
     doc.setDrawColor(...RULE); doc.setLineWidth(.3); doc.line(M,H-14,W-M,H-14);
-    T(`Elsewedy Industrial Development · Investment proposal for ${company} · ${today}`,M,H-9,{s:7.5,c:MUTE});
+    T(`Elsewedy Industrial Development · Investment proposal${arName?"":" for "+company} · ${today}`,M,H-9,{s:7.5,c:MUTE});
     T(String(page),W-M,H-9,{s:7.5,c:MUTE,a:"right"}); };
   const head=title=>{ doc.addPage(); page++;
     doc.setFillColor(...RED); doc.rect(0,0,W,2.2,"F");
@@ -12447,6 +12447,20 @@ function buildProposal0(opt={}){
     doc.setDrawColor(...INK); doc.setLineWidth(.3); doc.line(M,y,W-M,y);
     { let x0=M; ["Total","",fInt(plan.rows.reduce((a,q)=>a+q.pay,0)),fInt(plan.rows.reduce((a,q)=>a+q.add,0)),fInt(plan.paid)].forEach((v,j)=>{ T(v,j<2?x0+2:x0+cols[j][1]-2,y+4.5,{s:8,b:true,a:j<2?"left":"right"}); x0+=cols[j][1]; }); y+=11; }
     y+=2;
+    { const F=window.SID_BP&&SID_BP.terms?SID_BP.terms(r.park):null, n2=v=>(+v||0).toLocaleString("en-US",{maximumFractionDigits:2});
+      const rows=!F?[]:[F.ins>0&&["Infrastructure insurance",n2(F.ins)+"%",plan.paid*F.ins/100,"Upon contract"],
+        F.con>0&&["Contract Fees",n2(F.con)+"%",plan.paid*F.con/100,"Upon contract"],
+        F.hand>0&&["Handover fees","-",F.hand,"Upon handover · (Excluding VAT)"],
+        F.maint>0&&["Maintenance deposit",n2(F.maint)+" EGP/sqm",(+plan.area||0)*F.maint,"Upon contract"]].filter(Boolean);
+      if(rows.length){
+        if(y+19+rows.length*6>H-30){ head(`FINANCIAL PROPOSAL · OPTION ${idx+1} (continued)`); y=30; }
+        T("FEES AND DEPOSITS",M,y+2,{s:7.5,c:MUTE,b:true}); y+=5;
+        const fc=[["Item",58],["Rate",34],["Amount",36],["Notes",W-2*M-128]];
+        { let x0=M; doc.setFillColor(...INK); doc.rect(M,y,W-2*M,7,"F"); fc.forEach(([h,w],j)=>{ T(h,j===2?x0+w-2:x0+(j===3?5:2),y+4.8,{s:7.5,c:[255,255,255],b:true,a:j===2?"right":"left"}); x0+=w; }); y+=7; }
+        rows.forEach(([a,b,v,d],i)=>{ if(i%2===0){ doc.setFillColor(...SOFT); doc.rect(M,y,W-2*M,6,"F"); }
+          let x0=M; [a,b,fInt(v)+" EGP",d].forEach((t,j)=>{ T(t,j===2?x0+fc[j][1]-2:x0+(j===3?5:2),y+4.2,{s:7.5,a:j===2?"right":"left",b:j===2}); x0+=fc[j][1]; }); y+=6; });
+        doc.setDrawColor(...INK); doc.line(M,y,W-M,y); y+=4.5;
+        T("These fees are not included in the total payable above.",M,y,{s:7.5,c:MUTE}); y+=5; } }
     T("Indicative plan on the price and payment terms shown. Instalments include financing; the final schedule is confirmed in the signed sales offer.",M,y+2,{s:7.5,c:MUTE,w:W-2*M});
   };
   const cl=MM.cls&&MM.cls.n?MM.cls:null;
@@ -12463,8 +12477,18 @@ function buildProposal0(opt={}){
   doc.addImage(BRAND.logo,"PNG",M,18,62,23.2);
   T("INVESTMENT PROPOSAL",M,66,{s:9,c:RED,b:true});
   let y=78;
+  if(arName){
+    const nameImg=(t,pt,col)=>{ const k=10, px=pt*0.3528*k, cv=document.createElement("canvas"), g=cv.getContext("2d"), font=`bold ${px}px -apple-system, "Segoe UI", Tahoma, Arial, sans-serif`, rtl=/[\u0600-\u06FF]/.test(t);
+      g.font=font; cv.width=Math.ceil(g.measureText(t).width)+4; cv.height=Math.ceil(px*1.6);
+      g.font=font; g.fillStyle=col; g.direction=rtl?"rtl":"ltr"; g.textAlign=rtl?"right":"left"; g.fillText(t,rtl?cv.width-2:2,px*1.15);
+      let w=cv.width/k, h=cv.height/k; const q=Math.min(1,(W-2*M)/w); doc.addImage(cv.toDataURL("image/png"),"PNG",M,y-px*1.15*q/k,w*q,h*q); };
+    const co=String(f.company||"").trim(), nm=String(f.contact||"").trim();
+    T("Prepared for",M,y,{s:25,b:true}); y+=12; nameImg(co||nm,22,"#17181c"); y+=9;
+    if(nm&&co&&nm!==co){ nameImg(nm,13,"#4a4a52"); y+=7; }
+    T(today,M,y,{s:10,c:MUTE}); y+=12;
+  } else {
   wrap(`Prepared for ${company}`,W-2*M,25).forEach(l=>{ T(l,M,y,{s:25,b:true}); y+=10; });
-  T([pdfSafe(f.contact),today].filter(Boolean).join("  ·  "),M,y,{s:10,c:MUTE}); y+=12;
+  T([pdfSafe(f.contact)!==company?pdfSafe(f.contact):"",today].filter(Boolean).join("  ·  "),M,y,{s:10,c:MUTE}); y+=12; }
   // project
   const actTxt=pdfSafe(f.activity)||"Industrial activity to be confirmed";
   const clsLines=cl?[`Sector: ${cl.secs[0].en}`,`IDA activity ${cl.top[0].code} — ${pdfSafe(cl.top[0].en)||"see register"}`,
@@ -15296,7 +15320,7 @@ async function slGate(type,run,o){ o=o||{};
     if(!c){ toast("No customer chosen — the offer was not printed",true); return {error:"The user did not choose a customer on screen, so the offer was not printed."}; }
     if(!(Array.isArray(c.leadIds)&&c.leadIds.length)){ const m="This customer has no lead in Sales Leads. Create the lead there first — an offer can only be printed for a lead that comes from Sales Leads.";
       toast(m,true); if(o.lara) LARA.last=null; return {error:m}; }
-    if(type!=="sales_offer"&&window.MM&&MM.form){ if(c.company||c.name) MM.form.company=c.company||c.name; if(c.name) MM.form.contact=c.name; }   /* initial offer / proposal carry the Sales Leads customer name + company */
+    if(type!=="sales_offer"&&typeof MM!=="undefined"&&MM.form){ if(c.company||c.name) MM.form.company=c.company||c.name; if(c.name) MM.form.contact=c.name; }   /* initial offer / proposal carry the Sales Leads customer name + company */
     Orig=J.jsPDF; mine=function(...a){ const d=new Orig(...a), sv=d.save; d.save=function(n,op){ saves.push({d,sv,n,op}); return d; }; return d; };
     J.jsPDF=mine; SLB.inRun=true; let out;
     try{ out=await run(); } finally{ SLB.inRun=false; if(J.jsPDF===mine) J.jsPDF=Orig; }
@@ -15762,6 +15786,9 @@ const PL_ROWS=[
 ["Maintenance deposit","وديعة الصيانة","Bakım depozitosu","维护保证金"],
 ["Additional Work :","أعمال إضافية :","Ek işler :","附加工程："],
 ["Cost of Additional works","تكلفة الأعمال الإضافية","Ek işlerin bedeli","附加工程费用"],
+["FEES AND DEPOSITS","الرسوم والودائع","Ücretler ve depozitolar","费用与保证金"],
+["Rate","القيمة / النسبة","Oran","费率"],
+["These fees are not included in the total payable above.","هذه الرسوم غير مدرجة في إجمالي المبلغ المستحق أعلاه.","Bu ücretler yukarıdaki toplam ödemeye dahil değildir.","上述应付总额不包含这些费用。"],
 ["IDA approval fees","رسوم موافقة هيئة التنمية الصناعية (IDA)","IDA onay ücretleri","IDA审批费用"],
 ["Validity :","الصلاحية :","Geçerlilik :","有效期："],
 ["Sales representative","مندوب المبيعات","Satış temsilcisi","销售代表"],
