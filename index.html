@@ -12405,6 +12405,11 @@ function buildProposal0(opt={}){
   const W=210,H=297,M=18, RED=[166,25,46], INK=[21,23,27], MUTE=[134,139,149], RULE=[229,231,235], SOFT=[247,248,249];
   const f=MM.form, company=pdfSafe(f.company)||"our investor", today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   const arName=!PL.on&&/[\u0600-\u06FF]/.test(String(f.company||"")+String(f.contact||""));
+  /* V171: a name drawn with the computer's own font (the Latin PDF font drops Arabic letters); y = text baseline, returns the width in mm */
+  const arImg=(t,pt,col,x,y,maxW)=>{ const k=10, px=pt*0.3528*k, cv=document.createElement("canvas"), g=cv.getContext("2d"), font=`${pt>10?"bold ":""}${px}px -apple-system, "Segoe UI", Tahoma, Arial, sans-serif`, rtl=/[\u0600-\u06FF]/.test(t);
+    g.font=font; cv.width=Math.ceil(g.measureText(t).width)+4; cv.height=Math.ceil(px*1.6);
+    g.font=font; g.fillStyle=col; g.direction=rtl?"rtl":"ltr"; g.textAlign=rtl?"right":"left"; g.fillText(t,rtl?cv.width-2:2,px*1.15);
+    const w=cv.width/k, h=cv.height/k, q=Math.min(1,maxW/w); doc.addImage(cv.toDataURL("image/png"),"PNG",x,y-px*1.15*q/k,w*q,h*q); return w*q; };
   let page=1;
   const T=(txt,x,y,o={})=>{ doc.setFont("helvetica",o.b?"bold":"normal"); doc.setFontSize(o.s||10); doc.setTextColor(...(o.c||INK));
     doc.text(txt,x,y,{align:o.a||"left",maxWidth:o.w,lineHeightFactor:1.35}); };
@@ -12414,7 +12419,10 @@ function buildProposal0(opt={}){
     T("INITIAL PROPOSAL ONLY — DOES NOT HOLD OR RESERVE ANY PLOT. AREAS, PLOTS AND FINANCIAL DATA ARE SUBJECT TO CHANGE.",W/2,sy+4.2,{s:6.6,b:true,c:RED,a:"center",w:W-2*M-8}); }
   doc.setFont("helvetica","italic"); doc.setFontSize(6.2); doc.setTextColor(...MUTE); doc.text(PDF_NOTE,W/2,H-16.4,{align:"center",maxWidth:W-2*M});
     doc.setDrawColor(...RULE); doc.setLineWidth(.3); doc.line(M,H-14,W-M,H-14);
-    T(`Elsewedy Industrial Development · Investment proposal${arName?"":" for "+company} · ${today}`,M,H-9,{s:7.5,c:MUTE});
+    if(arName){ const pre="Elsewedy Industrial Development · Investment proposal for "; T(pre,M,H-9,{s:7.5,c:MUTE});
+      doc.setFont("helvetica","normal"); doc.setFontSize(7.5); let x=M+doc.getTextWidth(pre)+1; x+=arImg(String(f.company||f.contact).trim(),7.5,`rgb(${MUTE.join(",")})`,x,H-9,60)+1;
+      T("· "+today,x,H-9,{s:7.5,c:MUTE}); }
+    else T(`Elsewedy Industrial Development · Investment proposal for ${company} · ${today}`,M,H-9,{s:7.5,c:MUTE});
     T(String(page),W-M,H-9,{s:7.5,c:MUTE,a:"right"}); };
   const head=title=>{ doc.addPage(); page++;
     doc.setFillColor(...RED); doc.rect(0,0,W,2.2,"F");
@@ -12478,13 +12486,9 @@ function buildProposal0(opt={}){
   T("INVESTMENT PROPOSAL",M,66,{s:9,c:RED,b:true});
   let y=78;
   if(arName){
-    const nameImg=(t,pt,col)=>{ const k=10, px=pt*0.3528*k, cv=document.createElement("canvas"), g=cv.getContext("2d"), font=`bold ${px}px -apple-system, "Segoe UI", Tahoma, Arial, sans-serif`, rtl=/[\u0600-\u06FF]/.test(t);
-      g.font=font; cv.width=Math.ceil(g.measureText(t).width)+4; cv.height=Math.ceil(px*1.6);
-      g.font=font; g.fillStyle=col; g.direction=rtl?"rtl":"ltr"; g.textAlign=rtl?"right":"left"; g.fillText(t,rtl?cv.width-2:2,px*1.15);
-      let w=cv.width/k, h=cv.height/k; const q=Math.min(1,(W-2*M)/w); doc.addImage(cv.toDataURL("image/png"),"PNG",M,y-px*1.15*q/k,w*q,h*q); };
     const co=String(f.company||"").trim(), nm=String(f.contact||"").trim();
-    T("Prepared for",M,y,{s:25,b:true}); y+=12; nameImg(co||nm,22,"#17181c"); y+=9;
-    if(nm&&co&&nm!==co){ nameImg(nm,13,"#4a4a52"); y+=7; }
+    T("Prepared for",M,y,{s:25,b:true}); y+=12; arImg(co||nm,22,"#17181c",M,y,W-2*M); y+=9;
+    if(nm&&co&&nm!==co){ arImg(nm,13,"#4a4a52",M,y,W-2*M); y+=7; }
     T(today,M,y,{s:10,c:MUTE}); y+=12;
   } else {
   wrap(`Prepared for ${company}`,W-2*M,25).forEach(l=>{ T(l,M,y,{s:25,b:true}); y+=10; });
@@ -12649,7 +12653,7 @@ function buildProposal0(opt={}){
     doc.setDrawColor(...RED); doc.setLineWidth(.25); doc.line(bx+7,ny-2,bx+bw-7,ny-2); ny+=3;
     parts.forEach((p,i)=>{ T(String(i+1)+".",bx+7,ny,{s:8.6,b:true,c:RED}); T(p.h,bx+13,ny,{s:8.6,b:true}); ny+=5.4;
       p.ls.forEach(l=>{ T(l,bx+13,ny,{s:8.4,c:[50,47,44]}); ny+=4; }); ny+=2.4; }); }
-  doc.save(`Proposal_${company.replace(/[^\w]+/g,"_").slice(0,40)}${FIN?"_with_financial_offer":""}_${new Date().toISOString().slice(0,10)}${PL.lang!=="en"?"_"+PL.lang.toUpperCase():""}.pdf`);
+  doc.save(`Proposal_${(String(f.company||f.contact||"").trim()||company).replace(/[^\p{L}\p{M}\p{N}]+/gu,"_").slice(0,40)}${FIN?"_with_financial_offer":""}_${new Date().toISOString().slice(0,10)}${PL.lang!=="en"?"_"+PL.lang.toUpperCase():""}.pdf`);
   toast("Proposal downloaded");
 }
 
