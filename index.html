@@ -190,7 +190,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V172.1", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V173", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -14638,7 +14638,6 @@ const SID_MOD=(function(){
     {id:"match.fin",tab:"inv",label:"Initial proposal",icon:"money",acts:["view","export"],pages:["match.fin"],rule:{view:()=>see("match.fin"),export:()=>see("match.fin")&&!pub()},open:{view:"match"}},
     {id:"present",tab:"inv",label:"Present to investors",icon:"present",acts:["view"],pages:["portfolio.present"],rule:{view:()=>see("portfolio.present")},open:{action:"present"}},
     {id:"map.explore",tab:"inv",label:"Explore",hint:"Orbit, film, time machine, AR",icon:"explore",acts:["view"],rule:{view:()=>see("inventory")},open:{view:"inventory",tool:"explore"}},
-    {id:"map.share",tab:"inv",label:"Share a plot",hint:"Link + QR",icon:"share",acts:["export"],rule:{view:()=>see("inventory")&&!pub(),export:()=>see("inventory")&&!pub()},open:{view:"inventory"}},
     {id:"roadshow",tab:"inv",label:"Roadshow summary",icon:"road",acts:["view"],rule:{view:()=>adm()},open:{action:"roadshow"}},
     {id:"codes",tab:"inv",label:"Industrial Codes",icon:"codes",acts:["view"],pages:["codes"],rule:{view:()=>see("codes")},open:{view:"codes"}},
     {id:"ceo",tab:"exec",label:"CEO Suite",hint:"6 views",icon:"ceo",acts:["view","export"],pages:LB_CEO,rule:{view:()=>any(LB_CEO),export:()=>any(LB_CEO)&&!pub()},open:{view:"sales"}},
@@ -18133,9 +18132,8 @@ const ICON={film:'<svg viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height
 const ITEMS=[["film","Film of this project","A guided flight with the real numbers and a voice"],
   ["time","Time machine","Watch the plots sell, month by month"],
   ["truck","Trucks to the port","Animated trucks on the real road"],
-  ["ar","Park tour (AR and drive)","Tabletop model or drive between the factories"],
-  ["share","Share a plot with a customer","Select one available plot first"]];
-const EXP={};   // filled by the later sections: EXP.time(park), EXP.truck(park), EXP.ar(park), EXP.share()
+  ["ar","Park tour (AR and drive)","Tabletop model or drive between the factories"]];
+const EXP={};   // filled by the later sections: EXP.time(park), EXP.truck(park), EXP.ar(park)
 function closeMenu(){}
 function injectExplore(park){
   const card=q("#parkcard"); if(!card||card.hidden||!park||card.querySelector(".pc-ex")) return;
@@ -18147,20 +18145,18 @@ function injectExplore(park){
   b.onclick=e=>{ e.stopPropagation(); const open=l.hidden; l.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false"); w.classList.toggle("open",open); };
   l.querySelectorAll(".pc-ex-i").forEach(i=>i.onclick=e=>{ e.stopPropagation(); const k=i.dataset.k;
     if(!ready()){ toast("The map is still loading",true); return; }
-    if(k==="share"){ EXP.share(); return; }
     WOW.reopen=card; card.hidden=true; if(k==="film") runFilm(park); else if(EXP[k]) EXP[k](park); });
 }
 /* the plot card: Share (one available plot) and the same Explore list for its project */
 function injectSelExplore(){
   const el=q("#selpanel"); if(!el||el.hidden||el.querySelector(".pc-ex")) return; const act=el.querySelector(".sp-act"); if(!act) return;
   let items=[]; try{ items=selRows(); }catch(e){} if(!items.length) return;
-  const parks=[...new Set(items.map(x=>x.info.park))], park=parks.length===1?parks[0]:null, one=items.length===1?items[0]:null, canShare=!pub()&&!!(one&&one.info.row&&one.info.row.status==="ats");
+  const parks=[...new Set(items.map(x=>x.info.park))], park=parks.length===1?parks[0]:null, one=items.length===1?items[0]:null, canShare=false;
   const w=document.createElement("div"); w.className="pc-ex";
-  w.innerHTML=(canShare?`<button type="button" class="pc-ex-b pc-sh"><b class="pc-shi">${ICON.share}</b><span>Share this plot with a customer</span></button>`:"")
+  w.innerHTML=""
     +(park?`<button type="button" class="pc-ex-b pc-eb"${canShare?' style="margin-top:6px"':""} aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l1.4 3.9 3.9 1.4-3.9 1.4L8 12.1 6.6 8.2 2.7 6.8l3.9-1.4z"/></svg><span>Explore ${esc(parkName(park))}</span><i></i></button>
       <div class="pc-ex-l" hidden>${ITEMS.filter(i=>i[0]!=="share").map(([k,t,d])=>`<button type="button" class="pc-ex-i" data-k="${k}"><b>${ICON[k]}</b><span><strong>${t}</strong><em>${d}</em></span></button>`).join("")}</div>`:"");
   if(!w.firstChild) return; act.insertBefore(w,act.firstChild);
-  const sh=w.querySelector(".pc-sh"); if(sh) sh.onclick=e=>{ e.stopPropagation(); if(!ready()){ toast("The map is still loading",true); return; } EXP.share(); };
   const b=w.querySelector(".pc-eb"), l=w.querySelector(".pc-ex-l");
   if(b){ b.onclick=e=>{ e.stopPropagation(); const open=l.hidden; l.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false"); w.classList.toggle("open",open); };
     l.querySelectorAll(".pc-ex-i").forEach(i=>i.onclick=e=>{ e.stopPropagation(); const k=i.dataset.k; if(!ready()){ toast("The map is still loading",true); return; }
@@ -18384,69 +18380,9 @@ EXP.truck=function(park){
 (function(){
 "use strict";
 const W=window.SID_WOW; if(!W) return; const H=W.helpers, EXP=W.EXP, q=H.q, esc=H.esc;
-const PAGE={"industria-sokhna": "/opportunities/industria-sokhna/", "sokhna360": "/opportunities/sokhna-360/", "industria-east": "/industria-east/", "industria-west": "/industria-west/", "industria-sadat": "/opportunities/industria-sadat/", "industria-october": "/opportunities/industria-october/", "industria-new-sadat": "/opportunities/industria-new-sadat/", "industria-borg-el-arab": "/opportunities/industria-borg-el-arab/", "industria-asher-p10": "/opportunities/industria-asher/", "industria-asher-p11": "/opportunities/industria-asher/", "al-oula": "/opportunities/al-oula/"}, SITE="https://elsewedydevelopment.com", PLOT_SITE=location.origin+"/c.html";
+const PAGE={"industria-sokhna": "/opportunities/industria-sokhna/", "sokhna360": "/opportunities/sokhna-360/", "industria-east": "/industria-east/", "industria-west": "/industria-west/", "industria-sadat": "/opportunities/industria-sadat/", "industria-october": "/opportunities/industria-october/", "industria-new-sadat": "/opportunities/industria-new-sadat/", "industria-borg-el-arab": "/opportunities/industria-borg-el-arab/", "industria-asher-p10": "/opportunities/industria-asher/", "industria-asher-p11": "/opportunities/industria-asher/", "al-oula": "/opportunities/al-oula/"}, SITE="https://elsewedydevelopment.com";
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const r5=n=>Math.round(n*1e5)/1e5;
-
-/* ============================================================
-   7. SHARE A PLOT WITH A CUSTOMER — only what is ticked, as a snapshot in the link itself (nothing stored, no login, no price, no client)
-   ============================================================ */
-EXP.share=function(){
-  if(!H.ready()) return;
-  let items=[]; try{ items=selRows(); }catch(e){}
-  if(items.length!==1){ H.toast("Click one available plot on the map first, then choose Share",true); return; }
-  const it=items[0], row=it.info&&it.info.row, p=it.f.properties;
-  if(!row||row.status!=="ats"){ H.toast("Only plots that are available (not sold, reserved or on hold) can be shared",true); return; }
-  closeDlg();
-  const d=document.createElement("div"); d.id="exShare"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","Share a plot with a customer");
-  const where=(S.reg.parks[it.info.park]&&S.reg.parks[it.info.park].where)||"";
-  d.innerHTML=`<div class="sh-c"><button class="ex-x sh-x" type="button" aria-label="Close">×</button>
-    <h3>Share this plot</h3><div class="sh-p"><b>${esc(p.unit||"Plot")}</b> · ${esc(H.parkName(it.info.park))} · ${H.fi(row.area)} sqm</div>
-    <div class="sh-o">
-      <label><input type="checkbox" id="shArea" checked> Plot size</label>
-      <label><input type="checkbox" id="shSec" checked> Sector</label>
-      <label><input type="checkbox" id="shLg" checked> Distance to port, airport and Cairo</label>
-      <label><input type="checkbox" id="shUt" checked> Electricity, water and sewage</label>
-      <label class="sh-v">Link works for <select id="shDays"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
-    </div>
-    <div class="sh-n">The link shows this plot on the satellite map with a fly-in, plus what is ticked. It also outlines the whole project and has a Get directions button. It never shows the price, the client, other plots or other customers. It is a snapshot of today: anyone who has the link can see it until it expires.</div>
-    <div class="sh-a"><button class="ex-b on" id="shMake" type="button">Create link and QR</button></div>
-    <div class="sh-r" id="shRes" hidden></div></div>`;
-  document.body.appendChild(d);
-  const el=id=>q("#"+id);
-  d.querySelector(".sh-x").onclick=closeDlg; d.addEventListener("pointerdown",e=>{ if(e.target===d) closeDlg(); });
-  el("shMake").onclick=async()=>{
-    const g=it.f.geometry, rings=(g.type==="Polygon"?[g.coordinates[0]]:g.coordinates.map(pg=>pg[0])).map(r=>r.map(c=>[r5(c[0]),r5(c[1])]));
-    const o={v:1,t:Date.now(),x:Date.now()+(+el("shDays").value)*864e5,u:p.unit||"",pk:H.parkName(it.info.park),w:where,rings,c:[r5(p.c[0]),r5(p.c[1])],pg:PAGE[it.info.park]?SITE+PAGE[it.info.park]:SITE};
-    try{ const pts=[]; S.geo.features.filter(f=>f.properties.park===it.info.park).forEach(f=>{ const gg=f.geometry; (gg.type==="Polygon"?[gg.coordinates[0]]:gg.coordinates.map(pg=>pg[0])).forEach(r=>r.forEach(c=>pts.push([c[0],c[1]]))); });
-      pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o2,a,b)=>(a[0]-o2[0])*(b[1]-o2[1])-(a[1]-o2[1])*(b[0]-o2[0]), lo2=[], up=[];
-      pts.forEach(pt=>{ while(lo2.length>1&&cr(lo2[lo2.length-2],lo2[lo2.length-1],pt)<=0) lo2.pop(); lo2.push(pt); });
-      for(let i=pts.length-1;i>=0;i--){ const pt=pts[i]; while(up.length>1&&cr(up[up.length-2],up[up.length-1],pt)<=0) up.pop(); up.push(pt); }
-      const hull=lo2.slice(0,-1).concat(up.slice(0,-1)); if(hull.length>=3){ hull.push(hull[0]); o.b=hull.map(c=>[r5(c[0]),r5(c[1])]); } }catch(e){}
-    if(el("shArea").checked) o.a=Math.round(row.area);
-    if(el("shSec").checked&&row.sector) o.s=row.sector;
-    if(el("shLg").checked){ try{ const lg=logisticsAt(p.c); o.lg={p:[lg.port.name,Math.round(lg.port.km)],a:[lg.air.name,Math.round(lg.air.km)],c:Math.round(lg.cairo)}; }catch(e){} }
-    if(el("shUt").checked){ const u={}; if(row.mva!=null){ u.e=Math.round(row.mva*10)/10; u.k=sidKva(row.mva); } const gw=sidRg(row.water), gs=sidRg(row.sewage); if(gw){ u.w=Math.round(gw.lo); if(gw.hi!==gw.lo) u.w2=Math.round(gw.hi); } if(gs){ u.s=Math.round(gs.lo); if(gs.hi!==gs.lo) u.s2=Math.round(gs.hi); } if(Object.keys(u).length) o.ut=u; }
-    /* V149 (security review 2 Dec 2026): the plot is stored on the server and the link carries only a random id, so a link
-       cannot be forged or edited, ends on the server at its date and can be withdrawn (sid_plot_link_make / _get, sql_24). */
-    if(typeof SB==="undefined"||!SB||!sbReady()){ H.toast("Sharing a plot needs the online dashboard (signed in)",true); return; }
-    const mk=el("shMake"); mk.disabled=true; let lid=null;
-    try{ const r=await SB.rpc("sid_plot_link_make",{p:o,p_days:+el("shDays").value}); if(r.error) throw r.error; lid=String(r.data||""); }
-    catch(e){ mk.disabled=false; H.toast("The link could not be created: "+(e.message||e),true); return; }
-    mk.disabled=false;
-    const url=PLOT_SITE+"?i="+encodeURIComponent(lid);
-    let qr=""; try{ const Q=qrcode(0,"M"); Q.addData(url); Q.make(); qr=Q.createSvgTag({cellSize:4,margin:2,scalable:true}); }catch(e){}
-    const r=el("shRes"); r.hidden=false;
-    r.innerHTML=`<div class="sh-qr">${qr||"<em>QR could not be made — copy the link instead.</em>"}</div>
-      <div class="sh-l"><input id="shUrl" readonly value="${esc(url)}" aria-label="Link"><div class="sh-b2"><button class="ex-b on" id="shCopy" type="button">Copy link</button><a class="ex-b" id="shOpen" href="${esc(url)}" target="_blank" rel="noopener">Preview</a></div>
-      <div class="sh-n">Valid until ${new Date(o.x).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}. The page loads maps only; it has no sign-in and holds no data about other plots.</div></div>`;
-    el("shMake").textContent="Create a new link";
-    el("shCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(url); el("shCopy").textContent="Copied"; }catch(e){ el("shUrl").select(); document.execCommand&&document.execCommand("copy"); el("shCopy").textContent="Copied"; } };
-    try{ if(typeof laraLog==="function") laraLog("share plot",{park:it.info.park,unit:p.unit,days:+el("shDays").value}); }catch(e){}
-  };
-};
-function closeDlg(){ const d=q("#exShare"); if(d) d.remove(); }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&q("#exShare")){ closeDlg(); } });
 
 /* ============================================================
    8. AR TABLE VIEW — the park as a 3D model in the camera picture (phone: move it around; others: drag to turn)
@@ -18740,23 +18676,6 @@ EXP.ar=async function(park){
 
 /* ---------- look ---------- */
 { const st=document.createElement("style"); st.textContent=`
-#exShare{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(10,12,16,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);padding:14px;font-family:Inter,system-ui,sans-serif}
-#exShare .sh-c{position:relative;width:min(520px,100%);max-height:calc(100vh - 28px);overflow:auto;background:#fff;color:#16181D;border-radius:20px;padding:20px 22px 18px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
-#exShare .sh-x{position:absolute;top:12px;right:12px}
-#exShare h3{margin:0 0 4px;font:800 19px Inter,system-ui,sans-serif;letter-spacing:-.02em}
-#exShare .sh-p{font:500 13px/1.4 Inter,system-ui,sans-serif;color:#4A4F57;margin-bottom:12px}
-#exShare .sh-o{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:rgba(16,18,24,.04)}
-#exShare .sh-o label{display:flex;align-items:center;gap:9px;font:600 13px Inter,system-ui,sans-serif}
-#exShare .sh-o input[type=checkbox]{width:16px;height:16px;accent-color:#B3263D}
-#exShare .sh-v select{height:28px;border-radius:8px;border:1px solid rgba(16,18,24,.16);padding:0 8px;font:600 12.5px Inter,system-ui,sans-serif}
-#exShare .sh-n{font:500 11.5px/1.45 Inter,system-ui,sans-serif;color:#6E737B;margin:10px 0}
-#exShare .sh-a{display:flex;justify-content:flex-end}
-#exShare .sh-r{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start;margin-top:14px;padding-top:14px;border-top:1px solid rgba(16,18,24,.1)}
-#exShare .sh-qr svg{width:150px;height:150px;display:block;border-radius:10px;border:1px solid rgba(16,18,24,.12);padding:6px;background:#fff}
-#exShare .sh-l input{width:100%;box-sizing:border-box;height:34px;border-radius:9px;border:1px solid rgba(16,18,24,.16);padding:0 10px;font:500 11.5px ui-monospace,Menlo,monospace;color:#16181D}
-#exShare .sh-b2{display:flex;gap:8px;margin-top:8px}
-#exShare a.ex-b{display:inline-grid;place-items:center;text-decoration:none}
-@media (max-width:560px){ #exShare .sh-r{grid-template-columns:1fr} #exShare .sh-qr svg{margin:0 auto} }
 #arOv{position:fixed;inset:0;z-index:9100;background:#0b0d11;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#fff}
 #arOv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #arOv.drive video{display:none} #arOv.drive,#arOv.drive.nocam{background:linear-gradient(180deg,#6fa8e6 0%,#bcd8f2 55%,#dbe9f7 100%)}
@@ -18779,11 +18698,11 @@ EXP.ar=async function(park){
 try{
 if(typeof LARA_TOOLS==="undefined"||!Array.isArray(LARA_TOOLS)||typeof laraRun!=="function"||!window.SID_WOW) return;
 const W=window.SID_WOW, q=s=>document.querySelector(s), wait=ms=>new Promise(r=>setTimeout(r,ms));
-const ACTS=["film","time_machine","trucks_to_port","park_tour","drive_through","share_plot","stop","pause","play","faster","slower","zoom_in","zoom_out","table_view","drive_view","to_airport","to_cairo","to_port","to_dry_port"];
+const ACTS=["film","time_machine","trucks_to_port","park_tour","drive_through","stop","pause","play","faster","slower","zoom_in","zoom_out","table_view","drive_view","to_airport","to_cairo","to_port","to_dry_port"];
 if(!LARA_TOOLS.some(t=>t.name==="explore"))
-  LARA_TOOLS.push({name:"explore",description:"Start, steer or stop the Explore features of a project, on screen while you talk: film (a guided flight with its own voice), time_machine (the plots sell month by month), trucks_to_port (animated trucks on the real road to the port, airport or Cairo), park_tour (the park as a 3D tabletop model with factories, warehouses, smoke and trucks, from the satellite picture), drive_through (a car drives between the factories), share_plot (a link and QR of one AVAILABLE plot for a customer). Steering while one runs: pause, play, faster, slower (time machine), zoom_in, zoom_out, table_view, drive_view (park tour), to_airport, to_cairo, to_port (trucks). stop ends whatever runs. Without a park it uses the project that is open.",
-    parameters:{type:"OBJECT",properties:{action:{type:"STRING",description:"What to do",enum:ACTS},park:{type:"STRING",description:"Project name, e.g. Industria East. Omit for the open one. For time_machine you can say 'all' to play every project together."},unit:{type:"STRING",description:"Plot code for share_plot, e.g. Y-16"},create_link:{type:"BOOLEAN",description:"share_plot: also create the link and QR"}},required:["action"]}});
-if(typeof LARA_CHIP==="object") LARA_CHIP.explore=a=>({film:"Playing the film",time_machine:"Time machine",trucks_to_port:"Trucks to the port",park_tour:"Park tour (AR)",drive_through:"Driving through the park",share_plot:"Sharing the plot",stop:"Stopping"}[a&&a.action]||"Explore · "+String((a&&a.action)||"").replace(/_/g," "));
+  LARA_TOOLS.push({name:"explore",description:"Start, steer or stop the Explore features of a project, on screen while you talk: film (a guided flight with its own voice), time_machine (the plots sell month by month), trucks_to_port (animated trucks on the real road to the port, airport or Cairo), park_tour (the park as a 3D tabletop model with factories, warehouses, smoke and trucks, from the satellite picture), drive_through (a car drives between the factories). Steering while one runs: pause, play, faster, slower (time machine), zoom_in, zoom_out, table_view, drive_view (park tour), to_airport, to_cairo, to_port (trucks). stop ends whatever runs. Without a park it uses the project that is open.",
+    parameters:{type:"OBJECT",properties:{action:{type:"STRING",description:"What to do",enum:ACTS},park:{type:"STRING",description:"Project name, e.g. Industria East. Omit for the open one. For time_machine you can say 'all' to play every project together."}},required:["action"]}});
+if(typeof LARA_CHIP==="object") LARA_CHIP.explore=a=>({film:"Playing the film",time_machine:"Time machine",trucks_to_port:"Trucks to the port",park_tour:"Park tour (AR)",drive_through:"Driving through the park",stop:"Stopping"}[a&&a.action]||"Explore · "+String((a&&a.action)||"").replace(/_/g," "));
 // the filter bar already has a Land type filter; Lara could not set it until now
 try{ const sf=LARA_TOOLS.find(t=>t.name==="set_filters"); if(sf&&!sf.parameters.properties.land_type) sf.parameters.properties.land_type={type:"ARRAY",items:{type:"STRING",enum:["Industrial","Logistics","Services"]},description:"Land type from the MDS: Industrial = factories; Logistics or Services = warehouses"}; }catch(e){}
 try{ const mc=LARA_TOOLS.find(t=>t.name==="map_control"); if(mc){ const en=mc.parameters.properties.action.enum; ["borders_on","borders_off","show_active","show_pipeline","show_all_projects"].forEach(x=>{ if(!en.includes(x)) en.push(x); }); mc.description+=" Also: borders_on/borders_off (white borders of the surveyed project polygons), show_active / show_pipeline / show_all_projects (the All / Active / Pipeline switch above the map)."; } }catch(e){}
@@ -18814,7 +18733,6 @@ async function untilText(f,ms){ const t0=Date.now(); while(Date.now()-t0<ms){ co
 async function exploreRun(a){
   const act=String(a.action||"").toLowerCase();
   const PUBX=typeof sidPublic==="function"&&sidPublic();
-  if(PUBX&&act==="share_plot") return {error:"Sharing a plot with a customer is not part of this screen. Say the sales team will do it."};
   if(act==="stop"){ W.stop(); return {stopped:true,note:"Stopped. Say one short word (Done) and nothing else. Ignore every earlier [SHOW NARRATION] line: they are cancelled."}; }
   // steering something that already runs
   const cur=(W.helpers&&0)||null;
@@ -18825,14 +18743,7 @@ async function exploreRun(a){
   if(act==="to_airport"||act==="to_cairo"||act==="to_port"||act==="to_dry_port"){ const ch=q("#tkCh"); if(!ch) return {error:"The trucks are not running."}; const bs=[...ch.querySelectorAll("button")]; const want=act==="to_cairo"?bs.find(b=>/cairo/i.test(b.textContent)):act==="to_airport"?(bs.find(b=>b.dataset.g==="air")||bs.find(b=>/airport|international/i.test(b.textContent))):act==="to_dry_port"?bs.find(b=>b.dataset.g==="dry"):(bs.find(b=>b.dataset.g==="sea")||bs[0]); if(!want) return {error:"That destination is not listed."}; want.click(); await wait(2500); return {ok:act,route:tkParse((q("#tkH")||{}).textContent||""),note:"Say the destination EXACTLY as destination_exact, with the distance and the drive time. Never rename the place."}; }
 
   // starting
-  if(act==="share_plot"){
-    if(a.unit){ const r=laraShowPlot({unit:a.unit,park:a.park}); if(r&&(r.error||r.ambiguous)) return r; await wait(1300); }
-    const n=S.sel.size; if(n!==1) return {error:"Select one available plot first, or tell me its code.",selected:n};
-    W.EXP.share(); await wait(500);
-    if(!q("#exShare")) return {error:"Only a plot that is available (not sold, reserved or on hold) can be shared."};
-    if(a.create_link){ const m=q("#shMake"); if(m){ m.click(); await wait(500); } const u=q("#shUrl"); return {dialog_open:true,link_created:!!u,note:"The link and QR are on screen. Say it is valid for 30 days and shows the plot on the satellite map with no price and no client."}; }
-    return {dialog_open:true,note:"The share window is open. Say you can create the link and QR now; it never shows the price or the client."};
-  }
+  if(act==="share_plot") return {error:"Clients do not get links to our system. Offer to show the plot on this screen."};
   if(act==="time_machine"&&((a.park&&/^\s*(all|every|whole|portfolio|the portfolio)/i.test(String(a.park)))||(!a.park&&(!S.park||S.park==="all")))){
     if(S.view!=="inventory"&&S.view!=="portfolio"){ if(!laraCan("inventory")) return {error:"This role cannot open the map."}; go("inventory"); await laraWait(500); }
     W.EXP.time("all"); const t=await untilText(()=>barText(),6000); let f={}; try{ const s0=laraStats({}); f={projects:"all parks",plots:s0.plots,sold_plus_reserved_area_sqm:s0.sold_area_sqm,deals:s0.sales_deals,sales_value_egp:s0.sales_value_egp}; }catch(e){}
@@ -18872,7 +18783,7 @@ EXPLORE (new): every operating project has an "Explore this project" button in i
 - trucks_to_port: animated trucks on the real road to the nearest port; to_airport, to_dry_port and to_cairo change the destination. The panel groups sea ports, dry ports and airports; dry ports without a published site (Amreya, 10th of Ramadan, Sadat, Borg El Arab, East Qantara) are listed but cannot be driven to yet - say so honestly.
 - park_tour: the park as a 3D tabletop model on the satellite picture. White buildings with chimneys = factories (industrial plots). Light-blue low buildings with loading doors = warehouses (logistics and services plots). Amber = reserved, being built. Trucks drive the park streets. zoom_in / zoom_out, drive_view / table_view.
 - drive_through: a car driving the streets between the factories; the user can drag to look around.
-- share_plot: only for an AVAILABLE plot: a link and QR for a customer. It shows the plot on the satellite map with distances and utilities, never the price, the client or other plots, and expires (30 days by default).
+- Clients never get a link or QR to our system. If asked to share or send a plot to a client, say so and offer to show the plot on this screen.
 - stop ends whatever runs. Every tool result carries explore_running when a show is on screen. When it is set and the user says stop, enough, close, that's it, or asks for anything else, call explore with action stop FIRST, then do the new request. While the park tour is open, "zoom in / zoom out" means the explore tool, not the map.
 - When you read the destination of the trucks, say destination_exact exactly; never rename an airport or a port.
 When you start one, SAY something useful at the same time (2 or 3 short sentences), using the facts the tool returns; never read the on-screen text aloud.
@@ -23932,7 +23843,6 @@ function tool(t){
   else if(t==="logistics") whenMap(()=>{ const b=$q("#sitesBtn"); if(b&&!b.classList.contains("on")) b.click(); });
   else if(t==="tour") whenMap(()=>typeof toast==="function"&&toast("Tap a park's 360° pin on the map"));
   else if(t==="explore") whenMap(()=>typeof toast==="function"&&toast("Tap a park on the map, then choose Explore"));
-  else if(t==="share") whenMap(()=>typeof toast==="function"&&toast("Tap an available plot, then share it with a customer"));
 }
 function open(id){
   const m=SID_MOD.get(id); if(!m) return;
@@ -24227,7 +24137,7 @@ document.addEventListener("click",e=>{ if(e.target.closest("[data-acc-open]")){ 
    ========================================================================== */
 (function(){
 if(typeof SID_MOD==="undefined") return;
-const T=[["sketch","map.sketch"],["planner","map.planner"],["levels","map.levels"],["logistics","map.logistics"],["tour","map.tour"],["explore","map.explore"],["share","map.share"],["pipeline","map.pipeline"]];
+const T=[["sketch","map.sketch"],["planner","map.planner"],["levels","map.levels"],["logistics","map.logistics"],["tour","map.tour"],["explore","map.explore"],["pipeline","map.pipeline"]];
 const ok=(id,act)=>{ try{ return SID_MOD.can(id,act||(SID_MOD.get(id).acts.includes("view")?"view":SID_MOD.get(id).acts[0])); }catch(e){ return true; } };
 const no=(label)=>{ try{ toast("Your access does not include "+label,true); }catch(e){} };
 function apply(){
@@ -29429,7 +29339,7 @@ function sources(el){ return visible(el,vis=>{
   act.querySelectorAll(":scope > button.sp-wf:not(.sp-sh)").forEach(b=>{ seen.add(b); if(vis(b)) out.status.push({b,t:txt(b),s:"With approvals",ic:"status",c:"c-b"}); });
   act.querySelectorAll(":scope > button.sp-sh").forEach(b=>{ seen.add(b); if(vis(b)) out.status.push({b,t:txt(b),s:b.dataset.sh==="release"?"":"Written reason, no end date",ic:"lock",c:"c-a"}); });
   act.querySelectorAll(":scope > button.hc-b").forEach(b=>{ seen.add(b); if(vis(b)) out.status.push({b,t:txt(b),s:b.classList.contains("hc-rus")?"Sales Operation then sets Reserved":"",ic:"sign",c:"c-p"}); });
-  const sh=act.querySelector(".pc-ex .pc-sh"); if(vis(sh)) out.cust.push({b:sh,t:txt(sh),s:"Link + QR code",ic:"qr",c:"c-g"});
+  const sr=act.querySelector(".pc-ex .pc-sr"); if(vis(sr)) out.cust.push({b:sr,t:txt(sr),s:"Realistic 3D park, to show on this screen",ic:"grid",c:"c-r"});
   const eb=act.querySelector(".pc-ex .pc-eb"); if(vis(eb)){ const sub=[...act.querySelectorAll(".pc-ex-l .pc-ex-i")].filter(vis).map(i=>({b:i,t:txt(i.querySelector("strong"))||txt(i),s:txt(i.querySelector("em")),ic:"dot"}));
     out.cust.push({b:eb,t:txt(eb.querySelector("span"))||txt(eb),s:sub.map(x=>x.t).join(" · "),ic:"spark",sub}); }
   if(one){ const it=el.querySelector(".sp-item");
@@ -30290,5 +30200,48 @@ const se0=edStartEdit; edStartEdit=function(){
   return se0.apply(this,arguments); };
 window.SID_REGHOLDS={withLive,liveRow};
 })();
-</script></body>
+</script><script id="showroom-app" type="application/octet-stream" data-src="blk-showroom-app-f123367b26.txt"></script><script id="showroom173">
+(function(){ "use strict";
+const W=window.SID_WOW; if(!W) return; const H=W.helpers;
+let MP=null; const mpd=()=>{ if(MP) return MP; try{ MP=JSON.parse(document.getElementById("mpd-data").textContent); }catch(e){} return MP; };
+const has=park=>{ try{ return !!(S.geo&&S.geo.features.some(f=>f.properties.park===park&&/Polygon$/.test(f.geometry&&f.geometry.type))); }catch(e){ return false; } };
+const noPrice=()=>{ try{ return !!(window.sidPublic&&window.sidPublic())||SBTIER>1; }catch(e){ return true; } };
+const cell=v=>v==null||v===""?"":typeof v==="number"?(Math.round(v*10)/10).toLocaleString("en-US"):String(v).slice(0,30);
+const feats=park=>S.geo.features.filter(f=>f.properties.park===park&&f.geometry);
+function liveOf(park){ const o={}, np=noPrice();
+  feats(park).forEach(f=>{ const x=S.plots.get(f.properties.k), r=x&&x.row; if(!r) return; const y=np||r.status==="nfs"||r.status==="unknown"||!window.SID_BP?null:SID_BP.y1Of(r);
+    let k=null; if(r.mva!=null&&r.mva!==""){ k=typeof r.mva==="number"&&typeof sidKva==="function"?sidKva(r.mva):r.mva; }
+    o[f.properties.k]={s:r.status,a:+r.area||null,n:Math.max(1,(r._plots||[]).length),kva:cell(k),w:cell(r.water),sw:cell(r.sewage),q:y?Math.round(y.sqm*100)/100:null,t:y&&y.total?Math.round(y.total):null}; });
+  return o; }
+const ring=g=>{ const all=g.type==="Polygon"?[g.coordinates[0]]:g.coordinates.map(p=>p[0]); return all.reduce((a,b)=>b.length>a.length?b:a).map(c=>[c[0],c[1]]); };
+function payload(park){ const m=mpd()||{fc:{features:[]},trees:[]}, F=m.fc.features.filter(f=>f.properties.pk===park), G=c=>F.filter(f=>f.properties.c===c).map(f=>f.geometry),
+    ln=c=>G(c).flatMap(g=>g.type==="MultiLineString"?g.coordinates:[g.coordinates]), pg=c=>G(c).flatMap(g=>g.type==="MultiPolygon"?g.coordinates:[g.coordinates]);
+  return {sr:"data",pk:park,name:H.parkName(park),where:(S.reg.parks[park]&&S.reg.parks[park].where)||"",prices:!noPrice(),live:liveOf(park),
+    plots:feats(park).filter(f=>/Polygon$/.test(f.geometry.type)).map(f=>{ const x=S.plots.get(f.properties.k), r=x&&x.row; return {k:f.properties.k,c:f.properties.unit||"",s:(r&&r.sector)||f.properties.sector||"",a:f.properties.gis||null,r:ring(f.geometry)}; }),
+    road:pg("r"),green:pg("g").map(p=>p[0]),kerb:ln("k"),centre:ln("c"),gate:F.filter(f=>f.properties.c==="G").map(f=>({n:f.properties.nm,p:f.geometry.coordinates})),trees:m.trees||[]}; }
+let ov=null;
+function close(){ if(!ov) return; const o=ov; ov=null; clearInterval(o.t); removeEventListener("message",o.f); document.removeEventListener("keydown",o.k,true); o.d.remove(); try{ if(W.reopenShow) W.reopenShow(o.back); }catch(e){} if(o.back) o.back.hidden=false; }
+async function open(park,back){
+  if(ov||!H.ready()) return; if(!has(park)){ H.toast("This project has no plots on the map yet",true); return; }
+  const d=document.createElement("div"); d.id="srOv"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","Showroom"); d.innerHTML='<span role="status">Opening the showroom…</span><button type="button">Close</button>';
+  document.body.appendChild(d); const o=ov={d,back,t:0,f:null,k:null}; d.querySelector("button").onclick=close;
+  o.k=e=>{ if(e.key==="Escape"&&document.activeElement&&document.activeElement.tagName!=="IFRAME"){ e.stopPropagation(); close(); } }; document.addEventListener("keydown",o.k,true);
+  try{ await window.sidBlk("showroom-app"); }catch(e){ if(ov===o) d.querySelector("span").textContent="Could not download the showroom. Check the connection and open it again."; return; }
+  if(ov!==o) return;
+  const fr=document.createElement("iframe"); fr.title="Showroom"; fr.setAttribute("sandbox","allow-scripts allow-downloads"); fr.setAttribute("allow","fullscreen"); let sent="";
+  o.f=e=>{ if(e.source!==fr.contentWindow||!e.data) return; if(e.data.sr==="ready"&&!sent){ const p=payload(park); sent=JSON.stringify([p.live,p.prices]); fr.contentWindow.postMessage(p,"*");
+      o.t=setInterval(()=>{ try{ const live=liveOf(park), prices=!noPrice(), j=JSON.stringify([live,prices]); if(j!==sent){ sent=j; fr.contentWindow.postMessage({sr:"live",live,prices},"*"); } }catch(x){} },4000); }
+    else if(e.data.sr==="close") close(); };
+  addEventListener("message",o.f); fr.srcdoc=document.getElementById("showroom-app").textContent.split("<\\/script").join("<"+"/script"); d.appendChild(fr); fr.focus();
+}
+W.EXP.showroom=park=>open(park,W.reopen||null);
+/* the button stands on its own above "Explore", on the project card and on the plot card */
+function add(host,park){ if(!host||host.hidden||!park||!has(park)) return; const box=host.querySelector(".pc-ex"); if(!box||box.querySelector(".pc-sr")) return;
+  const b=document.createElement("button"); b.type="button"; b.className="pc-ex-b pc-sr"; b.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 13.5V7l4 2.2V7l4 2.2V3h4.4v10.5z"/></svg><span>Open the showroom</span>';
+  b.onclick=e=>{ e.stopPropagation(); if(!H.ready()){ H.toast("The map is still loading",true); return; } open(park,null); }; box.insertBefore(b,box.firstChild); }
+if(typeof openParkCard==="function"){ const o0=openParkCard; openParkCard=function(p){ const r=o0.apply(this,arguments); try{ add(document.getElementById("parkcard"),p&&p.park); }catch(e){} return r; }; }
+if(typeof showSelection==="function"){ const s0=showSelection; showSelection=function(){ const r=s0.apply(this,arguments); try{ const ps=[...new Set(selRows().map(x=>x.info.park))]; if(ps.length===1) add(document.getElementById("selpanel"),ps[0]); }catch(e){} return r; }; }
+window.SID_SHOWROOM={open,close,payload,liveOf,has};
+})();
+</script><style>body:has(#srOv) #laraDock,body:has(#srOv) #laraEdge{display:none!important}#srOv{position:fixed;inset:0;z-index:2147482500;background:#04070b;color:#f3f5f6;display:grid;place-content:center;justify-items:center;gap:14px;font:500 16px Inter,system-ui,sans-serif}#srOv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#04070b}#srOv>button{border:0;border-radius:8px;padding:9px 16px;background:rgba(255,255,255,.14);color:#fff;font:inherit;cursor:pointer}.pc-ex .pc-sr{margin-bottom:6px;background:#8B0D20!important;color:#fff!important;border-color:#8B0D20!important}.pc-ex .pc-sr svg{color:#fff!important}</style></body>
 </html>
