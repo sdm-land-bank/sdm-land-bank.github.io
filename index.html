@@ -30243,5 +30243,35 @@ if(typeof openParkCard==="function"){ const o0=openParkCard; openParkCard=functi
 if(typeof showSelection==="function"){ const s0=showSelection; showSelection=function(){ const r=s0.apply(this,arguments); try{ const ps=[...new Set(selRows().map(x=>x.info.park))]; if(ps.length===1) add(document.getElementById("selpanel"),ps[0]); }catch(e){} return r; }; }
 window.SID_SHOWROOM={open,close,payload,liveOf,has};
 })();
-</script><style>body:has(#srOv) #laraDock,body:has(#srOv) #laraEdge{display:none!important}#srOv{position:fixed;inset:0;z-index:2147482500;background:#04070b;color:#f3f5f6;display:grid;place-content:center;justify-items:center;gap:14px;font:500 16px Inter,system-ui,sans-serif}#srOv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#04070b}/* on the page, over the frame: nothing in the 3D view can hide it */#srOv>.sr-exit{position:absolute;z-index:2;right:calc(22px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:0 16px 0 12px;background:#c41e3a;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}#srOv>.sr-exit i{font-style:normal}#srOv>.sr-exit b{font-size:22px;font-weight:500;line-height:1}#srOv>.sr-exit:hover{background:#dc2c4a}#srOv>.sr-exit:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:820px){#srOv>.sr-exit{right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}#srOv>.sr-exit i{display:none}}.pc-ex .pc-sr{margin-bottom:6px;background:#8B0D20!important;color:#fff!important;border-color:#8B0D20!important}.pc-ex .pc-sr svg{color:#fff!important}</style></body>
+</script><style>body:has(#srOv) #laraDock,body:has(#srOv) #laraEdge{display:none!important}#srOv{position:fixed;inset:0;z-index:2147482500;background:#04070b;color:#f3f5f6;display:grid;place-content:center;justify-items:center;gap:14px;font:500 16px Inter,system-ui,sans-serif}#srOv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#04070b}/* on the page, over the frame: nothing in the 3D view can hide it */#srOv>.sr-exit{position:absolute;z-index:2;right:calc(22px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:0 16px 0 12px;background:#c41e3a;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}#srOv>.sr-exit i{font-style:normal}#srOv>.sr-exit b{font-size:22px;font-weight:500;line-height:1}#srOv>.sr-exit:hover{background:#dc2c4a}#srOv>.sr-exit:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:820px){#srOv>.sr-exit{right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}#srOv>.sr-exit i{display:none}}.pc-ex .pc-sr{margin-bottom:6px;background:#8B0D20!important;color:#fff!important;border-color:#8B0D20!important}.pc-ex .pc-sr svg{color:#fff!important}</style><script id="showroom-d75-app" type="application/octet-stream" data-src="blk-showroom-d75-app-58f5f8a8f1.txt"></script><script id="showroom75">
+(function(){ "use strict";
+const W=window.SID_WOW; if(!W) return; const H=W.helpers, PARK="d75", UNITS=new Set(["L1-1","L1-2","L1-3"]), ID="showroom-d75-app", KEY="proposal:d75-l1";
+const code=f=>String(f.properties.unit||"").replace(/\s+/g,"").toUpperCase(), ours=f=>!!f&&f.properties.park===PARK&&UNITS.has(code(f));
+const has=()=>{ try{ return UNITS.size===new Set(S.geo.features.filter(ours).map(code)).size; }catch(e){ return false; } };
+const named=()=>{ try{ return !(window.sidPublic&&window.sidPublic())&&(SBTIER===0||SBTIER===1); }catch(e){ return false; } };
+async function pack(){ if(!named()) return null; try{ const r=await SB.from("sid_kv").select("value").eq("key",KEY).maybeSingle(); return r&&!r.error&&r.data&&r.data.value||null; }catch(e){ return null; } }
+let ov=null;
+function close(){ if(!ov) return; const o=ov; ov=null; removeEventListener("message",o.f); document.removeEventListener("keydown",o.k,true); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} o.d.remove(); }
+async function open(){
+  if(ov||document.getElementById("srOv")) return;
+  const d=document.createElement("div"); d.id="srOv"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","L1 warehouse showroom"); d.innerHTML='<span role="status">Opening the warehouse…</span><button type="button" class="sr-exit" title="Exit the showroom"><b aria-hidden="true">×</b><span>Exit<i> showroom</i></span></button>';
+  document.body.appendChild(d); const o=ov={d,f:null,k:null}; d.querySelector("button").onclick=close;
+  o.k=e=>{ if(e.key==="Escape"&&document.activeElement&&document.activeElement.tagName!=="IFRAME"){ e.stopPropagation(); close(); } }; document.addEventListener("keydown",o.k,true);
+  const pk=Promise.race([pack(),new Promise(r=>setTimeout(()=>r(null),6000))]);   /* no answer from the cloud: open without the name */
+  try{ await window.sidBlk(ID); }catch(e){ if(ov===o) d.querySelector("span").textContent="Could not download the showroom. Check the connection and open it again."; return; }
+  if(ov!==o) return;
+  const fr=document.createElement("iframe"); fr.title="L1 warehouse showroom"; fr.setAttribute("sandbox","allow-scripts allow-downloads"); fr.setAttribute("allow","fullscreen"); let sent=false;
+  o.f=async e=>{ if(e.source!==fr.contentWindow||!e.data) return;
+    if(e.data.sr==="ready"&&!sent){ sent=true; const p=await pk; if(ov===o) fr.contentWindow.postMessage({sr:"pack",pack:p},"*"); }
+    else if(e.data.sr==="close") close(); else if(e.data.sr==="full"){ try{ document.fullscreenElement?document.exitFullscreen():d.requestFullscreen(); }catch(x){} } };
+  addEventListener("message",o.f); fr.srcdoc=document.getElementById(ID).textContent.split("<@@/script").join("<"+"/script"); d.appendChild(fr); fr.focus();
+}
+function add(host){ if(!host||host.hidden||!has()) return; const box=host.querySelector(".pc-ex"); if(!box||box.querySelector(".pc-s75")) return;
+  const b=document.createElement("button"); b.type="button"; b.className="pc-ex-b pc-sr pc-s75"; b.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 14V5.5L8 2.5l6.5 3V14M4.5 14V8.5h7V14M4.5 11.2h7"/></svg><span>Open the L1 warehouse</span>';
+  b.onclick=e=>{ e.stopPropagation(); open(); }; const a=box.querySelector(".pc-sr"); box.insertBefore(b,a?a.nextSibling:box.firstChild); }
+if(typeof openParkCard==="function"){ const o0=openParkCard; openParkCard=function(p){ const r=o0.apply(this,arguments); try{ if(p&&p.park===PARK) add(document.getElementById("parkcard")); }catch(e){} return r; }; }
+if(typeof showSelection==="function"){ const s0=showSelection; showSelection=function(){ const r=s0.apply(this,arguments); try{ const x=selRows(); if(x.length&&x.every(q=>ours(q.f))) add(document.getElementById("selpanel")); }catch(e){} return r; }; }
+window.SID_SHOWROOM75={open,close,has};
+})();
+</script></body>
 </html>
