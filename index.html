@@ -190,7 +190,7 @@ window.sidTO=function(p,ms,what){ return Promise.race([p,new Promise(function(_,
 </script><script id="sidDiag">
 (function(){
 "use strict";
-var VER="V173", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
+var VER="V176", TESTB=/\bClaude\//.test(navigator.userAgent), Q=new Map(), SENT=0, OFF=false, TOK=null, T0=Date.now();
 var ua=navigator.userAgent||"";
 function browser(){ var m;
   if((m=/Edg(?:A|iOS)?\/(\d+)/.exec(ua))) return "Edge "+m[1];
@@ -4010,6 +4010,7 @@ function priceOf(r){
     const sqm=r.price||(total&&r.area?total/r.area:null);
     return (sqm||total)?{sqm,total,tpi:r.withInterest||null,basis:"deal"}:null;
   }
+  const bl=window.SID_BP&&SID_BP.bpLive?SID_BP.bpLive(r):null; if(bl) return {sqm:bl.p,total:bl.v,tpi:null,basis:"list"};   /* V176 */
   const sqm=r.plannedPrice||(r.plannedValue&&r.area?r.plannedValue/r.area:null);
   const total=r.plannedValue||(sqm&&r.area?sqm*r.area:null);
   return (sqm||total)?{sqm,total,tpi:null,basis:"list"}:null;
@@ -12026,7 +12027,7 @@ function fpSecHtml(x){
     ${!p?`<p class="note">${LKX?"This plot has no 1-year price in the MDS register — Finance DEV sets it in Budget Prices.":"This plot has no list price in the MDS — enter the SQM price to build the plan."}</p>`:`
     <div class="fp-sum">
       ${LKX?`<div><span>1-year price</span><b>${fpTotal(x)?fEGP(fpTotal(x)):"—"}</b><em>${fInt(p.area)} sqm × ${fpPrice(x)?fInt(fpPrice(x)):"—"}</em></div>`:`<div><span>Cash value</span><b>${fEGP(p.total)}</b><em>${fInt(p.area)} sqm × ${fInt(p.price)} cash</em></div>`}
-      <div><span>Advance ${+c.adv}%</span><b>${fEGP(p.adv)}</b><em>${fDate(p.rows[0].date)}</em></div>
+      <div><span>Advance ${+c.adv}%${p.bp&&+c.years>1?" of 1-year price":""}</span><b>${fEGP(p.adv)}</b><em>${fDate(p.rows[0].date)}</em></div>
       <div><span>${p.pt.l} instalment</span><b>${fEGP(p.inst)}</b><em>${p.n} instalment${p.n===1?"":"s"}${+c.esc?` · +${+c.esc}% a year`:""}</em></div>
       ${p.fix?`<div><span>Fixed annual payment</span><b>${fEGP(p.fix)}</b><em>up to ${+c.fixN} payments</em></div>`:""}
       <div class="tot"><span>Total payable</span><b>${fEGP(p.paid)}</b><em>${LKX?"":"financing "+fEGP(p.interest)}</em></div>
@@ -12437,7 +12438,7 @@ function buildProposal0(opt={}){
     T(`${S.reg.parks[r.park]?.name||r.park} · ${fInt(r.area)} sqm${p.merge?" combined":""}${MKD>0?` · special discount ${fA(MKD)}% included`:""}`,M,42,{s:9.5,c:MUTE});
     if(!plan){ box(M,50,W-2*M,16); T("Price on request — this plot has no list price in the MDS yet.",M+6,60,{s:10}); return; }
     const c=plan.cfg, bw=(W-2*M-12)/5;
-    [["CASH VALUE",fMon(plan.total,"EGP"),`${fInt(plan.area)} sqm`],["ADVANCE "+(+c.adv)+"%",fMon(plan.adv,"EGP"),"on "+fDate(plan.rows[0].date)],
+    [["CASH VALUE",fMon(plan.total,"EGP"),`${fInt(plan.area)} sqm`],["ADVANCE "+(+c.adv)+"%",fMon(plan.adv,"EGP"),plan.bp&&+c.years>1?"of the 1-year price":"on "+fDate(plan.rows[0].date)],
      [plan.pt.l.toUpperCase()+" INSTALMENT",plan.n?fMon(plan.inst,"EGP"):"—",plan.n?`${plan.n} instalments over ${+c.years} yr${+c.years===1?"":"s"}`:"no instalments"],["TOTAL PAYABLE",fMon(plan.paid,"EGP"),"advance + instalments"],
      ["PRICE / SQM WITH INSTALMENTS",fInt(plan.sqmI)+" EGP",`${upS(plan.up).trim()}`]]
       .forEach(([k,v,s2],i)=>{ const x=M+i*(bw+3); box(x,50,bw,22,i>=3?[250,236,238]:undefined);
@@ -15848,6 +15849,7 @@ const PL_ROWS=[
 ["Price on request — this plot has no list price in the MDS yet.","السعر عند الطلب — لا يوجد سعر معلن لهذه القطعة في MDS بعد.","Fiyat talep üzerine — bu parsel için MDS'de henüz liste fiyatı yok.","价格面议——该地块在MDS中暂无标价。"],
 ["CASH VALUE","القيمة النقدية","PEŞİN DEĞER","现金价值"],
 ["TOTAL PAYABLE","إجمالي المبلغ المستحق","TOPLAM ÖDENECEK","应付总额"],
+["of the 1-year price","من سعر السنة الواحدة","1 yıllık fiyatın","按一年期价格计算"],
 ["advance + instalments","الدفعة المقدمة + الأقساط","peşinat + taksitler","首付 + 分期"],
 ["no instalments","بدون أقساط","taksit yok","无分期"],
 ["PRICE / SQM WITH INSTALMENTS","السعر / م² بالتقسيط","TAKSİTLİ FİYAT / m²","分期单价 / 平方米"],
@@ -28428,6 +28430,20 @@ function priceFor(r,D){ if(!r||!r.park) return null; if(!ctrlStatus(r)) return n
 /* V163: the 1-year instalment price / sqm of a controlled plot (Budget Prices year table, 1 year) -> 1Y SqM Price planned */
 function y1For(r,D){ if(priceFor(r,D)==null) return null; const b=rowOf(r.park,D), c=b&&catOf(r,b); const y=c?num((b.yrs[c]||[])[0]):null; return y>0?y:null; }
 const r2=v=>Math.round(v*100)/100;
+/* V176: what Budget Prices says for a plot right now; null = not controlled (sold, frozen, project or land type without a price) or lists not loaded */
+function bpLive(r){ try{ if(!r||!BP.loaded||!BP.data||!FZ.loaded) return null; const p=priceFor(r,BP.data); if(p==null) return null; const y=y1For(r,BP.data), a=+r.area||0;
+  return {p,v:a>0?r2(p*a):null,y,yv:y!=null&&a>0?r2(y*a):null}; }catch(e){ return null; } }
+const y1P=r=>{ const b=bpLive(r); return b&&b.y!=null?b.y:num(r.y1Price); };
+const y1V=r=>{ const b=bpLive(r); return b&&b.y!=null?b.yv:num(r.y1Value); };
+/* the lists are read once at start-up; then the open cards and map labels are drawn again if a price differs from the register */
+(function first(n){ setTimeout(async()=>{ if(!online()||!(ok(()=>S.rows)||[]).length||!wfReady()){ if(n<60) first(n+1); return; }
+  try{ await Promise.all([load(false),loadFz(false)]);
+    if(S.rows.some(r=>{ const b=bpLive(r); return b&&(b.p!==num(r.plannedPrice)||b.y!==num(r.y1Price)); })){ refreshPaint(); if(S.sel.size&&!document.getElementById("selpanel").hidden) showSelection(); }
+  }catch(e){ console.warn("budget prices first read:",e); } },n?2000:500); })(0);
+/* V176: the total the down payment is a % of = the 1-year total. The official 1-year price when it applies, else the same goal seek on 1 year */
+function bpDownBase(p){ const c=p.cfg, T=terms(SO.park); if(!(+c.years>1)) return null;
+  const t=Math.abs((+c.rate||0)-T.rate)<1e-9?bpTab(1):null; if(t>0) return t;
+  const q=ok(()=>fpPlan(p.area,p.price,{...c,years:1,esc:0,fixPct:0,fixN:0})); return q&&q.paid>0?q.paid:null; }
 function drift(D){ const out=[]; try{ if(typeof edInit==="function"&&!ED.rows) edInit(); }catch(e){}
   const src=(typeof ED!=="undefined"&&ED&&ED.rows)?ED.rows.filter(x=>!ED.deleted.has(x._id)):S.rows;
   src.forEach(r=>{ const p=priceFor(r,D); if(p==null) return; const a=+r.area||0, v=a>0?r2(p*a):null, y=y1For(r,D), yv=y!=null&&a>0?r2(y*a):null;
@@ -28647,13 +28663,13 @@ window.soY1=soY1;
 function yrFactor(park,N){ if(N===1) return 1; const T=terms(park); if(!(T.rate>0)||!(N>=1)||N>T.maxY) return null;
   const cf=y=>({...FP_DEF,type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,rate:T.rate,years:y,start:fpToday()});
   const a=ok(()=>fpPlan(1,1000,cf(1))), b=ok(()=>fpPlan(1,1000,cf(N))); return a&&b&&a.paid>0&&b.paid>0?b.paid/a.paid:null; }
-function regSqm(r,years){ const y=num(r.y1Price); if(!(y>0)) return null; if(years===1) return y; const f=yrFactor(r.park,years); return f?Math.round(y*f):null; }
+function regSqm(r,years){ const y=y1P(r); if(!(y>0)) return null; if(years===1) return y; const f=yrFactor(r.park,years); return f?Math.round(y*f):null; }
 /* V164.25 (13 Dec 2026, owner): the price of N years is read DIRECTLY from the Budget Prices year table (1 year = its price, 2 years = its price ...)
    for the plot's project + land type; only a plot that Budget Prices does not drive (sold / frozen / project not in the table) falls back to the register. */
 function bpSqm(r,years){ try{ if(!BP.loaded) load(false); const D=BP.data; if(D&&priceFor(r,D)!=null){ const b=rowOf(r.park,D), c=b&&catOf(r,b), v=c?num((b.yrs[c]||[])[years-1]):null; if(v>0) return v; } }catch(e){} return regSqm(r,years); }
 function bpTab(years){ try{ const f=SO&&SO.f, rs=ok(()=>soRows())||[]; if(!f||!rs.length||!(years>=1)) return null; let t=0, a=0, cash=0;
   for(const r of rs){ const p=bpSqm(r,years), q=priceOf(r), ar=+r.area||0; if(!(p>0)||!(ar>0)||!q||!(q.sqm>0)) return null;
-    t+=years===1&&num(r.y1Value)>0?num(r.y1Value):p*ar; a+=ar; cash+=q.total||q.sqm*ar; }
+    t+=years===1&&y1V(r)>0?y1V(r):p*ar; a+=ar; cash+=q.total||q.sqm*ar; }
   if(Math.abs(a-(+f.area||0))>0.01||Math.abs(Math.round(cash/a)-(+f.price||0))>0.5) return null;   /* area / price changed by hand */
   return Math.round(t*100)/100; }catch(e){ return null; } }
 /* the numbers of years the table has for every selected plot */
@@ -28662,14 +28678,14 @@ window.SID_REGP={regSqm,yrFactor};
 /* V163.2: Investor match proposal / Initial financial offer read the MDS register too (web_propreg.py) */
 const propLocked=()=>!!ok(()=>SBME)&&!isFin()&&!isAdm();
 function propRows(x){ const rs=x&&(x.merge?x.members:[x.r]); if(!rs||!rs.length) return null; const pk=rs[0].park;
-  return rs.every(r=>r&&r.park===pk&&num(r.y1Price)>0&&+r.area>0)?rs:null; }
+  return rs.every(r=>r&&r.park===pk&&y1P(r)>0&&+r.area>0)?rs:null; }
 function propFree(x){ return !propLocked()&&((FPL.px&&FPL.px[x.id]!=null)||(typeof MKF!=="undefined"&&MKF!==1)); }
 const propArea=rs=>rs.reduce((a,r)=>a+(+r.area||0),0);
-const propY1=rs=>Math.round(rs.reduce((a,r)=>a+(num(r.y1Value)>0?num(r.y1Value):num(r.y1Price)*(+r.area)),0)*100)/100;
+const propY1=rs=>Math.round(rs.reduce((a,r)=>a+(y1V(r)>0?y1V(r):y1P(r)*(+r.area)),0)*100)/100;
 window.SID_PROP={
   locked:propLocked,
   terms(){ try{ const x=mmAll().find(v=>MM.picked.has(v.id)), r=x&&(x.merge?x.members[0]:x.r); return r&&r.park?terms(r.park):null; }catch(e){ return null; } },
-  price(x){ const rs=propRows(x); if(!rs||propFree(x)) return null; return rs.length===1?num(rs[0].y1Price):Math.round(propY1(rs)/propArea(rs)); },
+  price(x){ const rs=propRows(x); if(!rs||propFree(x)) return null; return rs.length===1?y1P(rs[0]):Math.round(propY1(rs)/propArea(rs)); },
   total(x){ const rs=propRows(x); if(!rs||propFree(x)) return null; return propY1(rs); },
   plan(x){ const rs=propRows(x); if(!rs||propFree(x)) return undefined; const T=terms(rs[0].park), c=FPL.cfg, a=propArea(rs);
     if(propLocked()) Object.assign(c,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,start:"",rate:T.rate,years:Math.max(1,Math.min(T.maxY,Math.round(+c.years||1)))});
@@ -28677,15 +28693,15 @@ window.SID_PROP={
     const p=fpPlan(a,cash/a,c); if(!p) return null;
     const N=Math.round(+c.years||0), std=(c.type||"Quarterly")==="Quarterly"&&Math.abs((+c.adv||0)-T.adv1)<1e-9&&!(+c.esc)&&!(+c.fixPct)&&Math.abs((+c.rate||0)-T.rate)<1e-9;
     if(!std||N<1||N>T.maxY) return p;
-    let tab=0; for(const r of rs){ const v=N===1?(num(r.y1Value)>0?num(r.y1Value):num(r.y1Price)*(+r.area)):bpSqm(r,N)*(+r.area); if(!(v>0)) return p; tab+=v; }
-    const o=bpFit(p,Math.round(tab*100)/100,Math.round(tab*100)/100); return {...o,sqmI:o.paid/a}; } };
+    let tab=0; for(const r of rs){ const v=N===1?(y1V(r)>0?y1V(r):y1P(r)*(+r.area)):bpSqm(r,N)*(+r.area); if(!(v>0)) return p; tab+=v; }
+    const o=bpFit(p,Math.round(tab*100)/100,propY1(rs)); return {...o,sqmI:o.paid/a}; } };
 /* the plan is the standard one the table was made with */
 function bpStd(pl){ const T=terms(SO.park); return (pl.type||"Quarterly")==="Quarterly"&&Math.abs((+pl.adv||0)-T.adv1)<1e-9&&!(+pl.esc)&&!(+pl.fixPct)&&Math.abs((+pl.rate||0)-T.rate)<1e-9; }
 function bpLockPlan(f){ const T=terms(SO.park); f.plan=f.plan||{}; Object.assign(f.plan,{type:"Quarterly",adv:T.adv1,esc:0,fixPct:0,fixN:0,rate:T.rate});
   const ys=bpYears(), y=Math.round(+f.plan.years||0); f.plan.years=ys.length?(ys.includes(y)?y:ys[ys.length-1]):Math.max(1,Math.min(4,y||1)); }
 /* the goal-seek plan, with the instalments set so the total is exactly the table's N-year price x area */
-/* V164.24-25 (13 Dec 2026, owner): the down payment is the advance % (30, Sokhna 360 20) of the printed N-year price (Y1 = that total), never of the cash price:
-   1 year = 30% of the 1-year price, 2 years = 30% of the 2-year price, and so on. */
+/* V164.24-25 (13 Dec 2026, owner): the down payment is never a % of the cash price.
+   V176 (29 Dec 2026, owner): it is the advance % (30, Sokhna 360 20) of the 1-YEAR total (Y1) for every number of years. */
 function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*(+p.cfg.adv||0)/100:0, adv=a1>0&&a1<T?a1:p.adv; const pt=p.pt, dr=(+p.cfg.disc||0)/100;
   /* V165.3 (15 Dec 2026): exception offers with an escalation / fixed annual payments: the instalments rise by the escalation % every year and the fixed payment (its % of
      the printed total) is added at the end of its years; the total stays T. They used to print as equal instalments. Standard plan: both are 0 = equal instalments, as before. */
@@ -28698,7 +28714,7 @@ function bpFit(p,T,Y1){ if(!p||!(p.n>0)||!(T>p.adv)) return p; const a1=Y1>0?Y1*
 function bpPlanInfo(){ const f=SO&&SO.f; if(!f||f.mode!=="plan") return null; const pl={...FP_DEF,...(f.plan||{})}, y=Math.round(+pl.years||0);
   const t=bpStd(pl)?bpTab(y):null; return {years:y,table:t,std:bpStd(pl)}; }
 if(typeof soPlan==="function"){ const sp0=soPlan; window.soPlan=soPlan=function(){ try{ soStdOnce(); }catch(e){}   /* V164.27: a saved plan from an earlier session is reset to the Budget Prices terms once per page load */
-  const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,i.table); if(p&&p.paid>0&&p.cfg&&p.n) return bpFit(p,p.paid,p.paid); /* V164.28: no table price (no plot picked / project without years): the down payment is still the advance % of the printed total, never of the cash price */ }catch(e){} return p; }; }
+  const p=sp0.apply(this,arguments); try{ const i=bpPlanInfo(); if(p&&i&&i.table!=null) return bpFit(p,i.table,bpDownBase(p)||i.table); if(p&&p.paid>0&&p.cfg&&p.n) return bpFit(p,p.paid,bpDownBase(p)||p.paid); /* V164.28: no table price (no plot picked / project without years): the down payment is still the advance % of the printed total, never of the cash price */ }catch(e){} return p; }; }
 window.SID_BP_Y={bpTab,bpYears,bpStd,bpFit,bpPlanInfo,bpLockPlan};
 let Y1ON=false;
 function y1Run(fn){ const f=SO&&SO.f, cn=f&&f.cashNote; Y1ON=true; if(f) f.cashNote=false; try{ return fn(); } finally{ Y1ON=false; if(f) f.cashNote=cn; } }
@@ -28707,9 +28723,9 @@ if(typeof slInfo==="function"){ const l0=slInfo; window.slInfo=slInfo=function(t
 /* V162 -> V163: the 1-year instalment price shown for a plot = the MDS register's 1Y SqM Price planned / 1Y Cash Value planned
    (filled by Budget Prices). Nothing here reads Budget Prices. */
 function y1Of(r){ try{ if(!r||!r.park) return null; const q=priceOf(r); if(!q||q.basis!=="list") return null;
-  const y=num(r.y1Price); if(!(y>0)) return null; const ar=+r.area||0, v=num(r.y1Value);
+  const y=y1P(r); if(!(y>0)) return null; const ar=+r.area||0, v=y1V(r);
   return {sqm:y,total:v>0?v:(ar>0?Math.round(y*ar*100)/100:null),tpi:null,basis:"y1",src:"register",cash:q.sqm,cashTotal:q.total}; }catch(e){ return null; } }
-window.SID_BP={y1Of,y1For,soY1,load,loadFz,sweep,cur,drift,priceFor,terms,soEnforce,soLocked,kOf,ctrlStatus,saleNow,get state(){ return BP; },get frozen(){ return FZ; }};
+window.SID_BP={y1Of,bpLive,y1For,soY1,load,loadFz,sweep,cur,drift,priceFor,terms,soEnforce,soLocked,kOf,ctrlStatus,saleNow,get state(){ return BP; },get frozen(){ return FZ; }};
 /* V164.27 (13 Dec 2026, owner: Finance users still saw less than 30%): a new offer starts on the Budget Prices standard plan for EVERY role (quarterly, the project's advance %
    = 30, Sokhna 360 20, no escalation, no fixed payments). Finance DEV / admins used to keep their own saved plan (old advance / rate) and so printed a down payment of the cash price.
    They can still change the terms afterwards (then the offer is worked out on their numbers); an exception offer is unaffected. */
@@ -28746,7 +28762,7 @@ if(typeof wireOffer==="function"){ const w0=wireOffer; wireOffer=function(){ con
       F.querySelectorAll('[data-sop="type"],[data-sop="adv"],[data-sop="esc"],[data-sop="fixPct"],[data-sop="fixN"],[data-so="area"],[data-so="price"],[data-sop="rate"],[data-sop="start"],[data-so="valid"],[data-soe="ins"],[data-soe="hand"],[data-soe="con"],[data-soe="maint"],[data-soe="addw"],[data-soe="ida"],[data-soev="ins"],[data-soev="hand"],[data-soev="con"],[data-soev="maint"],[data-soev="addw"],[data-soev="ida"]').forEach(i=>{ i.disabled=true; i.title="Fixed: set by the MDS register / Budget Prices (Finance DEV)"; });
       const cm=F.querySelector('[data-somode="custom"]'); if(cm) cm.style.display="none";
       const tot=F.querySelector("#soTot"); const sec=tot&&tot.closest(".mm-sec");
-      if(sec&&!sec.querySelector(".so-lock")) sec.insertAdjacentHTML("beforeend",`<p class="so-lock">Area and prices come from the MDS register: each number of years has its own price from Budget Prices; the down payment is the advance % of that price; the cash price (SqM Price planned) is for reference only. Interest rate, maintenance deposit, handover fees, contract fees, infrastructure insurance, additional works, IDA approval fees and the 2-day validity are fixed by Finance DEV in Budget Prices. The first payment date is today. Payment plans are quarterly with the Budget Prices advance %, no escalation and no fixed payments; pick the number of years. Need anything else (discount, other plan, other fees)? Use <b>Exception sales offer</b>: Finance DEV approves it before it can be printed.</p>`);
+      if(sec&&!sec.querySelector(".so-lock")) sec.insertAdjacentHTML("beforeend",`<p class="so-lock">Area and prices come from the MDS register: each number of years has its own price from Budget Prices; the down payment is the advance % of the 1-year price, whatever the number of years; the cash price (SqM Price planned) is for reference only. Interest rate, maintenance deposit, handover fees, contract fees, infrastructure insurance, additional works, IDA approval fees and the 2-day validity are fixed by Finance DEV in Budget Prices. The first payment date is today. Payment plans are quarterly with the Budget Prices advance %, no escalation and no fixed payments; pick the number of years. Need anything else (discount, other plan, other fees)? Use <b>Exception sales offer</b>: Finance DEV approves it before it can be printed.</p>`);
       F.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#soPdf"); if(!b) return; soEnforce();
         if(SO.units.length&&!(+SO.f.price>0)){ e.stopPropagation(); e.preventDefault(); toast("These plots have no price in the MDS register — Finance DEV sets it in Budget Prices",true); } },true);
     } }catch(e){ console.warn("offer lock",e); } return out; }; }
