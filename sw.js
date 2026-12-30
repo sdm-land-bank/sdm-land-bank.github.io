@@ -1,51 +1,61 @@
-// SID Dashboard page cache (V163.6, 8 Dec 2026). Opens index.html from the browser's own copy at once, then checks GitHub in the
-// background; a changed page is stored and open tabs get a "new version" bar. blk-*.txt parts (hash in the name) are kept until a
-// page no longer names them. Nothing else is touched (c.html, Supabase, maps go straight to the network). No user data is cached.
-const C = "sid-page-v2"; // 13 Dec 2026: v2 drops every stuck v1 copy; the page is now NETWORK-FIRST (4 s), the saved copy is only the offline / slow fallback
-const PAGE = new URL("./", self.registration.scope).pathname;
-const isPage = (u) => u.origin === location.origin && (u.pathname === PAGE || u.pathname === PAGE + "index.html");
-const isBlk = (u) => u.origin === location.origin && /\/blk-[\w-]+\.txt$/.test(u.pathname);
+// SDM Land Bank page cache. Source: login-shared/sw.js (Dec 2026).
+// Opening the page: asks the tiny build.json first. Same version = the saved copy opens at once, nothing is downloaded again.
+// New version = the new page is taken; if the line is slow the saved copy opens and the page shows its Reload bar when the new one is here.
+// No user data is cached: only the page and its own files (their names change with their content). Off switch: publish a sw.js that unregisters.
+const C = "sid-page-v2", FILES = /^\/blk-[\w-]+\.txt$/, WARM = false;
+const PAGE = "/", BK = "/__build";
+const isPage = (u) => u.origin === location.origin && (u.pathname === "/" || u.pathname === "/index.html");
+const isFile = (u) => u.origin === location.origin && FILES.test(u.pathname + u.search);
+const key = (u) => u.pathname + u.search;
+const good = (r) => r && r.ok && r.status === 200 && !r.redirected;
+const wait = (ms, v) => new Promise((ok) => setTimeout(() => ok(v), ms));
+const build = () => fetch("/build.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.b) || "").catch(() => "");
+const saved = async (c) => { const r = await c.match(BK); return r ? r.text() : ""; };
 async function tidy(c, html) {
-  for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (isBlk(new URL(k.url)) && !html.includes(p.split("/").pop())) await c.delete(k); }
+  let keep = html;
+  if (WARM) { try { const j = await (await fetch("/build-files.json", { cache: "no-cache" })).text(); keep += j; } catch (e) { return; } }
+  for (const k of await c.keys()) { const u = new URL(k.url); if (isFile(u) && !keep.includes(u.pathname.split("/").pop() + u.search)) await c.delete(k); }
 }
-async function refresh(c, hit) {
+async function take(c) {
   const res = await fetch(PAGE, { cache: "no-cache", credentials: "same-origin" });
-  if (!res.ok || res.status !== 200 || res.redirected) return res;
-  // 10 Dec 2026: compare the page TEXT, not etag/last-modified. GitHub's servers give the same file different dates/etags
-  // (seen: 15:55:24 vs 15:55:30), so the old check showed "new version" bars with no release.
-  const body = await res.clone().text();
-  const changed = !hit || (await hit.clone().text()) !== body;
-  if (changed) {
-    await c.put(PAGE, res.clone());
-    try { await tidy(c, body); } catch (e) {}
-    // (no message: the page itself compares its version with the live one and shows the bar)
-  }
-  return res;
+  if (!good(res)) throw new Error("page " + res.status);
+  const html = await res.clone().text(), m = /name="sdm-build" content="([^"]+)"/.exec(html);
+  if (!m) throw new Error("no build");
+  if (WARM) await Promise.all([...new Set(html.match(/(?:assets\/[\w.-]+\.(?:js|css)|login-scene\.js\?v=\w+)/g) || [])].map(async (f) => { const p = "/" + f; if (!(await c.match(p))) { const r = await fetch(p); if (!good(r)) throw new Error(p); await c.put(p, r); } }));
+  await c.put(PAGE, res.clone()); await c.put(BK, new Response(m[1]));
+  tidy(c, html).catch(() => {});
+  return { res, b: m[1] };
 }
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== C && /^(sid|sdm)-page/.test(k)) await caches.delete(k);
   await self.clients.claim();
-  try { const c = await caches.open(C); if (!(await c.match(PAGE))) { const r = await fetch(PAGE, { credentials: "same-origin" }); if (r.ok && r.status === 200) await c.put(PAGE, r); } } catch (x) {}
+  try { const c = await caches.open(C); const b = await build(); if (!b || (await saved(c)) !== b) await take(c); } catch (x) {}
 })()));
+self.addEventListener("message", (e) => {
+  if (!e.data || e.data.sid !== "prepare") return;
+  e.waitUntil((async () => {
+    const c = await caches.open(C);
+    // GitHub's servers can hand out the old page for a moment after a release: try a few times
+    for (let i = 0; i < 5; i++) { try { if ((await saved(c)) === e.data.b || (await take(c)).b === e.data.b) break; } catch (x) {} await wait(4000); }
+    if (e.ports[0]) e.ports[0].postMessage("ready");
+  })());
+});
 self.addEventListener("fetch", (e) => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);
-  if (isBlk(u)) {
-    e.respondWith(caches.open(C).then((c) => c.match(u.pathname).then((hit) => hit || fetch(r).then((res) => { if (res.ok && res.status === 200) c.put(u.pathname, res.clone()); return res; }))));
+  if (isFile(u)) {
+    e.respondWith((async () => { const c = await caches.open(C), hit = await c.match(key(u)); if (hit) return hit; const res = await fetch(r); if (good(res)) c.put(key(u), res.clone()).catch(() => {}); return res; })());
     return;
   }
   if (r.mode === "navigate" && isPage(u)) {
     e.respondWith((async () => {
-      const c = await caches.open(C); const hit = await c.match(PAGE);
-      const net = refresh(c, hit);
-      if (hit) {
-        e.waitUntil(net.catch(() => {}));
-        const fresh = await Promise.race([net.then((x) => (x && x.ok && x.status === 200 ? x : null)).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
-        if (fresh) { const again = await c.match(PAGE); if (again) return again; return fresh; }
-        return hit;
-      }
-      return net.catch(() => fetch(r));
+      const c = await caches.open(C), hit = await c.match(PAGE);
+      if (!hit) return take(c).then((x) => x.res).catch(() => fetch(r));
+      const b = await Promise.race([build(), wait(2000, "")]);
+      if (!b || b === (await saved(c))) return hit;               // same version, or no / very slow line: open at once
+      const net = take(c).then((x) => x.res).catch(() => null); e.waitUntil(net);
+      return (await Promise.race([net, wait(5000, null)])) || hit; // new version
     })());
   }
 });
