@@ -2843,6 +2843,7 @@ try{
     try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   }
 }catch(e){ console.warn("satellite cache",e); }
+window.sidSatGet=u=>get(u,undefined,true);
 window.sidSat=u=>window.__sidSatOK?String(u).replace(/^https:/,"sidsat:"):u;
 /* fetch one tile into the cache (used by the advance download): true when it is there */
 window.sidSatFetch=async u=>{ if(!window.__sidSatOK){ const r=await fetch(u,{mode:"cors",credentials:"omit"}); if(r.ok) await r.blob(); return r.ok; }
@@ -30216,7 +30217,7 @@ const se0=edStartEdit; edStartEdit=function(){
   return se0.apply(this,arguments); };
 window.SID_REGHOLDS={withLive,liveRow};
 })();
-</script><script id="showroom-app" type="application/octet-stream" data-src="blk-showroom-app-fa9881243b.txt"></script><script id="showroom173">
+</script><script id="showroom-app" type="application/octet-stream" data-src="blk-showroom-app-4b827d2d64.txt"></script><script id="showroom173">
 (function(){ "use strict";
 const W=window.SID_WOW; if(!W) return; const H=W.helpers;
 let MP=null; const mpd=()=>{ if(MP) return MP; try{ MP=JSON.parse(document.getElementById("mpd-data").textContent); }catch(e){} return MP; };
@@ -30259,7 +30260,7 @@ if(typeof openParkCard==="function"){ const o0=openParkCard; openParkCard=functi
 if(typeof showSelection==="function"){ const s0=showSelection; showSelection=function(){ const r=s0.apply(this,arguments); try{ const ps=[...new Set(selRows().map(x=>x.info.park))]; if(ps.length===1) add(document.getElementById("selpanel"),ps[0]); }catch(e){} return r; }; }
 window.SID_SHOWROOM={open,close,payload,liveOf,has};
 })();
-</script><style>body:has(#srOv) #laraDock,body:has(#srOv) #laraEdge{display:none!important}#srOv{position:fixed;inset:0;z-index:2147482500;background:#04070b;color:#f3f5f6;display:grid;place-content:center;justify-items:center;gap:14px;font:500 16px Inter,system-ui,sans-serif}#srOv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#04070b}/* on the page, over the frame: nothing in the 3D view can hide it */#srOv>.sr-exit{position:absolute;z-index:2;right:calc(22px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:0 16px 0 12px;background:#c41e3a;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}#srOv>.sr-exit i{font-style:normal}#srOv>.sr-exit b{font-size:22px;font-weight:500;line-height:1}#srOv>.sr-exit:hover{background:#dc2c4a}#srOv>.sr-exit:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:820px){#srOv>.sr-exit{right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}#srOv>.sr-exit i{display:none}}.pc-ex .pc-sr{margin-bottom:6px;background:#8B0D20!important;color:#fff!important;border-color:#8B0D20!important}.pc-ex .pc-sr svg{color:#fff!important}</style><script id="showroom-d75-app" type="application/octet-stream" data-src="blk-showroom-d75-app-a8ac645a64.txt"></script><script id="showroom75">
+</script><style>body:has(#srOv) #laraDock,body:has(#srOv) #laraEdge{display:none!important}#srOv{position:fixed;inset:0;z-index:2147482500;background:#04070b;color:#f3f5f6;display:grid;place-content:center;justify-items:center;gap:14px;font:500 16px Inter,system-ui,sans-serif}#srOv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#04070b}/* on the page, over the frame: nothing in the 3D view can hide it */#srOv>.sr-exit{position:absolute;z-index:2;right:calc(22px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:0 16px 0 12px;background:#c41e3a;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}#srOv>.sr-exit i{font-style:normal}#srOv>.sr-exit b{font-size:22px;font-weight:500;line-height:1}#srOv>.sr-exit:hover{background:#dc2c4a}#srOv>.sr-exit:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:820px){#srOv>.sr-exit{right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}#srOv>.sr-exit i{display:none}}.pc-ex .pc-sr{margin-bottom:6px;background:#8B0D20!important;color:#fff!important;border-color:#8B0D20!important}.pc-ex .pc-sr svg{color:#fff!important}</style><script id="showroom-d75-app" type="application/octet-stream" data-src="blk-showroom-d75-app-2189c690b8.txt"></script><script id="showroom75">
 (function(){ "use strict";
 const W=window.SID_WOW; if(!W) return; const H=W.helpers, PARK="d75", UNITS=new Set(["L1-1","L1-2","L1-3"]), ID="showroom-d75-app", KEY="proposal:d75-l1";
 const code=f=>String(f.properties.unit||"").replace(/\s+/g,"").toUpperCase(), ours=f=>!!f&&f.properties.park===PARK&&UNITS.has(code(f));
@@ -30278,7 +30279,7 @@ async function open(){
   if(ov!==o) return;
   const fr=document.createElement("iframe"); fr.title="L1 warehouse showroom"; fr.setAttribute("sandbox","allow-scripts allow-downloads"); fr.setAttribute("allow","fullscreen"); let sent=false;
   o.f=async e=>{ if(e.source!==fr.contentWindow||!e.data) return;
-    if(e.data.sr==="ready"&&!sent){ sent=true; const p=await pk; if(ov===o) fr.contentWindow.postMessage({sr:"pack",pack:p},"*"); }
+    if(e.data.sr==="ready"&&!sent){ sent=true; const p=await pk; if(ov===o) fr.contentWindow.postMessage({sr:"pack",pack:p,at:window.sidL1At?window.sidL1At():null},"*"); }
     else if(e.data.sr==="close") close(); else if(e.data.sr==="full"){ try{ document.fullscreenElement?document.exitFullscreen():d.requestFullscreen(); }catch(x){} } };
   addEventListener("message",o.f); fr.srcdoc=document.getElementById(ID).textContent.split("<@@/script").join("<"+"/script"); d.appendChild(fr); fr.focus();
 }
@@ -30288,6 +30289,22 @@ function add(host){ if(!host||host.hidden||!has()) return; const box=host.queryS
 if(typeof openParkCard==="function"){ const o0=openParkCard; openParkCard=function(p){ const r=o0.apply(this,arguments); try{ if(p&&p.park===PARK) add(document.getElementById("parkcard")); }catch(e){} return r; }; }
 if(typeof showSelection==="function"){ const s0=showSelection; showSelection=function(){ const r=s0.apply(this,arguments); try{ const x=selRows(); if(x.length&&x.every(q=>ours(q.f))) add(document.getElementById("selpanel")); }catch(e){} return r; }; }
 window.SID_SHOWROOM75={open,close,has};
+})();
+</script><script id="showmap178">
+(function(){ "use strict";
+const seen=new WeakSet(), ok=(v,m)=>Number.isInteger(v)&&v>=0&&v<m;
+const one=async t=>{ const u="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+t[0]+"/"+t[2]+"/"+t[1];
+  for(let i=0;i<3;i++) try{ return await Promise.race([window.__sidSatOK&&window.sidSatGet?window.sidSatGet(u):fetch(u,{mode:"cors",credentials:"omit"}).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }),new Promise((_,n)=>setTimeout(()=>n(new Error("slow")),15000))]); }catch(e){ await new Promise(r=>setTimeout(r,400*(i+1))); }
+  return null; };
+addEventListener("message",async e=>{ if(!e.data||e.data.sr!=="sat?"||!Array.isArray(e.data.t)) return; const fr=document.querySelector("#srOv iframe"); if(!fr||e.source!==fr.contentWindow||seen.has(fr)) return; seen.add(fr);
+  const Q=e.data.t.slice(0,600).filter(t=>Array.isArray(t)&&t.length===3&&ok(t[0],20)&&t[0]>9&&ok(t[1],2**t[0])&&ok(t[2],2**t[0])), w=fr.contentWindow;
+  const run=async()=>{ while(Q.length&&fr.isConnected){ const t=Q.shift(), b=await one(t); if(!fr.isConnected) return; try{ w.postMessage({sr:"sat",k:t.join("/"),b},"*",b?[b]:[]); }catch(x){} } };
+  for(let i=0;i<10;i++) run(); });
+/* L1: the two points where the plot lines L1-3 / L1-2 and L1-2 / L1-1 meet the street */
+window.sidL1At=()=>{ try{ const R=u=>{ const f=S.geo.features.find(f=>f.properties.park==="d75"&&String(f.properties.unit||"").replace(/\s+/g,"").toUpperCase()===u), g=f.geometry; return (g.type==="MultiPolygon"?g.coordinates[0]:g.coordinates)[0]; };
+  const m=(a,b)=>Math.hypot((a[0]-b[0])*96350,(a[1]-b[1])*110860), a=R("L1-1"), b=R("L1-2"), c=R("L1-3");
+  const street=(p,q)=>p.filter(x=>q.some(y=>m(x,y)<1)).sort((x,y)=>y[0]+y[1]-x[0]-x[1])[0], s=street(b,c), t=street(b,a), d=m(s,t);
+  return d>48&&d<52?[s[0],s[1],t[0],t[1]]:null; }catch(e){ return null; } };
 })();
 </script><script id="showreal177">
 (function(){ "use strict";
